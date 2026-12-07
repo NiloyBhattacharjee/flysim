@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
     animate(delta)
     update_eyes()
     if test_mode and connected and not st.is_empty():
-        run_test(delta)
+        run_test(minf(delta, 0.1))      # the frame after building the room is seconds long: don't let it skip the script
 
 
 func poll(delta: float) -> void:
@@ -2314,10 +2314,11 @@ func build_stim(groups: Array, drugs: Array, lesions: Array) -> void:
     for d in drugs:
         var key: String = d[0]
         var b := button(d[1], func(): send({"cmd": "drug", "name": key}))
+        b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         sb.add_child(b)
         var what := label(d[2], DIM, 10)
         what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        what.custom_minimum_size.x = 200
+        what.custom_minimum_size.x = 180
         sb.add_child(what)
         drug_buttons[key] = b
     sb.add_child(spacer(8))
@@ -2325,11 +2326,15 @@ func build_stim(groups: Array, drugs: Array, lesions: Array) -> void:
     for l in lesions:
         var key: String = l[0]
         var b := button(l[1], func(): send({"cmd": "lesion_region", "name": key}))
+        b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         sb.add_child(b)
         lesion_buttons[key] = b
     sb.add_child(spacer(8))
     sb.add_child(caps("Stimulate its brain"))
-    sb.add_child(label("Switch real neuron groups on, or silence\nthem, and watch what spreads and what\nthe fly does. This is optogenetics.", DIM, 11))
+    var how := label("Switch real neuron groups on, or silence them, and watch what spreads and what the fly does. This is optogenetics.", DIM, 11)
+    how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    how.custom_minimum_size.x = 180
+    sb.add_child(how)
     var section := ""
     for grp in groups:
         var key: String = grp[0]
@@ -2339,7 +2344,7 @@ func build_stim(groups: Array, drugs: Array, lesions: Array) -> void:
             sb.add_child(caps(section))
         var name_l := label(grp[1], INK, 12)
         name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        name_l.custom_minimum_size.x = 200
+        name_l.custom_minimum_size.x = 180
         sb.add_child(name_l)
         var row := HBoxContainer.new()
         var on_b := button("activate", func(): send({"cmd": "stim", "name": key, "mode": "on"}))
