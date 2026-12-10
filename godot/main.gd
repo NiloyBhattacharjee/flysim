@@ -104,6 +104,7 @@ var brain_pos := PackedVector3Array()
 var sel_neuron := -1
 var drug_buttons := {}
 var lesion_buttons := {}
+var wiring_buttons := {}
 var rec_hist := {}        # pinned neuron -> recent firing rates (Hz), one per 50 ms
 var raster_hist := []     # recent spike patterns of the last pinned neuron's type
 var raster_type := ""
@@ -1122,7 +1123,7 @@ func on_init(m: Dictionary) -> void:
         build_room(1.0 / float(m["cell_m"]))
     build_arena()
     build_brain(m["pos"], m["cat"], m["region"])
-    build_stim(m["stim"], m["drugs"], m["lesions"])
+    build_stim(m["stim"], m["drugs"], m["lesions"], m.get("wiring", []))
 
 
 func on_events(m: Dictionary) -> void:
@@ -2230,6 +2231,8 @@ func show_neuron(m: Dictionary) -> void:
     if str(m["side"]) != "":
         where.append(str(m["side"]) + " side")
     t += "[color=%s]%s\nchemical: %s      FlyWire %s[/color]\n\n" % [DIM, "   ".join(where), m["nt"] if m["nt"] != "" else "unknown", m["id"]]
+    if str(m.get("sign", "")) != "":
+        t += "[color=#ff9f43]sign: %s[/color]\n" % m["sign"]
     t += ("[color=#ff5a4a]silenced by you[/color]\n\n" if m["silenced"] else "firing now: [color=#ffd60a]%d Hz[/color]\n\n" % int(m["rate"]))
     t += "[color=%s]STRONGEST INPUTS   (%d synapses in)[/color]\n" % [DIM, int(m["n_in"])]
     for row in m["in"]:
@@ -2267,6 +2270,12 @@ func update_recorder(m: Dictionary) -> void:
     var lane := 104.0 / rec.size()
     for k in range(rec.size()):
         var h: Array = rec_hist[int(rec[k][0])]
+        var muted: bool = rec[k].size() > 3 and rec[k][3]
+        var name_l := label("%s   %s" % [rec[k][1], "silenced" if muted else "%d Hz" % int(rec[k][2])], "#ff5a4a" if muted else TRACE_COL[k % TRACE_COL.size()], 10)
+        name_l.position = Vector2(0, lane * k - 2.0)
+        ui.traces.add_child(name_l)
+        if muted:                                    # no trace: a silenced cell isn't at 0 Hz, it can't fire at all
+            continue
         var top := 50.0
         for x in h:
             top = maxf(top, x)
@@ -2276,9 +2285,6 @@ func update_recorder(m: Dictionary) -> void:
         for x in range(h.size()):
             line.add_point(Vector2(w - (h.size() - 1 - x) * w / (HIST_N - 1), lane * (k + 1) - 2.0 - h[x] / top * (lane - 14.0)))
         ui.traces.add_child(line)
-        var name_l := label("%s   %d Hz" % [rec[k][1], int(rec[k][2])], TRACE_COL[k % TRACE_COL.size()], 10)
-        name_l.position = Vector2(0, lane * k - 2.0)
-        ui.traces.add_child(name_l)
     var ras: Dictionary = m["raster"]
     if ras.is_empty():
         return
@@ -2308,8 +2314,21 @@ func close_neuron() -> void:
     sel_neuron = -1
 
 
-func build_stim(groups: Array, drugs: Array, lesions: Array) -> void:
+func build_stim(groups: Array, drugs: Array, lesions: Array, wiring: Array) -> void:
     var sb: VBoxContainer = ui.sbox
+    if not wiring.is_empty():
+        sb.add_child(caps("Wiring"))
+        for d in wiring:
+            var key: String = d[0]
+            var b := button(d[1], func(): send({"cmd": "wiring", "name": key}))
+            b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            sb.add_child(b)
+            var what := label(d[2], DIM, 10)
+            what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            what.custom_minimum_size.x = 180
+            sb.add_child(what)
+            wiring_buttons[key] = b
+        sb.add_child(spacer(8))
     sb.add_child(caps("Drugs"))
     for d in drugs:
         var key: String = d[0]
@@ -2481,7 +2500,7 @@ func update_ui(m: Dictionary) -> void:
     var eat := float(m["eat"])
     var run := float(m["run"])
     ui.bar_eat.value = clampf(eat / 1.5, 0, 100)
-    ui.val_eat.text = ("yes  " if eat >= 20 else "") + "%d Hz" % int(eat)
+    ui.val_eat.text = ("latched  " if m.get("latch", false) else ("yes  " if eat >= 20 else "")) + "%d Hz" % int(eat)
     ui.bar_run.value = clampf(run / 2.0, 0, 100)
     ui.val_run.text = ("yes  " if run >= 60 else "") + "%d Hz" % int(run)
     var cm := ""
@@ -2515,6 +2534,8 @@ func update_ui(m: Dictionary) -> void:
         set_active(drug_buttons[k], m["drugs"].get(k, false))
     for k in lesion_buttons.keys():
         set_active(lesion_buttons[k], m["lesions"].get(k, false))
+    for k in wiring_buttons.keys():
+        set_active(wiring_buttons[k], m.get("wiring", "") == k)
     update_recorder(m)
     var stims: Dictionary = m["stims"]
     for k in stim_buttons.keys():

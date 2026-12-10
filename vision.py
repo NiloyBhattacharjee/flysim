@@ -252,7 +252,7 @@ def self_check():
     """A dark disc looming, receding, or a bar sweeping, in front of both eyes: which drives escape?"""
     import time
     from fastbrain import FastBrain
-    b = FastBrain(seed=9, fix_smell=True)
+    b = FastBrain(seed=9, fix_smell=True, wiring='il3LN6')
     t0 = time.perf_counter()
     eyes = Eyes(b)
     print(f'eyes ready in {time.perf_counter() - t0:.0f} s: {len(eyes.cells)} cells of {len(eyes.types)} types '

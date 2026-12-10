@@ -19,7 +19,7 @@ import room
 from brain import positions3d
 from fastbrain import FastBrain
 from lab import ODOR_ORNS, CHUNK_MS
-from sim import Sim, STIM, DRUGS, LESIONS
+from sim import Sim, STIM, DRUGS, LESIONS, WIRING
 
 HOST = '127.0.0.1'
 PORT = int(os.environ.get('FLYBRAIN_PORT', 47800))
@@ -57,7 +57,7 @@ def serve(conn, sim, init):
 def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     print('Waking the brain...', flush=True)
-    brain = FastBrain(fix_smell=True)
+    brain = FastBrain(fix_smell=True, wiring='il3LN6')   # corrected wiring: see sim.WIRING
     brain.probe(wake=['LB3c'], ms_run=5)                         # compile the kernel
     brain.enable_learning(ODOR_ORNS, rate=0.15)
     eyes = None
@@ -73,7 +73,8 @@ def main():
     init = {'type': 'init', 'w': sim.world.w, 'h': sim.world.h, 'cell_m': room.CELL_M, 'surfaces': [[x['name'], x['z'], *x['rect']] for x in sim.world.surfaces], 'n': brain.n,
             'pos': np.round(pos, 3).ravel().tolist(), 'cat': sim.cat.tolist(),
             'region': sim.region.tolist(), 'stim': [[k, l, kind] for k, l, _, kind in STIM],
-            'drugs': [[k, l, what] for k, l, *_, what in DRUGS], 'lesions': [list(x) for x in LESIONS]}
+            'drugs': [[k, l, what] for k, l, *_, what in DRUGS], 'lesions': [list(x) for x in LESIONS],
+            'wiring': [list(x) for x in WIRING]}
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind((HOST, PORT))
