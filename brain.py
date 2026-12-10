@@ -1,13 +1,13 @@
 """Whole-brain engine: build the v783 fly brain once, then run short probes or a live stream.
 
 A probe wakes some neurons (Poisson drive, like optogenetic activation) and binds others
-(all their output synapses set to zero, like optogenetic silencing), runs the brain for a
+(all their output synapses set to zero and the cell held at rest, like optogenetic silencing), runs the brain for a
 few hundred ms from rest, and returns every neuron's firing rate.
 """
 import numpy as np
 import pandas as pd
 try:
-    from brian2 import PoissonGroup, Synapses, Network, ms, Hz, mV, volt
+    from brian2 import PoissonGroup, Synapses, Network, ms, Hz, mV, volt, second
     from model import create_model, default_params as P
 except ImportError:             # Android: no Brian2; only Atlas and the fast brain are used there
     pass
@@ -99,6 +99,8 @@ class Brain(Atlas):
             self.neu.rfc[drive] = 0 * ms
             extra = [stim, link]
             self.net.add(*extra)
+        if len(cut):                    # silenced cells are also held at rest (model.py only cuts their outputs)
+            self.neu.rfc[cut] = 1e9 * second
 
         start = self.mon.num_spikes
         self.net.run(ms_run * ms)

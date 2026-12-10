@@ -7,7 +7,7 @@ rest stays exactly at rest until a spike reaches it, so only neurons that are aw
 updated. Neurons that provably can't reach threshold sleep and are fast-forwarded exactly when
 input arrives; the step loop is compiled with numba.
 
-python fastbrain.py   compares it with the Brian2 model on the same stimuli
+python fastbrain.py   compares it with the Brian2 model on the same stimuli, and one silencing case
 """
 import ctypes
 import math
@@ -22,7 +22,9 @@ except ImportError:                             # Android: no numba, the step lo
     njit = None
     _jit = lambda f: f
 
-from brain import Atlas, CON, ANN
+import re
+
+from brain import Atlas, CON, ANN, annotation
 
 CON_NPZ = './data/con783.npz'                    # the connectome as numpy arrays, for phones without pyarrow
 DT = 0.1                                        # ms, Brian2's default clock
@@ -171,12 +173,13 @@ if njit is None:
 
 
 class FastBrain(Atlas):
-    def __init__(self, seed=None, fatigue_mv=0.0, fatigue_ms=200.0, fix_smell=False):
+    def __init__(self, seed=None, fatigue_mv=0.0, fatigue_ms=200.0, fix_smell=False, wiring='published'):
         """fatigue_mv: spike-frequency adaptation, the brake each spike adds (mV), fading with
         time constant fatigue_ms. 0 = the published model exactly.
         fix_smell: re-sign antennal-lobe local neurons whose predicted transmitter is a monoamine
         (serotonin, dopamine, octopamine; low-confidence predictions) as GABA, which is what most of
-        these cells are. In the published signs they flood the antennal lobe on any odor input."""
+        these cells are. In the published signs they flood the antennal lobe on any odor input.
+        wiring: 'published', 'il3LN6' or 'all' (see set_wiring)."""
         super().__init__()
         self.set_fatigue(fatigue_mv, fatigue_ms)
         self.fix_smell = fix_smell
@@ -194,6 +197,9 @@ class FastBrain(Atlas):
         if fix_smell:
             self._fix_smell_signs()
         self.w = self.w0
+        self.wiring = 'published'
+        if wiring != 'published':
+            self.set_wiring(wiring)
         if seed is not None:
             _seed(seed)
         self.rfc = np.full(self.n, REFRACTORY, np.int64)
@@ -208,6 +214,38 @@ class FastBrain(Atlas):
         self.resigned = np.flatnonzero(bad)
         for i in self.resigned:
             self.w0[self.ptr[i]:self.ptr[i + 1]] = -np.abs(self.w0[self.ptr[i]:self.ptr[i + 1]])
+
+    def _nt_signs(self):
+        """Each neuron's sign from its published transmitter (known_nt: -1 GABA/glutamate, +1 acetylcholine,
+        0 none or mixed), its sign in the model, and the neurons where the two disagree."""
+        tok = [set(x.strip() for x in re.split('[;,]', k)) for k in annotation(self.ids, 'known_nt')]
+        self.nt_sign = np.array([-1 if t & {'gaba', 'glutamate'} and 'acetylcholine' not in t else
+                                 1 if 'acetylcholine' in t and not t & {'gaba', 'glutamate'} else 0 for t in tok], np.int8)
+        has = np.diff(self.ptr) > 0                                    # every neuron's outputs share one sign
+        self.base_sign = np.zeros(self.n, np.int8)
+        self.base_sign[has] = np.sign(self.w0[self.ptr[:-1][has]])
+        self.sign = self.base_sign.copy()
+        self.mismatch = np.flatnonzero((self.nt_sign != 0) & (self.base_sign != 0) & (self.nt_sign != self.base_sign))
+
+    def set_wiring(self, mode):
+        """Corrected wiring. 'published': signs as in Connectivity_783. 'il3LN6': flip only il3LN6, a GABA
+        antennal-lobe neuron the file makes excitatory (philshiu/Drosophila_brain_model#11). 'all': give every
+        neuron with a published transmitter (known_nt) the matching sign."""
+        if not hasattr(self, 'mismatch'):
+            self._nt_signs()
+        fix = {'published': self.mismatch[:0], 'all': self.mismatch,
+               'il3LN6': self.mismatch[self.label[self.mismatch] == 'il3LN6']}[mode]
+        sign = self.base_sign.copy()
+        sign[fix] = self.nt_sign[fix]
+        muted = getattr(self, 'muted', {})
+        for i in np.flatnonzero(sign != self.sign):                   # flip what changed, learned weights included
+            sl = slice(self.ptr[i], self.ptr[i + 1])
+            self.w0[sl] *= -1
+            if self.w is not self.w0:
+                self.w[sl] *= -1
+            if i in muted:
+                muted[i] = (-muted[i][0], muted[i][1])
+        self.sign, self.wiring = sign, mode
 
     def set_fatigue(self, mv, ms=200.0):
         self.ainc = float(mv)
@@ -251,14 +289,15 @@ class FastBrain(Atlas):
         self.rest()
         types = list(dict.fromkeys(list(wake) + list(will)))
         self._drive(types)
-        learned = self.w
+        learned, rfc = self.w, self.rfc.copy()
         self.w = self.w0
-        if bind:
+        if bind:                                                       # silenced: no output, and it can't fire
             self.w = self.w0.copy()
             for i in np.concatenate([self.groups[t] for t in bind]):
                 self.w[self.ptr[i]:self.ptr[i + 1]] = 0
+                self.rfc[i] = 10 ** 12
         counts = self.run(round(ms_run / DT), np.full(len(self.targets), float(rate)))
-        self.w = learned
+        self.w, self.rfc = learned, rfc
         return counts / (ms_run / 1000)
 
     # ---- learning in the mushroom body
@@ -439,18 +478,25 @@ if __name__ == '__main__':
     BIT = ['LB1a', 'LB1b', 'LB1c', 'LB1d']
     cases = [('sugar', ['LB3c']), ('salt', ['LB3d']), ('sugar+bitter', ['LB3c'] + BIT), ('bitter', BIT),
              ('looming', ['LPLC2']), ('sugar+looming', ['LB3c', 'LPLC2']), ('low salt (runaway)', ['LB3b'])]
+    cases = [(name, wake, []) for name, wake in cases]
+    into = np.isin(fb.post, fb.groups['MN9'])                       # MN9's strongest input type, silenced
+    pre = np.repeat(np.arange(fb.n), np.diff(fb.ptr))[into]
+    top = pd.Series(np.abs(fb.w0[into])).groupby(fb.label[pre]).sum().drop('MN9', errors='ignore').idxmax()
+    cases.append((f'sugar, {top} silenced', ['LB3c'], [top]))
     ok = True
-    print(f'{"stimulus":20s} {"":8s} {"MN9 Hz":>8s} {"DNp01 Hz":>9s} {"firing":>7s} {"time":>6s}')
-    for name, wake in cases:
+    print(f'{"stimulus":26s} {"":8s} {"MN9 Hz":>8s} {"DNp01 Hz":>9s} {"firing":>7s} {"time":>6s}')
+    for name, wake, bind in cases:
         res = {}
         for label, b in (('brian2', bb), ('fast', fb)):
             runs, t = [], time.time()
             for _ in range(3):
-                r = b.probe(wake=wake)
+                r = b.probe(wake=wake, bind=bind)
+                if bind:                                             # silenced: not a single spike in either model
+                    ok &= not r[np.concatenate([b.groups[x] for x in bind])].any()
                 runs.append((b.type_rate(r, 'MN9'), b.type_rate(r, 'DNp01'), int((r > 0).sum())))
             m = np.mean(runs, axis=0)
             res[label] = m
-            print(f'{name:20s} {label:8s} {m[0]:8.1f} {m[1]:9.1f} {m[2]:7.0f} {(time.time() - t) / 3:5.2f}s')
+            print(f'{name:26s} {label:8s} {m[0]:8.1f} {m[1]:9.1f} {m[2]:7.0f} {(time.time() - t) / 3:5.2f}s')
         a, f = res['brian2'], res['fast']
         close = all(abs(x - y) <= max(15, 0.25 * max(x, y)) for x, y in zip(a[:2], f[:2])) and abs(a[2] - f[2]) <= max(60, 0.2 * a[2])
         ok &= close

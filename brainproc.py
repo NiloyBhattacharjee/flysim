@@ -13,7 +13,7 @@ from brain import Atlas
 
 def _serve(conn, odors):
     from fastbrain import FastBrain          # same model as brain.Brain, only active neurons simulated
-    b = FastBrain(fix_smell=True)            # antennal-lobe sign fix, so smell works (see fastbrain.py)
+    b = FastBrain(fix_smell=True, wiring='il3LN6')   # sign fixes: antennal lobe and il3LN6 (see fastbrain.py)
     b.probe(wake=['LB3c'], ms_run=5)         # compile the kernel before saying ready
     if odors:
         b.enable_learning(odors, rate=0.15)  # mushroom-body learning; measures each odor's Kenyon cells

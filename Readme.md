@@ -79,9 +79,14 @@ Press **B** and the brain fills the screen. From here you can:
   dopamine, and the command neurons for eating, escaping, walking backward, walking forward and
   steering), or silence them. This is optogenetics.
 - **Inspect** any neuron by clicking it: its type, side, transmitter, firing rate and strongest
-  inputs and outputs. You can silence that one cell.
+  inputs and outputs. You can silence that one cell. Neurons whose excitatory or inhibitory sign
+  disagrees with their published transmitter are flagged.
+- **Correct the wiring**: published signs, il3LN6 fixed (the default), or every neuron with a known
+  transmitter given the matching sign. The *Left vs right* mission shows why.
+- **Flip the feeding latch**: CB0216 is a pair of neurons that excite each other. CB4149 switches it on,
+  and it keeps MN9 (eat) firing with nothing driving it, until DNg98 switches it off.
 - **Record** from up to six neurons with electrodes: live traces, a raster of that cell type, and
-  CSV export.
+  CSV export. A silenced cell reads "silenced", not 0 Hz.
 - **Drug** the brain: picrotoxin (low or seizure dose), alcohol, octopamine.
 - **Lesion** it: the mushroom bodies (no more learning), all dopamine neurons, the central complex,
   or either optic lobe. Then see which missions stop working.
@@ -205,7 +210,9 @@ of the brain alone, which is how the GIF above was made; `-- test chartclip shot
 - **`fastbrain.py`** reproduces the Brian2 reference model spike for spike, but only steps neurons that
   could still reach threshold. Quiet neurons sleep and are fast-forwarded exactly when input arrives.
   That makes it 50-100x faster than Brian2 for everyday stimuli, fast enough for real time.
-  `python fastbrain.py` checks it against Brian2.
+  `python fastbrain.py` checks it against Brian2, including one silencing case. Silencing means the same
+  in both: the cell's outputs carry nothing and it is held at rest, so it never fires. (The original
+  `model.py` only cuts its outputs, so the cell itself can still fire; see philshiu/Drosophila_brain_model#10.)
 - **`vision.py`** is the eyes. The spiking model can't compute vision on its own: eye neurons signal with
   graded voltages, and much of the optic lobe works by releasing cells from inhibition, which a model
   where silent cells stay silent can't do. So light on its photoreceptors stops at the first relay layer.
@@ -229,6 +236,17 @@ What is added on top, and labelled as such in the game:
 - **Smell fix.** 54 antennal-lobe neurons with low-confidence transmitter predictions are treated as
   inhibitory. Without that, any odor floods the brain; with it, 3-6% of Kenyon cells respond, as in a
   real fly.
+- **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
+  file, so taste on the right side spreads much further than on the left
+  (philshiu/Drosophila_brain_model#11). The game flips it by default. The full correction gives about
+  2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
+  glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
+  same under all three settings (`python sim.py` checks them).
+- **The feeding latch** is straight from the wiring (philshiu/Drosophila_brain_model#12): CB0216's two
+  cells excite each other through about 455 synapses each way, and nothing in the model tires them, so
+  once on it stays on. Real neurons adapt. With spike-frequency adaptation (`FastBrain(fatigue_mv=...)`)
+  the latch still holds for 5 s at up to 1 mV per spike, and can't be set at all from 1.5 mV. The game
+  runs without adaptation, as in the published model.
 - **Learning.** Dopamine-gated depression at Kenyon cell to output neuron synapses. The teaching signal is
   delivered directly, because taste barely reaches the dopamine cells in this model. Memories fade
   over time, and meeting a smell with nothing following weakens the memory (extinction).
