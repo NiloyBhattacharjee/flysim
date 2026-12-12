@@ -237,8 +237,8 @@ class Sim:
         elif cmd == 'stim' and name in self.stim:
             mode = c.get('mode', 'on')
             new = 'off' if self.stim[name] == mode else mode           # pressing the same mode again turns it off
-            if hasattr(self.b, 'silence_idx') and name not in TEACHING:
-                self.b.silence_idx(self.stim_idx[name], new == 'silenced')
+            if hasattr(self.b, 'silence_idx') and name not in TEACHING and (new == 'silenced') != (self.stim[name] == 'silenced'):
+                self.b.silence_idx(self.stim_idx[name], new == 'silenced')   # one hold, released only by this switch
             self.stim[name] = new
             label = next(l for k, l, *_ in STIM if k == name)
             self.note_event({'on': f'you switched on: {label}', 'silenced': f'you silenced: {label}',
@@ -276,7 +276,9 @@ class Sim:
             return self.inspect(int(c['i']))
         elif cmd == 'lesion' and hasattr(self.b, 'silence_idx'):         # silence one neuron, or bring it back
             i = int(c['i'])
-            on = i not in getattr(self.b, 'muted', {})
+            held = self.__dict__.setdefault('lesioned', set())          # releases only its own hold
+            on = i not in held
+            (held.add if on else held.discard)(i)
             self.b.silence_idx([i], on)
             self.note_event(f'{"you silenced" if on else "you restored"} one neuron: {self.b.label[i]}')
             return self.inspect(i)

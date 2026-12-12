@@ -387,40 +387,32 @@ class FastBrain(Atlas):
             muted[i] = (self.w0[sl].copy(), muted[i][1])
 
     def silence_idx(self, neurons, on=True):
-        """Silence (or release) individual neurons: they can't fire and their outputs carry nothing."""
+        """Silence (or release) individual neurons: they can't fire and their outputs carry nothing.
+        Each call is one hold per neuron: a neuron silenced twice (a stim and a lesion) needs two releases."""
         if self.w is self.w0:
             self.w = self.w0.copy()
         if not hasattr(self, 'muted'):
-            self.muted = {}
-        for i in neurons:
+            self.muted, self.mute_count = {}, {}
+        for i in np.unique(np.asarray(neurons, np.int64)):
             i = int(i)
             sl = slice(self.ptr[i], self.ptr[i + 1])
-            if on and i not in self.muted:
+            n = self.mute_count.get(i, 0) + (1 if on else -1 if i in self.mute_count else 0)
+            if on and n == 1:
                 self.muted[i] = (self.w[sl].copy(), self.rfc[i])
                 self.w[sl] = 0.0
-                self.rfc[i] = 10 ** 12
+                self.rfc[i] = 10 ** 12                         # held silent: it can't fire at all
                 self.last[i] = self.step_n
-            elif not on and i in self.muted:
+            elif not on and n == 0 and i in self.muted:
                 self.w[sl], self.rfc[i] = self.muted.pop(i)
                 self.last[i] = -10 ** 9
+            if n > 0:
+                self.mute_count[i] = n
+            else:
+                self.mute_count.pop(i, None)
 
     def silence(self, types, on=True):
         """Optogenetic silencing: these neurons can't fire and their output synapses carry nothing."""
-        if self.w is self.w0:
-            self.w = self.w0.copy()
-        if not hasattr(self, 'muted'):
-            self.muted = {}
-        for t in types:
-            for i in self.groups[t]:
-                sl = slice(self.ptr[i], self.ptr[i + 1])
-                if on and i not in self.muted:
-                    self.muted[i] = (self.w[sl].copy(), self.rfc[i])
-                    self.w[sl] = 0.0
-                    self.rfc[i] = 10 ** 12                     # held silent: it can't fire at all
-                    self.last[i] = self.step_n
-                elif not on and i in self.muted:
-                    self.w[sl], self.rfc[i] = self.muted.pop(i)
-                    self.last[i] = -10 ** 9
+        self.silence_idx(np.concatenate([np.empty(0, np.int64)] + [self.groups[t] for t in types]), on)
 
     def live_start(self, types):
         """Wire Poisson input onto these types. Each type can be driven whole ('LB3c') or one side
