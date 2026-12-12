@@ -678,8 +678,8 @@ def self_check():
     fx, fy = s.world.fly
     s.world.heading = 0                                               # facing east: north (y - 1) is its left
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'heat'})   # on the map, either side
-    s.world.walking = False
     for _ in range(10):
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False   # held beside it: it may try to walk off
         st = s.step()
     l = s.rates[s.idx('TRN_VP2@left')].mean()
     r = s.rates[s.idx('TRN_VP2@right')].mean()
