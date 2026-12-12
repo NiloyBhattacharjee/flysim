@@ -484,12 +484,22 @@ class Sim:
         self.sated_run = self.__dict__.get('sated_run', 0) + 1 if full else 0
         # feeding latch: 0 -> set by CB4149 -> holds eating with no food and no CB4149 -> reset by DNg98
         st, ph = self.stim, self.__dict__.get('latch_phase', 0)
+        was_on, self.latch_prev = self.__dict__.get('latch_prev', False), self.latch_on
+        dng98 = st['dng98'] == 'on'
+        if dng98 and not self.__dict__.get('dng98_prev'):             # DNg98 just switched on: was the latch holding?
+            self.reset_steps = 0 if was_on else None
+        elif dng98 and self.__dict__.get('reset_steps') is not None:
+            self.reset_steps += 1
+        self.dng98_prev = dng98
+        muted = getattr(self.b, 'muted', {})
+        reset = (dng98 and self.__dict__.get('reset_steps') is not None and self.reset_steps < 20 and not self.latch_on
+                 and not any(int(i) in muted for i in self.stim_idx['cb0216']))   # reset by DNg98, not silenced or decayed
         if ph == 0 and self.latch_on and st['cb4149'] == 'on':
             ph, self.latch_run = 1, 0
         elif ph == 1 and st['cb4149'] != 'on':
             self.latch_run = self.latch_run + 1 if self.latch_on and eat >= FEED_HZ and not w.contact() else 0
             ph = 2 if self.latch_run >= 10 else 1 if self.latch_on else 0
-        elif ph == 2 and not self.latch_on and st['dng98'] == 'on':
+        elif ph == 2 and reset:
             ph = 3
         self.latch_phase = ph
         spread = self.__dict__.get('spread', {})
