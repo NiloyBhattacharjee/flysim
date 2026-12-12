@@ -1,0 +1,204 @@
+"""Its mind: signatures that track conscious state in animals, measured on the live brain.
+
+None of these measures consciousness, and none is validated in insects, let alone in a connectome model.
+Each is shown with a confidence score (0-100%) that says how much to trust it:
+
+    confidence = 100 * G^0.35 * R^0.30 * V^0.35        (a weighted geometric mean: any weak factor pulls it down)
+
+    G  grounding: how directly it comes from the wiring. A statistic of the simulated spikes 0.75; when an added
+       rule (a drug's gain, the sleep rule) shapes it 0.5; an interpretation ("conscious-like") 0.25.
+    R  reliability: 1 - 2 * standard error over its recent values / the awake-minus-anaesthetised difference it is
+       meant to detect (REF_DELTA, measured by the self-test). Noise is judged on the scale of the effect.
+    V  validation: how well the measure tracks conscious state in real animals (literature), times 0.7 because the
+       evidence comes from EEG or field potentials and here it runs on simulated spikes.
+
+The measures, all over the central brain (optic lobes and sensory neurons left out, so the input itself isn't
+counted as mind), pooled into groups of one cell class on one side:
+  arousal          mean firing rate (context: tracks arousal, not consciousness)
+  broadcast        fraction of groups active together in 50 ms (global workspace idea; no insect evidence)
+  complexity       perturbational complexity, after the PCI of Casali et al. 2013: zap a fixed set of central
+                   neurons in copies of the live brain and compress the pattern of where they reliably answer,
+                   groups x 5 ms bins over 60 ms. High when the echo spreads widely AND differently across
+                   groups; low when it dies out or every group does the same.
+                   The network is chaotic: one extra spike changes later activity in most active groups within
+                   about 75 ms, in random directions (measured). So, as in Casali's method, the response is the
+                   average over TRIALS noise seeds of (zapped - unzapped, same seed) per group and bin, and a
+                   bin counts only if that average is far beyond trial-to-trial noise (t > 4); chaos averages
+                   out. The reliable echo lasts about 50 ms. Unlike Casali's PCI the complexity is not divided
+                   by the entropy of the response: that division scores a sparse response as random, and the
+                   few false positives left dominated it (measured), so validation is weighted lower (V 0.45).
+
+Measured (sugar and a smell on): complexity 0.48 awake, 0.30 under isoflurane, as anaesthesia lowers PCI in
+animals; 0.30 with no input. With a 100 ms window (same method): asleep unchanged against awake, because the
+game's sleep only dims the senses, and about twice the awake value under a seizure dose of picrotoxin, where the
+echo floods the disinhibited brain (in people seizures lower PCI). Spontaneous Lempel-Ziv differentiation (Schartner et al.
+2015) was tried and dropped: it sat at the level of shuffled noise in every state, because the Poisson input
+dominates it.
+"""
+import math
+import random
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+
+from brain import super_classes, annotation
+from fastbrain import _jit, _seed, njit
+
+CENTRAL = ('central', 'descending', 'ascending', 'visual_projection', 'visual_centrifugal', 'endocrine', 'motor')
+PCI_EVERY = 60                    # a new measurement starts on a multiple of 60 steps (3 s) once the last one ends
+PCI_BINS, PCI_BIN = 12, 50        # 12 bins of 50 steps (5 ms) = 60 ms: the reliable echo is over by ~50 ms
+TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0.2% false positive bins
+ZAP = 300                         # central neurons zapped (a fixed set)
+# awake reference values (sugar and the fruity smell on) and awake-minus-isoflurane differences, measured by
+# self_check: calibration knobs
+REF = {'arousal': 1.5, 'broadcast': 0.65, 'complexity': 0.48}
+REF_DELTA = {'arousal': 1.3, 'broadcast': 0.32, 'complexity': 0.18}
+V = {'arousal': 0.3, 'broadcast': 0.2, 'complexity': 0.45}
+INFO = {
+    'arousal': ('Arousal', 'Hz', 'mean firing of its central brain: how roused it is, not whether it is aware'),
+    'broadcast': ('Broadcast', '%', 'share of its brain areas active together: the global workspace idea'),
+    'complexity': ('Complexity (PCI)', '', 'zap its brain: does the echo spread widely and differently? (as used '
+                   'to tell awake from anaesthetised people)'),
+}
+
+
+@_jit
+def lz76(s):
+    """Lempel-Ziv 1976 complexity (number of phrases) of a 0/1 array, Kaspar & Schuster 1987."""
+    n = s.shape[0]
+    if n < 2:
+        return n
+    c, l, i, k, kmax = 1, 1, 0, 1, 1
+    while True:
+        if s[i + k - 1] == s[l + k - 1]:
+            k += 1
+            if l + k > n:
+                c += 1
+                break
+        else:
+            if k > kmax:
+                kmax = k
+            i += 1
+            if i == l:
+                c += 1
+                l += kmax
+                if l + 1 > n:
+                    break
+                i, k, kmax = 0, 1, 1
+            else:
+                k = 1
+    return c
+
+
+def complexity(m):
+    """LZ complexity of the binary response matrix (groups x time, read time by time), scaled so a random
+    matrix of 1s and 0s in equal parts scores about 1: c * log2(L) / L. 0 = no response."""
+    s = m.T.ravel().astype(np.uint8)
+    return float(lz76(s) * math.log2(len(s)) / len(s)) if s.any() else 0.0
+
+
+def confidence(g, r, v):
+    return round(100 * g ** 0.35 * max(r, 1e-3) ** 0.30 * (0.7 * v) ** 0.35)
+
+
+class Mind:
+    def __init__(self, brain):
+        self.b = brain
+        sc = super_classes(brain.ids)
+        cls = annotation(brain.ids, 'cell_class')
+        key = np.array([f'{c or s}|{side}' for c, s, side in zip(cls, sc, brain.side)])
+        central = np.isin(sc, CENTRAL)
+        names, gid = np.unique(key[central], return_inverse=True)
+        size = np.bincount(gid)
+        keep = size >= 5
+        remap = np.full(len(names), -1)
+        remap[keep] = np.arange(keep.sum())
+        self.gid = np.full(brain.n, -1)
+        self.gid[np.flatnonzero(central)] = remap[gid]
+        self.ng = int(keep.sum())
+        self.gsize = size[keep]
+        self.central = np.flatnonzero(self.gid >= 0)
+        self.zap = np.array(sorted(random.Random(7).sample(self.central.tolist(), ZAP)))
+        self.hist = {k: deque(maxlen=20) for k in INFO}
+        self.val = {k: 0.0 for k in INFO}
+        self.pool = ThreadPoolExecutor(1) if njit is not None else None   # Android: no background perturbation
+        self.job, self.n = None, 0
+
+    def counts(self, fired):
+        g = self.gid[fired]
+        return np.bincount(g[g >= 0], minlength=self.ng)
+
+    def perturb(self, base, seed):
+        """TRIALS paired runs from the same moment: zapped and unzapped copies, 5 ms at a time, with the same
+        noise within a pair and new noise for each pair. A group and bin responds when the mean of (zapped -
+        unzapped) spike counts is beyond trial-to-trial noise (|mean| > T_CRIT standard errors); that binary
+        groups x time matrix goes to complexity()."""
+        d = np.zeros((TRIALS, self.ng, PCI_BINS))
+        for k in range(TRIALS):
+            a, z = base.fork(weights=False), base.fork(weights=False)
+            z.kick(self.zap, 20.0)
+            for t in range(PCI_BINS):
+                _seed(seed * 10000 + k * 100 + t)
+                ca = self.counts(np.flatnonzero(a.run(PCI_BIN, a.last_r)))
+                _seed(seed * 10000 + k * 100 + t)
+                d[k, :, t] = self.counts(np.flatnonzero(z.run(PCI_BIN, z.last_r))) - ca
+        m, se = d.mean(0), d.std(0, ddof=1) / math.sqrt(TRIALS)
+        return complexity((m != 0) & (np.abs(m) > T_CRIT * se))
+
+    def step(self, rates, drugged=False, asleep=False):
+        """Update every measure from this 50 ms of rates; returns the state for the game."""
+        fired = np.flatnonzero(rates)
+        c = self.counts(fired)
+        v = self.val
+        v['arousal'] = float(rates[self.central].mean())                 # Hz, averaged over every central neuron
+        v['broadcast'] = float((c > 0).mean())
+        self.n += 1
+        if self.job is not None and self.job.done():
+            try:
+                v['complexity'] = self.job.result()
+                self.hist['complexity'].append(v['complexity'])
+            except Exception as e:                                      # a failed measurement mustn't stop the game
+                print('mind: perturbation failed:', e, flush=True)
+            self.job = None
+        if self.pool and self.job is None and self.n % PCI_EVERY == 20 and hasattr(self.b, 'fork'):   # first at 1 s
+            self.job = self.pool.submit(self.perturb, self.b.fork(), self.n)
+        for k in ('arousal', 'broadcast'):
+            self.hist[k].append(v[k])
+        return self.state(drugged, asleep)
+
+    def state(self, drugged=False, asleep=False):
+        g = 0.5 if drugged or asleep else 0.75                           # added rules shape what it sees
+        out, rel = [], []
+        for k, (name, unit, what) in INFO.items():
+            if k == 'complexity' and not (self.pool and self.hist[k]):       # not measured (yet) on this device
+                continue
+            h = np.array(self.hist[k])
+            r = 0.3 if len(h) < 3 else float(np.clip(1 - 2 * h.std() / math.sqrt(len(h)) / REF_DELTA[k], 0, 1))
+            rel.append(r)
+            shown = self.val[k] * (100 if unit == '%' else 1)
+            out.append({'key': k, 'name': name, 'value': round(shown, 3), 'unit': unit,
+                        'level': round(min(1.5, self.val[k] / REF[k]), 3), 'conf': confidence(g, r, V[k]),
+                        'what': what})
+        # the headline: how close broadcast and complexity are to the awake reference. An interpretation (G 0.25),
+        # so its confidence stays low by construction.
+        keys = ['broadcast'] + ['complexity'] * bool(self.pool)
+        lv = [min(1.2, self.val[k] / REF[k]) for k in keys]
+        waiting = self.pool and not self.hist['complexity']               # no complexity yet: no index yet
+        conf = confidence(0.25, float(np.mean(rel[1:])), float(np.mean([V[k] for k in keys])))
+        return {'index': None if waiting else round(100 * float(np.mean(lv))), 'index_conf': conf,
+                'label': self.label(lv), 'metrics': out}
+
+    def label(self, lv):
+        if not self.pool:
+            return 'complexity is not measured on this device; broadcast only'
+        if not self.hist['complexity']:
+            return 'measuring: the first zaps take a few seconds'
+        a = self.val['arousal'] / REF['arousal']
+        if a > 10:
+            return 'flooded: activity everywhere at once (seizure-like)'
+        if a < 0.1:
+            return 'quiet: little is reaching its central brain'
+        if lv[1] < 0.7:
+            return 'low complexity: the echo of a zap fades, as in an anaesthetised brain'
+        return 'awake-like: varied activity that spreads and differs'

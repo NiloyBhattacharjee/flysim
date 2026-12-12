@@ -9,6 +9,7 @@ input arrives; the step loop is compiled with numba.
 
 python fastbrain.py   compares it with the Brian2 model on the same stimuli, and one silencing case
 """
+import copy
 import ctypes
 import math
 import os
@@ -228,8 +229,8 @@ class FastBrain(Atlas):
         self.mismatch = np.flatnonzero((self.nt_sign != 0) & (self.base_sign != 0) & (self.nt_sign != self.base_sign))
 
     def set_wiring(self, mode):
-        """Corrected wiring. 'published': signs as in Connectivity_783. 'il3LN6': flip only il3LN6, a GABA
-        antennal-lobe neuron the file makes excitatory (philshiu/Drosophila_brain_model#11). 'all': give every
+        """Corrected wiring. 'published': signs as in Connectivity_783. 'il3LN6': flip only il3LN6, a pair of GABA
+        antennal-lobe neurons the file makes excitatory (philshiu/Drosophila_brain_model#11). 'all': give every
         neuron with a published transmitter (known_nt) the matching sign."""
         if not hasattr(self, 'mismatch'):
             self._nt_signs()
@@ -269,6 +270,26 @@ class FastBrain(Atlas):
         self.gain = np.ones(2)          # excitatory, inhibitory synapse multipliers (drugs change these)
         self.input_gain = 1.0           # sensory drive multiplier
 
+    def fork(self, weights=True):
+        """An independent copy of the brain as it is now (wiring shared, learned weights copied): it can run ahead
+        in another thread without touching this one. weights=False shares the weights too (run() never writes
+        them; only learning does), for copies of a copy."""
+        c = copy.copy(self)
+        for k in ('u', 'g', 'a', 'last', 'tupd', 'active', 'A', 'ring', 'ring_len', 'spk', 'rfc', 'gain') + ('w',) * weights:
+            setattr(c, k, getattr(self, k).copy())
+        c.last_r = getattr(self, 'last_r', np.zeros(len(self.targets))).copy()
+        return c
+
+    def kick(self, idx, mv):
+        """Add mv to these neurons' membranes now (a brief, strong zap: above threshold they fire next step)."""
+        for i in idx:
+            if not self.active[i]:
+                _advance(i, self.step_n - 1, self.u, self.g, self.a, self.ea, self.tau_a, self.last, self.rfc, self.tupd)
+                self.active[i] = True
+                self.A[self.na] = i
+                self.na += 1
+            self.u[i] += mv
+
     def run(self, steps, rates=None):
         """Advance `steps` of 0.1 ms. rates: per-target Hz (aligned with self.targets). Returns spike counts."""
         counts = np.zeros(self.n, np.int64)
@@ -286,10 +307,13 @@ class FastBrain(Atlas):
         self.rfc[self.targets] = 0                                     # driven neurons have no refractory period
 
     def probe(self, wake=(), bind=(), will=(), ms_run=300, rate=150):
+        """From rest, drive `wake` for ms_run and return every neuron's rate. A live session's inputs, refractory
+        periods and drug gains come back afterwards (its activity restarts from rest)."""
+        targets, rfc, gain, input_gain = self.targets, self.rfc.copy(), self.gain.copy(), self.input_gain
         self.rest()
         types = list(dict.fromkeys(list(wake) + list(will)))
         self._drive(types)
-        learned, rfc = self.w, self.rfc.copy()
+        learned = self.w
         self.w = self.w0
         if bind:                                                       # silenced: no output, and it can't fire
             self.w = self.w0.copy()
@@ -297,7 +321,8 @@ class FastBrain(Atlas):
                 self.w[self.ptr[i]:self.ptr[i + 1]] = 0
                 self.rfc[i] = 10 ** 12
         counts = self.run(round(ms_run / DT), np.full(len(self.targets), float(rate)))
-        self.w, self.rfc = learned, rfc
+        self.rest()
+        self.w, self.rfc, self.targets, self.gain, self.input_gain = learned, rfc, targets, gain, input_gain
         return counts / (ms_run / 1000)
 
     # ---- learning in the mushroom body
@@ -374,50 +399,48 @@ class FastBrain(Atlas):
         return out
 
     def muted_mask(self):
-        m = np.zeros(self.n, bool)
-        m[list(getattr(self, 'muted', {}))] = True
-        return m
+        if getattr(self, '_muted_mask', None) is None:                # rebuilt only when the muted set changes
+            self._muted_mask = np.zeros(self.n, bool)
+            self._muted_mask[list(getattr(self, 'muted', {}))] = True
+        return self._muted_mask
 
     def forget(self):
         self.w = self.w0.copy()
-        for i in getattr(self, 'muted', {}):                          # silenced neurons stay silent
-            self.w[self.ptr[i]:self.ptr[i + 1]] = 0.0
+        self._muted_mask = None
+        muted = getattr(self, 'muted', {})
+        for i in muted:                                               # silenced neurons stay silent, and forget too
+            sl = slice(self.ptr[i], self.ptr[i + 1])
+            self.w[sl] = 0.0
+            muted[i] = (self.w0[sl].copy(), muted[i][1])
 
     def silence_idx(self, neurons, on=True):
-        """Silence (or release) individual neurons: they can't fire and their outputs carry nothing."""
+        """Silence (or release) individual neurons: they can't fire and their outputs carry nothing.
+        Each call is one hold per neuron: a neuron silenced twice (a stim and a lesion) needs two releases."""
         if self.w is self.w0:
             self.w = self.w0.copy()
         if not hasattr(self, 'muted'):
-            self.muted = {}
-        for i in neurons:
+            self.muted, self.mute_count = {}, {}
+        for i in np.unique(np.asarray(neurons, np.int64)):
             i = int(i)
             sl = slice(self.ptr[i], self.ptr[i + 1])
-            if on and i not in self.muted:
+            n = self.mute_count.get(i, 0) + (1 if on else -1 if i in self.mute_count else 0)
+            if on and n == 1:
                 self.muted[i] = (self.w[sl].copy(), self.rfc[i])
                 self.w[sl] = 0.0
-                self.rfc[i] = 10 ** 12
+                self.rfc[i] = 10 ** 12                         # held silent: it can't fire at all
                 self.last[i] = self.step_n
-            elif not on and i in self.muted:
+            elif not on and n == 0 and i in self.muted:
                 self.w[sl], self.rfc[i] = self.muted.pop(i)
                 self.last[i] = -10 ** 9
+            if n > 0:
+                self.mute_count[i] = n
+            else:
+                self.mute_count.pop(i, None)
+        self._muted_mask = None
 
     def silence(self, types, on=True):
         """Optogenetic silencing: these neurons can't fire and their output synapses carry nothing."""
-        if self.w is self.w0:
-            self.w = self.w0.copy()
-        if not hasattr(self, 'muted'):
-            self.muted = {}
-        for t in types:
-            for i in self.groups[t]:
-                sl = slice(self.ptr[i], self.ptr[i + 1])
-                if on and i not in self.muted:
-                    self.muted[i] = (self.w[sl].copy(), self.rfc[i])
-                    self.w[sl] = 0.0
-                    self.rfc[i] = 10 ** 12                     # held silent: it can't fire at all
-                    self.last[i] = self.step_n
-                elif not on and i in self.muted:
-                    self.w[sl], self.rfc[i] = self.muted.pop(i)
-                    self.last[i] = -10 ** 9
+        self.silence_idx(np.concatenate([np.empty(0, np.int64)] + [self.groups[t] for t in types]), on)
 
     def live_start(self, types):
         """Wire Poisson input onto these types. Each type can be driven whole ('LB3c') or one side
@@ -446,6 +469,7 @@ class FastBrain(Atlas):
                 r[self.slices[t]] = hz
         if extra is not None:
             r[extra[0]] = extra[1]
+        self.last_r = r                                                  # what drives it now (mind.py's zap copies)
         counts = self.run(round(ms_run / DT), r)
         if hasattr(self, 'ls'):
             self.learn(counts > 0, reward, punish)

@@ -87,9 +87,35 @@ Press **B** and the brain fills the screen. From here you can:
   and it keeps MN9 (eat) firing with nothing driving it, until DNg98 switches it off.
 - **Record** from up to six neurons with electrodes: live traces, a raster of that cell type, and
   CSV export. A silenced cell reads "silenced", not 0 Hz.
-- **Drug** the brain: picrotoxin (low or seizure dose), alcohol, octopamine.
+- **Drug** the brain: picrotoxin (low or seizure dose), alcohol, octopamine, isoflurane.
 - **Lesion** it: the mushroom bodies (no more learning), all dopamine neurons, the central complex,
   or either optic lobe. Then see which missions stop working.
+
+### Its mind
+
+The **Mind** tab, and the Mind meter in the bottom bar, show signatures that track conscious state
+in animals, measured on its live central brain:
+
+- **Arousal**: mean firing rate. Context only: it tracks arousal, not awareness.
+- **Broadcast**: share of its brain areas (cell class x side) active together, the global workspace idea.
+- **Complexity (PCI)**: copies of the live brain are zapped (300 fixed central neurons) and run next to
+  unzapped copies with the same noise, 12 times with new noise each time. Where the zap reliably changes
+  activity (far beyond trial-to-trial noise) is compressed, after the perturbational complexity index used
+  to tell awake from anaesthetised people (Casali et al. 2013). The repeats matter: the network is chaotic,
+  so a single extra spike changes later activity in about half its brain areas, in random directions.
+- **Signature index**: broadcast and complexity as a share of the awake reference, with a plain label.
+
+Every number carries a **confidence score**: 100 x grounding^0.35 x reliability^0.30 x validation^0.35,
+that is, how directly it comes from the wiring, how steady it is against the effect it should detect,
+and how well the measure tracks conscious state in real animals. The index is an interpretation, so its
+confidence stays below about 40% by construction.
+
+What it shows: isoflurane, modelled after Hines et al. 2024 as weaker excitatory release (the strength,
+x0.4, is our choice), lowers complexity by about 40% (0.48 to 0.30), as anaesthesia lowers it in animals. What it can't
+show: none of these measures consciousness, none is validated in insects, the game's sleep only dims the
+senses so it leaves complexity unchanged, and a seizure dose of picrotoxin roughly doubles complexity (the
+echo floods the disinhibited brain), where in people seizures lower it. On Android, complexity isn't
+measured (no background thread there) and the index uses broadcast only.
 
 ### Chart mode (C)
 
@@ -113,7 +139,7 @@ on the fly and its live brain. On the right:
 |---|---|
 | **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. |
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
-| **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) can't be learned: in this wiring they never reach the mushroom body, as in real flies, where they are hard-wired alarms. |
+| **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
 | **Missions** | A checklist of experiments, from "Feed the fly" to "Implant a memory" and "Puppet steering". |
 
@@ -238,7 +264,7 @@ What is added on top, and labelled as such in the game:
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, so taste on the right side spreads much further than on the left
-  (philshiu/Drosophila_brain_model#11). The game flips it by default. The full correction gives about
+  (philshiu/Drosophila_brain_model#11). The game flips both il3LN6 cells by default. The full correction gives about
   2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
   glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
   same under all three settings (`python sim.py` checks them).
@@ -291,6 +317,7 @@ barely changes where it walks yet.
 | `lab.py` | World rules: food, threats, walking, frustration, hunger (`python lab.py` tests them) |
 | `fly.py`, `brainproc.py`, `brainmap.py` | The terminal lab |
 | `valence.py` | Builds the pleasure and pain neuron groups |
+| `mind.py` | Its mind: arousal, broadcast, perturbational complexity, confidence scores |
 | `vision.py`, `data/ol_columns.csv` | Its eyes: flyvis optic lobe model, mapped onto FlyWire's columns |
 | `model.py`, `example.ipynb`, `figures.ipynb` | The original model and paper notebooks |
 

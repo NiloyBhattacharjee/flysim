@@ -14,6 +14,7 @@ import numpy as np
 
 import room
 import valence
+from mind import Mind
 from brain import super_classes, annotation
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES)
@@ -42,11 +43,11 @@ MISSIONS = [  # id, title, how, points
     ('deprive', 'Sleep deprivation', 'Use "Keep it awake" until its sleep need passes 120%.', 200),
     ('serenade', 'Serenade', 'Bring in a male: his song reaches her hearing and startles her into a jump.', 150),
     ('bad_company', 'Bad company', 'In Brain mode, pair cVA with punishment dopamine, then bring in a male: she steers away from him.', 250),
-    ('sated', 'Full up', 'Feed it until it is full: a sated fly\'s sugar neurons barely answer and it stops eating.', 250),
+    ('sated', 'Full up', 'Feed it until it is full: its sugar neurons barely answer (an added hunger rule) and it stops eating.', 250),
     ('latch', 'Flip the feeding latch', 'In Brain mode, set the CB0216 latch with CB4149, watch it keep eating with no food, '
      'then reset it with DNg98.', 250),
     ('left_right', 'Left vs right', 'In Brain mode, activate left then right taste neurons, with corrected wiring on and '
-     'off: on the right, one mis-signed neuron spreads activity much further.', 250),
+     'off: on the right, il3LN6, a pair of mis-signed GABA antennal-lobe neurons, spreads activity much further.', 250),
 ]
 LB3 = ['LB3', 'LB3a', 'LB3b', 'LB3c', 'LB3d']                    # every labellar taste neuron of the LB3 family
 # optogenetics: real neuron groups the player can switch on or silence (Brain mode)
@@ -87,8 +88,8 @@ STIM = [  # key, label, neuron types (or prefix*), what it is
 LATCH_HZ = 50                                             # CB0216 above this: the latch is on
 # corrected wiring: signs that disagree with the neuron's published transmitter (fastbrain.set_wiring)
 WIRING = [  # key, label, what it does
-    ('published', 'Published wiring', 'signs exactly as in the connectome file'),
-    ('il3LN6', 'Fix il3LN6 only (default)', 'a GABA antennal-lobe neuron the file makes excitatory, now inhibitory'),
+    ('published', 'Published wiring', 'connectome signs (plus the antennal-lobe smell fix)'),
+    ('il3LN6', 'Fix il3LN6 only (default)', 'il3LN6, a pair of GABA antennal-lobe neurons the file makes excitatory, now inhibitory'),
     ('all', 'Fix every known transmitter', 'about 2,900 neurons whose sign disagrees with their known transmitter'),
 ]
 TEACHING = ('reward', 'punish')
@@ -100,6 +101,9 @@ DRUGS = [  # key, label, excitation, inhibition, sensory gain, what it does
      'blocks 80% of inhibition: activity floods the brain. Heavy: the simulation runs about 20x slower'),
     ('alcohol', 'Alcohol', 0.75, 1.3, 1.0, 'weaker excitation, stronger inhibition (approximation)'),
     ('octopamine', 'Octopamine', 1.1, 1.0, 1.6, 'arousal: senses hit harder (approximation)'),
+    ('isoflurane', 'Isoflurane (anaesthetic)', 0.4, 1.0, 1.0,
+     'weakens release at excitatory (cholinergic) synapses, as measured in flies (Hines et al. 2024); '
+     'its stronger effect on feedback pathways is not modelled'),
 ]
 # region lesions: whole populations silenced at once
 LESIONS = [  # key, label
@@ -145,6 +149,7 @@ class Sim:
         self.cat[np.concatenate([brain.groups['MN9'], brain.groups['DNp01']])] = 12
         self.joy = self.hurt = 0.0
         self.latch_on = False
+        self.mind = Mind(brain)
         self.values, self.teach = {}, (0.0, 0.0)
         self.t, self.slow, self.speed, self.budget = 0.0, 1.0, 1, 0.0
         self.paused = False
@@ -224,7 +229,7 @@ class Sim:
             self.sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8).reshape(h, wd) / 255.0 for k in ('l', 'r')]
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
-            self.eye_hz = None
+            self.eye_hz, self.eye_gain = None, 0.0                      # re-opened eyes fade in: no startle flash
             self.note_event('Eyes open: the optic lobes see the arena.' if self.vision else
                             'Eyes closed: no light reaches the optic lobes.')
         elif cmd == 'scene' and name in SCENE_NOTE:
@@ -237,8 +242,8 @@ class Sim:
         elif cmd == 'stim' and name in self.stim:
             mode = c.get('mode', 'on')
             new = 'off' if self.stim[name] == mode else mode           # pressing the same mode again turns it off
-            if hasattr(self.b, 'silence_idx') and name not in TEACHING:
-                self.b.silence_idx(self.stim_idx[name], new == 'silenced')
+            if hasattr(self.b, 'silence_idx') and name not in TEACHING and (new == 'silenced') != (self.stim[name] == 'silenced'):
+                self.b.silence_idx(self.stim_idx[name], new == 'silenced')   # one hold, released only by this switch
             self.stim[name] = new
             label = next(l for k, l, *_ in STIM if k == name)
             self.note_event({'on': f'you switched on: {label}', 'silenced': f'you silenced: {label}',
@@ -276,7 +281,9 @@ class Sim:
             return self.inspect(int(c['i']))
         elif cmd == 'lesion' and hasattr(self.b, 'silence_idx'):         # silence one neuron, or bring it back
             i = int(c['i'])
-            on = i not in getattr(self.b, 'muted', {})
+            held = self.__dict__.setdefault('lesioned', set())          # releases only its own hold
+            on = i not in held
+            (held.add if on else held.discard)(i)
             self.b.silence_idx([i], on)
             self.note_event(f'{"you silenced" if on else "you restored"} one neuron: {self.b.label[i]}')
             return self.inspect(i)
@@ -313,6 +320,7 @@ class Sim:
         return {'type': 'neuron', 'i': i, 'id': str(b.ids[i]), 'label': str(b.label[i]),
                 'region': REGIONS[self.region[i]], 'class': str(self.cls[i]), 'side': str(b.side[i]),
                 'nt': str(self.nt[i]), 'rate': round(float(self.rates[i])), 'silenced': i in getattr(b, 'muted', {}),
+                'lesioned': i in self.__dict__.get('lesioned', ()),
                 'pinned': i in self.pins, 'known_nt': str(self.known[i]), 'sign': self.sign_note(i),
                 'n_out': int(round(np.abs(b.w0[out]).sum() / W_SYN)), 'n_in': int(round(np.abs(b.w0[into]).sum() / W_SYN)),
                 'out': top(b.post[out], b.w0[out]), 'in': top(pre, b.w0[into])}
@@ -345,6 +353,8 @@ class Sim:
             teach = (0.0, teach[1])
         if self.stim['punish'] == 'silenced':
             teach = (teach[0], 0.0)
+        if self.lesion['dan']:                                             # the teaching rule is added: gate it by hand
+            teach = (0.0, 0.0)
         senses = {}
         for t, hz in w.senses().items():                                  # 'JO-A*' -> every JO-A type
             for x in (self.stim_types.get('sound_n', []) if t.endswith('*') else [t]):
@@ -379,6 +389,7 @@ class Sim:
                  if self.vision and self.eye_hz is not None and self.eye_gain > 0 else None)
         rates = b.live_step(senses, CHUNK_MS, *teach, extra=extra)
         self.rates = rates
+        self.mind_state = self.mind.step(rates, any(self.drug.values()), w.asleep)
         muted = getattr(b, 'muted', {})
         if self.pins:
             self.rec.append((self.t, {i: 'silenced' if i in muted else round(float(rates[i])) for i in self.pins}))
@@ -406,10 +417,10 @@ class Sim:
         new = self.check_missions(events, eat)
         self.brain_events(events, eat, teach, new)
         lit = np.flatnonzero(rates > 0)
-        lit = lit[np.argsort(-rates[lit])][:2500]
-        for k in ('reward', 'punish'):                                   # dopamine stimulation shows on the brain
-            if teach[0 if k == 'reward' else 1]:
-                lit = np.concatenate([lit, self.stim_idx[k]])
+        if len(lit) > 2500:                                              # the 2,500 busiest are drawn
+            lit = lit[np.argpartition(-rates[lit], 2500)[:2500]]
+        # the teaching rule is added, not driven by the model: its PAM/PPL1 cells are shown apart from real firing
+        teach_lit = [int(i) for k, x in zip(TEACHING, teach) if x for i in self.stim_idx[k]]
         return {
             'type': 'state', 't': round(self.t, 2), 'slow': round(self.slow, 2), 'paused': self.paused,
             'fly': list(w.fly), 'heading': w.heading, 'flying': w.flight is not None, 'where': w.place_name(),
@@ -421,35 +432,38 @@ class Sim:
             'eat': round(eat), 'run': round(run), 'joy': round(self.joy, 3), 'hurt': round(self.hurt, 3),
             'frus': round(w.frustration, 3), 'gave_up': bool(w.gave_up),
             'values': {k: round(x, 3) for k, x in self.values.items()}, 'teach': list(teach),
-            'senses': {k: round(x) for k, x in sense.items()}, 'firing': int(len(lit)),
+            'senses': {k: round(x) for k, x in sense.items()}, 'firing': int((rates > 0).sum()),
             'items': [[x, y, v[0], v[1], w.ground(v[2] if len(v) > 2 else 0)] for (x, y), v in w.items.items()],
             'glass': [list(p) for p in w.glass], 'rocks': [list(p) for p in w.rocks],
             'temps': [[x, y, k] for (x, y), k in w.temps.items()],
             'smells': [[x, y, k] for (x, y), k in w.smells.items()],
             'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
-            'lit': lit.tolist(), 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
+            'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
-            'cmds': [[label + (': ON' if k == 'latch' and self.latch_on else ''), round(cmds[k])] for k, _, label in COMMANDS],
+            'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
-            'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'),
+            'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'), 'mind': self.mind_state,
         }
 
     def track_spread(self, rates):
         """Left vs right: every neuron that fired while only one side's taste neurons were switched on, per side and
-        wiring, leaving out those already firing in the 250 ms before. Restarts whenever that switch changes."""
+        wiring, leaving out those already firing in the 250 ms before taste was switched on (from all off).
+        Restarts whenever the side or the wiring changes."""
         fired = np.flatnonzero(rates > 0)
         recent = self.__dict__.setdefault('recent', deque(maxlen=5))
         on = [k for k in ('taste_l', 'taste_r') if self.stim[k] == 'on']
         key = (on[0], getattr(self.b, 'wiring', 'published')) if len(on) == 1 else None
-        if key != getattr(self, 'spread_key', None):
-            self.spread_key, self.spread_mask, self.spread_n = key, np.zeros(self.b.n, bool), 0
+        if on and not getattr(self, 'taste_was_on', False):
             self.spread_before = np.zeros(self.b.n, bool)
             for ix in recent:
                 self.spread_before[ix] = True
+        self.taste_was_on = bool(on)
+        if key != getattr(self, 'spread_key', None):
+            self.spread_key, self.spread_mask, self.spread_n = key, np.zeros(self.b.n, bool), 0
         recent.append(fired)
         if key:
             self.spread_mask[fired] = True
@@ -472,17 +486,28 @@ class Sim:
     def check_missions(self, events, eat):
         w, got = self.world, []
         tastes = set(w.contact())
-        self.veto_run = self.veto_run + 1 if {'sugar', 'bitter'} <= tastes and eat < FEED_HZ else 0
-        full = 'sugar' in tastes and w.hunger < 0.25 and eat < FEED_HZ and not w.mouth_blocked
+        mn9 = all(self.stim[k] == 'off' for k in ('mn9', 'sugar_n', 'cb0216', 'cb4149', 'dng98', 'an_gng_109'))  # its own choice: no feeding switch on
+        self.veto_run = self.veto_run + 1 if {'sugar', 'bitter'} <= tastes and eat < FEED_HZ and mn9 and w.hunger > 0.5 else 0
+        full = 'sugar' in tastes and 'bitter' not in tastes and w.hunger < 0.25 and eat < FEED_HZ and not w.mouth_blocked and mn9
         self.sated_run = self.__dict__.get('sated_run', 0) + 1 if full else 0
         # feeding latch: 0 -> set by CB4149 -> holds eating with no food and no CB4149 -> reset by DNg98
         st, ph = self.stim, self.__dict__.get('latch_phase', 0)
+        was_on, self.latch_prev = self.__dict__.get('latch_prev', False), self.latch_on
+        dng98 = st['dng98'] == 'on'
+        if dng98 and not self.__dict__.get('dng98_prev'):             # DNg98 just switched on: was the latch holding?
+            self.reset_steps = 0 if was_on else None
+        elif dng98 and self.__dict__.get('reset_steps') is not None:
+            self.reset_steps += 1
+        self.dng98_prev = dng98
+        muted = getattr(self.b, 'muted', {})
+        reset = (dng98 and self.__dict__.get('reset_steps') is not None and self.reset_steps < 20 and not self.latch_on
+                 and not any(int(i) in muted for i in self.stim_idx['cb0216']))   # reset by DNg98, not silenced or decayed
         if ph == 0 and self.latch_on and st['cb4149'] == 'on':
             ph, self.latch_run = 1, 0
         elif ph == 1 and st['cb4149'] != 'on':
             self.latch_run = self.latch_run + 1 if self.latch_on and eat >= FEED_HZ and not w.contact() else 0
             ph = 2 if self.latch_run >= 10 else 1 if self.latch_on else 0
-        elif ph == 2 and not self.latch_on and st['dng98'] == 'on':
+        elif ph == 2 and reset:
             ph = 3
         self.latch_phase = ph
         spread = self.__dict__.get('spread', {})
@@ -546,9 +571,9 @@ class Sim:
             self.note_event('memory pulls it toward a good smell')
         smell = ', '.join(w.odor_levels()) or 'no smell'
         if teach[0] and not self.was['teach'][0]:
-            self.note_event(f'reward dopamine: learning ({smell})')
+            self.note_event(f'added teaching rule (reward): learning ({smell})')
         if teach[1] and not self.was['teach'][1]:
-            self.note_event(f'punishment dopamine: learning ({smell})')
+            self.note_event(f'added teaching rule (punishment): learning ({smell})')
         for m in missions:
             self.note_event(f'mission complete: {m}')
         self.was = {'eating': w.eating, 'teach': teach, 'events': events}
@@ -570,9 +595,9 @@ class Sim:
         elif w.doing.startswith('following the'):
             out.append('It remembers that smell means food, so it heads toward it.')
         if self.teach[1]:
-            out.append('Punishment dopamine: it is learning the smell around it means pain.')
+            out.append('Added teaching rule (punishment): it is learning the smell around it means pain.')
         elif self.teach[0] and w.odor_levels():
-            out.append('Reward dopamine: it is learning the smell around it means food.')
+            out.append('Added teaching rule (reward): it is learning the smell around it means food.')
         if w.asleep:
             out.append(f'It is asleep: sleeping flies respond less, so its senses reach the brain at 30%. Sleep need '
                        f'{100 * w.pressure:.0f}%, falling. (Sleep is an added layer; its R2 sleep-drive neurons glow with it.)')
@@ -589,9 +614,10 @@ class Sim:
         if w.turning:
             out.append(f'Its {w.turning} DNa02 fires harder than the other: real flies turn toward the stronger side.')
         if 'sugar' in tastes and w.hunger < 0.3:
-            out.append(f'It is full (hunger {100 * w.hunger:.0f}%): a sated fly\'s sugar neurons barely answer.')
+            out.append(f'It is full (hunger {100 * w.hunger:.0f}%): its sugar neurons barely answer (hunger is an added '
+                       'rule: it scales how strongly its sugar neurons answer).')
         elif w.hunger > 0.9:
-            out.append('It is starving: hunger makes its sugar neurons more sensitive and bitter ones less.')
+            out.append('It is starving: hunger makes its sugar neurons more sensitive and bitter ones less (an added rule).')
         felt = [f'{kind} on its {"left" if l > r + 0.05 else "right" if r > l + 0.05 else "both"} '
                 f'antenna{"e" if abs(l - r) <= 0.05 else ""}' for kind, (l, r) in w.temp_levels().items()]
         if felt:
@@ -774,6 +800,25 @@ def self_check():
         print(f'{wiring} wiring: sugar MN9 {sugar:.0f} Hz, sugar+bitter MN9 {veto:.0f} Hz, looming DNp01 {loom:.0f} Hz')
         assert sugar >= 40 and veto < 0.3 * sugar and loom >= 60, wiring
     s.b.set_wiring('il3LN6')
+    # its mind: isoflurane lowers perturbational complexity, as anaesthesia does in animals (measured directly, so the
+    # background job's timing doesn't matter)
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.walking = False
+    for k in ('sugar_n', 'fruity_n'):
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+    pci = {}
+    for label in ('awake', 'isoflurane'):
+        if label == 'isoflurane':
+            s.command({'cmd': 'drug', 'name': 'isoflurane'})
+        for _ in range(40):
+            st = s.step()
+        pci[label] = float(np.mean([s.mind.perturb(s.b.fork(), k + 1) for k in range(3)]))
+        print(f'mind, {label}: complexity {pci[label]:.2f}, broadcast {s.mind.val["broadcast"]:.2f}, '
+              f'arousal {s.mind.val["arousal"]:.2f} Hz')
+    assert pci['isoflurane'] < 0.85 * pci['awake'], pci           # measured: about 0.65-0.73
+    s.command({'cmd': 'drug', 'name': 'isoflurane'})
+    for k in ('sugar_n', 'fruity_n'):
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

@@ -8,6 +8,7 @@ var PORT := 47800          # override with the user arg  port=NNNNN
 const DIRS := [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)]
 const AREA := ["#ff5a5a", "#ffa040", "#ffe040", "#50ff8a", "#40f0ff", "#5aa0ff", "#c090ff"]
 const CAT := {6: "#ff8c1a", 10: "#ff3df2", 11: "#ff2e63", 12: "#ffd60a", 13: "#2ee86b"}
+const TEACH_COL := "#4dd2ff"   # dopamine cells of the added teaching rule: shown, but not model firing
 # real brain regions (FlyWire super classes): optic, central, sensory, visual projection, ascending,
 # descending, sensory ascending, visual centrifugal, motor, endocrine, other
 const REGION_COL := ["#3d6bff", "#19c2b0", "#ffb020", "#8a5cff", "#4cd964", "#ff5a4a", "#9be15d", "#b48cff", "#ff3b3b", "#ff5ad1", "#8a8a96"]
@@ -87,6 +88,7 @@ var brain_pivot: Node3D
 var brain_rest := PackedColorArray()
 var brain_cat := PackedInt32Array()
 var brain_glow := {}     # neuron index -> glow 0..1
+var teach_glow := {}     # the same for the teaching rule's dopamine cells (added, not firing)
 var brain_lit := PackedColorArray()    # each neuron's colour when it fires
 var brain_cam: Camera3D
 var brain_yaw := 0.0
@@ -106,6 +108,9 @@ var drug_buttons := {}
 var lesion_buttons := {}
 var wiring_buttons := {}
 var rec_hist := {}        # pinned neuron -> recent firing rates (Hz), one per 50 ms
+var mind := {}            # last "mind" state from the server (mind.py)
+var mind_hist := {}       # measure key (and "index") -> recent levels, one per 50 ms, for the sparklines
+const MIND_N := 1200      # 60 s
 var raster_hist := []     # recent spike patterns of the last pinned neuron's type
 var raster_type := ""
 const TRACE_COL := ["#ffd60a", "#19c2b0", "#ff5ad1", "#6f8dff", "#ff5a4a", "#9be15d"]
@@ -495,6 +500,13 @@ func lamp(l: Light3D, pos: Vector3, energy: float, color: String) -> void:
 
 
 func build_room(s: float) -> void:
+    if room != null:                                    # a reconnect sends init again: build it afresh
+        room.queue_free()
+        for l in lamps:
+            if l[0] is Light3D:
+                l[0].queue_free()
+        lamps.clear()
+        room_boxes.clear()
     room_s = s
     grid_node.visible = false
     world_env.fog_enabled = false
@@ -1145,6 +1157,8 @@ func on_state(m: Dictionary) -> void:
     sync_things(m)
     for i in m["lit"]:
         brain_glow[int(i)] = 1.0
+    for i in m.get("teach_lit", []):
+        teach_glow[int(i)] = 1.0
     charts_push(m)
     update_ui(m)
 
@@ -1386,16 +1400,19 @@ func animate(delta: float) -> void:
         brain_cam.look_at(Vector3.ZERO, Vector3.UP)
         var fade := pow(0.05, delta)
         var k := 0                                           # firing neurons go on the spark layer, drawn over everything
-        for i in brain_glow.keys():
-            var g: float = brain_glow[i] * fade
-            if g < 0.05:
-                brain_glow.erase(i)
-            else:
-                brain_glow[i] = g
-                if k < SPARKS:
-                    brain_spark.set_instance_transform(k, Transform3D(Basis(), brain_pos[i]))
-                    brain_spark.set_instance_color(k, brain_lit[i] * g)
-                    k += 1
+        for layer in 2:
+            var teach := layer == 0                         # teaching cells first: a busy brain can't crowd them out
+            var glow: Dictionary = teach_glow if teach else brain_glow
+            for i in glow.keys():
+                var g: float = glow[i] * fade
+                if g < 0.05:
+                    glow.erase(i)
+                else:
+                    glow[i] = g
+                    if k < SPARKS:
+                        brain_spark.set_instance_transform(k, Transform3D(Basis(), brain_pos[i]))
+                        brain_spark.set_instance_color(k, (Color(TEACH_COL) if teach else brain_lit[i]) * g)
+                        k += 1
         if sel_neuron >= 0 and k < SPARKS and Time.get_ticks_msec() % 600 < 400:   # the neuron you picked blinks white
             brain_spark.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 1.6), brain_pos[sel_neuron]))
             brain_spark.set_instance_color(k, Color(1, 1, 1))
@@ -1470,6 +1487,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func build_brain(pos: Array, cats: Array, regions: Array) -> void:
     # a ghost brain: every neuron a faint point tinted by its real region, added together like light;
     # firing neurons glow bright in their circuit's colour and fade like calcium imaging
+    if brain_pivot != null:                            # a reconnect sends init again: drop the old brain's viewport
+        brain_pivot.get_parent().queue_free()
+    if fly_cam != null:                                # and the fly camera's viewport
+        fly_cam.get_parent().queue_free()
     var vp := SubViewport.new()
     vp.size = Vector2i(1280, 900)
     vp.own_world_3d = true
@@ -1908,7 +1929,7 @@ func build_ui() -> void:
     var regions_txt := ""
     for k in [0, 1, 2, 3, 5]:
         regions_txt += "[color=%s]●[/color] %s    " % [REGION_COL[k], REGION_NAME[k]]
-    ui.big_legend.text = regions_txt + "\n[color=#ff3df2]●[/color] pleasure    [color=#ff2e63]●[/color] pain    [color=#ff8c1a]●[/color] senses    [color=#2ee86b]●[/color] memory    [color=#ffd60a]●[/color] decisions   (when firing)"
+    ui.big_legend.text = regions_txt + "\n[color=#ff3df2]●[/color] pleasure    [color=#ff2e63]●[/color] pain    [color=#ff8c1a]●[/color] senses    [color=#2ee86b]●[/color] memory    [color=#ffd60a]●[/color] decisions   (when firing)    [color=%s]●[/color] teaching rule (added)" % TEACH_COL
     root.add_child(ui.big_legend)
     # the neuron inspector: who it is, what it does now, who it talks to
     ui.inspector = PanelContainer.new()
@@ -1971,7 +1992,7 @@ func build_ui() -> void:
     ui.fly_view.custom_minimum_size = Vector2(300, 200)
     ui.fly_frame.add_child(ui.fly_view)
     var legend := rich(11)
-    legend.text = "[color=#ff3df2]●[/color] pleasure   [color=#ff2e63]●[/color] pain   [color=#ff8c1a]●[/color] senses   [color=#2ee86b]●[/color] memory   [color=#ffd60a]●[/color] decisions"
+    legend.text = "[color=#ff3df2]●[/color] pleasure   [color=#ff2e63]●[/color] pain   [color=#ff8c1a]●[/color] senses   [color=#2ee86b]●[/color] memory   [color=#ffd60a]●[/color] decisions   [color=%s]●[/color] teaching rule (added)" % TEACH_COL
     rbox.add_child(legend)
     ui.small_legend = legend
     rbox.add_child(spacer(8))
@@ -1979,7 +2000,8 @@ func build_ui() -> void:
     ui.cmds = rich(11)
     rbox.add_child(ui.cmds)
     rbox.add_child(spacer(8))
-    var rpages := tabbed(rbox, ["Missions", "Learned", "Events"])
+    var rpages := tabbed(rbox, ["Missions", "Learned", "Events", "Mind"])
+    ui.rpages = rpages
     ui.missions = rich(12)
     rpages[0].add_child(ui.missions)
     ui.memory = rich(12)
@@ -1987,6 +2009,12 @@ func build_ui() -> void:
     ui.log = rich(11)
     ui.log.add_theme_color_override("default_color", Color("#a4a4ac"))
     rpages[2].add_child(ui.log)
+    ui.mind_view = Control.new()                       # its mind: drawn by draw_mind
+    ui.mind_view.custom_minimum_size = Vector2(280, 330)
+    ui.mind_view.draw.connect(draw_mind)
+    rpages[3].add_child(ui.mind_view)
+    ui.mind_text = rich(11)
+    rpages[3].add_child(ui.mind_text)
     # bottom: five quiet meters and one line of explanation
     var bottom := glass_panel()
     ui.bottom = bottom
@@ -1999,7 +2027,7 @@ func build_ui() -> void:
     var meters := HBoxContainer.new()
     meters.add_theme_constant_override("separation", 22)
     bbox.add_child(meters)
-    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Sleep need", "sleep"]]:
+    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
         var col := VBoxContainer.new()
         col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         col.add_theme_constant_override("separation", 4)
@@ -2233,7 +2261,9 @@ func show_neuron(m: Dictionary) -> void:
     t += "[color=%s]%s\nchemical: %s      FlyWire %s[/color]\n\n" % [DIM, "   ".join(where), m["nt"] if m["nt"] != "" else "unknown", m["id"]]
     if str(m.get("sign", "")) != "":
         t += "[color=#ff9f43]sign: %s[/color]\n" % m["sign"]
-    t += ("[color=#ff5a4a]silenced by you[/color]\n\n" if m["silenced"] else "firing now: [color=#ffd60a]%d Hz[/color]\n\n" % int(m["rate"]))
+    if m["silenced"] and not m.get("lesioned", false):
+        t += "[color=#ff5a4a]silenced by a switch or a region lesion[/color]\n"
+    t += ("[color=#ff5a4a]silenced by you[/color]\n\n" if m.get("lesioned", false) else "firing now: [color=#ffd60a]%d Hz[/color]\n\n" % int(m["rate"]))
     t += "[color=%s]STRONGEST INPUTS   (%d synapses in)[/color]\n" % [DIM, int(m["n_in"])]
     for row in m["in"]:
         t += "%s   [color=%s]%d syn, %s[/color]\n" % [row[0], DIM, int(row[1]), row[2]]
@@ -2241,7 +2271,7 @@ func show_neuron(m: Dictionary) -> void:
     for row in m["out"]:
         t += "%s   [color=%s]%d syn, %s[/color]\n" % [row[0], DIM, int(row[1]), row[2]]
     ui.neuron.text = t
-    ui.lesion_btn.text = "restore this neuron" if m["silenced"] else "silence this neuron"
+    ui.lesion_btn.text = "restore this neuron" if m.get("lesioned", false) else "silence this neuron"   # only your own hold
     ui.pin_btn.text = "stop recording" if m["pinned"] else "record"
     ui.inspector.visible = brain_mode
     ui.inspector.reset_size()
@@ -2316,6 +2346,10 @@ func close_neuron() -> void:
 
 func build_stim(groups: Array, drugs: Array, lesions: Array, wiring: Array) -> void:
     var sb: VBoxContainer = ui.sbox
+    for c in sb.get_children():                        # a reconnect sends init again: no second panel
+        c.queue_free()
+    for d in [stim_buttons, drug_buttons, lesion_buttons, wiring_buttons]:
+        d.clear()
     if not wiring.is_empty():
         sb.add_child(caps("Wiring"))
         for d in wiring:
@@ -2492,7 +2526,74 @@ func celebrate(title: String) -> void:
     tw.tween_property(ui.banner, "modulate:a", 0.0, 1.2)
 
 
+func conf_color(c: float) -> String:
+    return "#2ee86b" if c >= 60 else ("#ffd60a" if c >= 35 else "#ff5a4a")
+
+
+func update_mind(m: Dictionary) -> void:
+    if not m.has("mind"):
+        return
+    mind = m["mind"]
+    var has_index: bool = mind["index"] != null                           # null until the first zaps are measured
+    ui.bar_mind.value = clampf(float(mind["index"]) / 1.2, 0, 100) if has_index else 0.0   # full bar = 120% of awake
+    ui.val_mind.text = "%d%%" % int(mind["index"]) if has_index else "–"
+    ui.val_mind.add_theme_color_override("font_color", Color(conf_color(float(mind["index_conf"]))))
+    ui.val_mind.tooltip_text = "signature index: share of the awake reference. Colour = confidence (%d%%); details in the Mind tab" % int(mind["index_conf"])
+    if has_index:
+        push_hist(mind_hist.get_or_add("index", []), float(mind["index"]) / 100.0, MIND_N)
+    for x in mind["metrics"]:
+        push_hist(mind_hist.get_or_add(x["key"], []), float(x["level"]), MIND_N)
+    var t := "[color=#ffffff]%s[/color]\n\n" % mind["label"]
+    t += "[color=%s]What it could mean: these are signatures that track conscious state in animals (awake against anaesthetised). None measures consciousness, and none is tested in insects. Each confidence is 100 x grounding^0.35 x reliability^0.30 x validation^0.35: how directly it comes from the wiring, how steady it is, how well it tracks conscious state in real animals. The index is an interpretation, so its confidence stays low.[/color]\n\n" % DIM
+    for x in mind["metrics"]:
+        t += "[color=%s]%s: %s[/color]\n" % [DIM, x["name"], x["what"]]
+    ui.mind_text.text = t
+    ui.mind_view.queue_redraw()
+
+
+func draw_mind() -> void:
+    var c: Control = ui.mind_view
+    if mind.is_empty():
+        chart_text(c, Vector2(0, 20), "waiting for the brain...")
+        return
+    var w := c.size.x
+    # the headline: a gauge, 0 to 120% of the awake reference, with the reference marked
+    var ctr := Vector2(64, 66)
+    var idx := float(mind["index"]) / 100.0 if mind["index"] != null else 0.0
+    var conf := float(mind["index_conf"])
+    c.draw_arc(ctr, 52, PI * 0.75, PI * 2.25, 48, Color(LINE), 8.0, true)
+    var col := Color("#9887ef")
+    c.draw_arc(ctr, 52, PI * 0.75, PI * 0.75 + PI * 1.5 * clampf(idx / 1.2, 0.0, 1.0), 48, col, 8.0, true)
+    var a := PI * 0.75 + PI * 1.5 / 1.2                  # 100% = the awake reference
+    c.draw_line(ctr + Vector2(cos(a), sin(a)) * 44, ctr + Vector2(cos(a), sin(a)) * 60, Color(INK), 2.0)
+    var f := ThemeDB.fallback_font
+    var num := "%d" % int(mind["index"]) if mind["index"] != null else "–"
+    c.draw_string(f, ctr + Vector2(-f.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x / 2, 8), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#ffffff"))
+    chart_text(c, ctr + Vector2(-26, 28), "% of awake", DIM, 10)
+    chart_text(c, Vector2(132, 30), "SIGNATURE INDEX", DIM, 11)
+    chart_text(c, Vector2(132, 50), "awake-like activity that", INK, 11)
+    chart_text(c, Vector2(132, 64), "spreads and differs", INK, 11)
+    chart_text(c, Vector2(132, 90), "confidence %d%%" % int(conf), conf_color(conf), 13)
+    sparkline(c, Rect2(132, 100, w - 132, 24), mind_hist.get("index", []), MIND_N, 1.2, col)
+    # one row per measure: value, a bar against the awake reference (tick at 100%), confidence, last 60 s
+    var y := 150.0
+    for x in mind["metrics"]:
+        var cf := float(x["conf"])
+        var val := "%.2f %s" % [float(x["value"]), x["unit"]] if x["unit"] != "%" else "%d%%" % int(x["value"])
+        chart_text(c, Vector2(0, y), str(x["name"]).to_upper(), DIM, 11)
+        chart_text(c, Vector2(w, y), "confidence %d%%" % int(cf), conf_color(cf), 11, true)
+        chart_text(c, Vector2(0, y + 18), val, "#ffffff", 14)
+        var bar := Rect2(96, y + 8, w - 96, 6)
+        c.draw_rect(bar, Color("#ffffff14"))
+        c.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(x["level"]) / 1.5, 0.0, 1.0), bar.size.y)), Color(INK))
+        var ref := bar.position.x + bar.size.x / 1.5
+        c.draw_line(Vector2(ref, y + 4), Vector2(ref, y + 18), Color("#9887ef"), 2.0)
+        sparkline(c, Rect2(96, y + 20, w - 96, 20), mind_hist.get(x["key"], []), MIND_N, 1.5, Color("#9887ef"))
+        y += 60.0
+
+
 func update_ui(m: Dictionary) -> void:
+    update_mind(m)
     ui.score.text = "%d" % int(m["score"])
     var slow := float(m["slow"])
     var hh := float(m["clock"])
@@ -2506,7 +2607,8 @@ func update_ui(m: Dictionary) -> void:
     var cm := ""
     for c in m["cmds"]:
         var hz := int(c[1])
-        cm += "[color=%s]%4d Hz[/color]   %s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0]]
+        var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
+        cm += "[color=%s]%4d Hz[/color]   %s%s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0], on]
     ui.cmds.text = cm
     for k in ["joy", "hurt", "frus", "hunger", "sleep"]:
         ui["bar_" + k].value = float(m[k]) * 100.0
@@ -2525,9 +2627,9 @@ func update_ui(m: Dictionary) -> void:
         var v := float(m["values"].get(odor[0], 0.0))
         var meaning := "means food" if v >= 0.12 else ("means pain" if v <= -0.12 else "nothing yet")
         mem += "%s smell   [color=%s]%+d%%  %s[/color]\n" % [odor[1], "#ffffff" if absf(v) >= 0.12 else DIM, int(v * 100), meaning]
-    mem += "[color=%s]CO2 and mould (geosmin) are hard-wired: they never reach its mushroom body[/color]\n" % DIM
+    mem += "[color=%s]CO2 and mould (geosmin) barely activate its Kenyon cells in this model, so memory doesn't track them[/color]\n" % DIM
     var teach: Array = m["teach"]
-    mem += "[color=%s]teaching: %s[/color]" % [DIM, "reward dopamine" if teach[0] > 0 else ("punishment dopamine" if teach[1] > 0 else "none")]
+    mem += "[color=%s]teaching: %s[/color]" % [DIM, "added teaching rule (reward)" if teach[0] > 0 else ("added teaching rule (punishment)" if teach[1] > 0 else "none")]
     ui.memory.text = mem
     ui.log.text = "\n".join(m["log"])
     for k in drug_buttons.keys():
@@ -2594,6 +2696,17 @@ func run_test(delta: float) -> void:
         if test_t - delta < 7.0 and test_t >= 7.0 and test_shots.size() > 0:
             get_viewport().get_texture().get_image().save_png(test_shots[0])
         if test_t >= 7.5:
+            get_tree().quit()
+        return
+    if "mind" in OS.get_cmdline_user_args():          # the Mind tab while it tastes sugar and smells fruit
+        if test_t - delta < 1.0 and test_t >= 1.0:
+            for k in ui.rpages.size():
+                ui.rpages[k].visible = k == 3
+            send({"cmd": "stim", "name": "sugar_n", "mode": "on"})
+            send({"cmd": "stim", "name": "fruity_n", "mode": "on"})
+        if test_t >= 14.0:
+            if test_shots.size() > 0:
+                get_viewport().get_texture().get_image().save_png(test_shots[0])
             get_tree().quit()
         return
     if "brainmode" in OS.get_cmdline_user_args():
