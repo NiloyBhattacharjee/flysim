@@ -347,6 +347,8 @@ class Sim:
             teach = (0.0, teach[1])
         if self.stim['punish'] == 'silenced':
             teach = (teach[0], 0.0)
+        if self.lesion['dan']:                                             # the teaching rule is added: gate it by hand
+            teach = (0.0, 0.0)
         senses = {}
         for t, hz in w.senses().items():                                  # 'JO-A*' -> every JO-A type
             for x in (self.stim_types.get('sound_n', []) if t.endswith('*') else [t]):
