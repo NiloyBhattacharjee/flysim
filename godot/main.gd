@@ -2262,8 +2262,7 @@ func show_neuron(m: Dictionary) -> void:
     if str(m.get("sign", "")) != "":
         t += "[color=#ff9f43]sign: %s[/color]\n" % m["sign"]
     if m["silenced"] and not m.get("lesioned", false):
-        t += "[color=#ff5a4a]silenced by a switch or a region lesion[/color]
-"
+        t += "[color=#ff5a4a]silenced by a switch or a region lesion[/color]\n"
     t += ("[color=#ff5a4a]silenced by you[/color]\n\n" if m.get("lesioned", false) else "firing now: [color=#ffd60a]%d Hz[/color]\n\n" % int(m["rate"]))
     t += "[color=%s]STRONGEST INPUTS   (%d synapses in)[/color]\n" % [DIM, int(m["n_in"])]
     for row in m["in"]:
@@ -2535,12 +2534,12 @@ func update_mind(m: Dictionary) -> void:
     if not m.has("mind"):
         return
     mind = m["mind"]
-    var ready: bool = mind["index"] != null                           # null until the first zaps are measured
-    ui.bar_mind.value = clampf(float(mind["index"]) / 1.2, 0, 100) if ready else 0.0   # full bar = 120% of awake
-    ui.val_mind.text = "%d%%" % int(mind["index"]) if ready else "–"
+    var has_index: bool = mind["index"] != null                           # null until the first zaps are measured
+    ui.bar_mind.value = clampf(float(mind["index"]) / 1.2, 0, 100) if has_index else 0.0   # full bar = 120% of awake
+    ui.val_mind.text = "%d%%" % int(mind["index"]) if has_index else "–"
     ui.val_mind.add_theme_color_override("font_color", Color(conf_color(float(mind["index_conf"]))))
     ui.val_mind.tooltip_text = "signature index: share of the awake reference. Colour = confidence (%d%%); details in the Mind tab" % int(mind["index_conf"])
-    if ready:
+    if has_index:
         push_hist(mind_hist.get_or_add("index", []), float(mind["index"]) / 100.0, MIND_N)
     for x in mind["metrics"]:
         push_hist(mind_hist.get_or_add(x["key"], []), float(x["level"]), MIND_N)

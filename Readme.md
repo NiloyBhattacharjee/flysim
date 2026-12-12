@@ -102,7 +102,7 @@ in animals, measured on its live central brain:
   unzapped copies with the same noise, 12 times with new noise each time. Where the zap reliably changes
   activity (far beyond trial-to-trial noise) is compressed, after the perturbational complexity index used
   to tell awake from anaesthetised people (Casali et al. 2013). The repeats matter: the network is chaotic,
-  so a single extra spike changes later activity almost everywhere, in random directions.
+  so a single extra spike changes later activity in about half its brain areas, in random directions.
 - **Signature index**: broadcast and complexity as a share of the awake reference, with a plain label.
 
 Every number carries a **confidence score**: 100 x grounding^0.35 x reliability^0.30 x validation^0.35,
@@ -111,9 +111,9 @@ and how well the measure tracks conscious state in real animals. The index is an
 confidence stays below about 40% by construction.
 
 What it shows: isoflurane, modelled after Hines et al. 2024 as weaker excitatory release (the strength,
-x0.4, is our choice), halves complexity (0.32 to 0.16), as anaesthesia lowers it in animals. What it can't
+x0.4, is our choice), lowers complexity by about 40% (0.48 to 0.30), as anaesthesia lowers it in animals. What it can't
 show: none of these measures consciousness, none is validated in insects, the game's sleep only dims the
-senses so it leaves complexity unchanged, and a seizure dose of picrotoxin raises complexity (0.70: the
+senses so it leaves complexity unchanged, and a seizure dose of picrotoxin roughly doubles complexity (the
 echo floods the disinhibited brain), where in people seizures lower it. On Android, complexity isn't
 measured (no background thread there) and the index uses broadcast only.
 

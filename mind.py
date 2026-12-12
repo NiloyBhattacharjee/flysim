@@ -18,7 +18,7 @@ counted as mind), pooled into groups of one cell class on one side:
   broadcast        fraction of groups active together in 50 ms (global workspace idea; no insect evidence)
   complexity       perturbational complexity, after the PCI of Casali et al. 2013: zap a fixed set of central
                    neurons in copies of the live brain and compress the pattern of where they reliably answer,
-                   groups x 5 ms bins over 100 ms. High when the echo spreads widely AND differently across
+                   groups x 5 ms bins over 60 ms. High when the echo spreads widely AND differently across
                    groups; low when it dies out or every group does the same.
                    The network is chaotic: one extra spike changes later activity in most active groups within
                    about 75 ms, in random directions (measured). So, as in Casali's method, the response is the
@@ -28,9 +28,10 @@ counted as mind), pooled into groups of one cell class on one side:
                    by the entropy of the response: that division scores a sparse response as random, and the
                    few false positives left dominated it (measured), so validation is weighted lower (V 0.45).
 
-Measured (sugar and a smell on): complexity 0.32 awake, 0.16 under isoflurane, as anaesthesia lowers PCI in
-animals; 0.36 asleep, unchanged, because the game's sleep only dims the senses; 0.70 under a seizure dose of
-picrotoxin, where the echo floods the disinhibited brain (in people seizures lower PCI). 0.19 with no input. Spontaneous Lempel-Ziv differentiation (Schartner et al.
+Measured (sugar and a smell on): complexity 0.48 awake, 0.30 under isoflurane, as anaesthesia lowers PCI in
+animals; 0.30 with no input. With a 100 ms window (same method): asleep unchanged against awake, because the
+game's sleep only dims the senses, and about twice the awake value under a seizure dose of picrotoxin, where the
+echo floods the disinhibited brain (in people seizures lower PCI). Spontaneous Lempel-Ziv differentiation (Schartner et al.
 2015) was tried and dropped: it sat at the level of shuffled noise in every state, because the Poisson input
 dominates it.
 """
@@ -45,14 +46,14 @@ from brain import super_classes, annotation
 from fastbrain import _jit, _seed, njit
 
 CENTRAL = ('central', 'descending', 'ascending', 'visual_projection', 'visual_centrifugal', 'endocrine', 'motor')
-PCI_EVERY = 60                    # steps between perturbation measurements (3 s, or when the last one ends)
-PCI_BINS, PCI_BIN = 20, 50        # 20 bins of 50 steps (5 ms) = 100 ms: the reliable echo is over by ~50 ms
+PCI_EVERY = 60                    # a new measurement starts on a multiple of 60 steps (3 s) once the last one ends
+PCI_BINS, PCI_BIN = 12, 50        # 12 bins of 50 steps (5 ms) = 60 ms: the reliable echo is over by ~50 ms
 TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0.2% false positive bins
 ZAP = 300                         # central neurons zapped (a fixed set)
 # awake reference values (sugar and the fruity smell on) and awake-minus-isoflurane differences, measured by
 # self_check: calibration knobs
-REF = {'arousal': 1.5, 'broadcast': 0.65, 'complexity': 0.32}
-REF_DELTA = {'arousal': 1.3, 'broadcast': 0.32, 'complexity': 0.16}
+REF = {'arousal': 1.5, 'broadcast': 0.65, 'complexity': 0.48}
+REF_DELTA = {'arousal': 1.3, 'broadcast': 0.32, 'complexity': 0.18}
 V = {'arousal': 0.3, 'broadcast': 0.2, 'complexity': 0.45}
 INFO = {
     'arousal': ('Arousal', 'Hz', 'mean firing of its central brain: how roused it is, not whether it is aware'),
@@ -138,9 +139,9 @@ class Mind:
             a, z = base.fork(weights=False), base.fork(weights=False)
             z.kick(self.zap, 20.0)
             for t in range(PCI_BINS):
-                _seed(seed * 1000 + k * 100 + t)
+                _seed(seed * 10000 + k * 100 + t)
                 ca = self.counts(np.flatnonzero(a.run(PCI_BIN, a.last_r)))
-                _seed(seed * 1000 + k * 100 + t)
+                _seed(seed * 10000 + k * 100 + t)
                 d[k, :, t] = self.counts(np.flatnonzero(z.run(PCI_BIN, z.last_r))) - ca
         m, se = d.mean(0), d.std(0, ddof=1) / math.sqrt(TRIALS)
         return complexity((m != 0) & (np.abs(m) > T_CRIT * se))
@@ -160,7 +161,7 @@ class Mind:
             except Exception as e:                                      # a failed measurement mustn't stop the game
                 print('mind: perturbation failed:', e, flush=True)
             self.job = None
-        if self.pool and self.job is None and self.n % PCI_EVERY == 0 and hasattr(self.b, 'fork'):
+        if self.pool and self.job is None and self.n % PCI_EVERY == 20 and hasattr(self.b, 'fork'):   # first at 1 s
             self.job = self.pool.submit(self.perturb, self.b.fork(), self.n)
         for k in ('arousal', 'broadcast'):
             self.hist[k].append(v[k])
@@ -170,7 +171,7 @@ class Mind:
         g = 0.5 if drugged or asleep else 0.75                           # added rules shape what it sees
         out, rel = [], []
         for k, (name, unit, what) in INFO.items():
-            if k == 'complexity' and not self.pool:                       # not measured on this device
+            if k == 'complexity' and not (self.pool and self.hist[k]):       # not measured (yet) on this device
                 continue
             h = np.array(self.hist[k])
             r = 0.3 if len(h) < 3 else float(np.clip(1 - 2 * h.std() / math.sqrt(len(h)) / REF_DELTA[k], 0, 1))
@@ -196,8 +197,8 @@ class Mind:
         a = self.val['arousal'] / REF['arousal']
         if a > 10:
             return 'flooded: activity everywhere at once (seizure-like)'
-        if lv[1] < 0.7:
-            return 'low complexity: the echo of a zap fades, as in an anaesthetised brain'
         if a < 0.1:
             return 'quiet: little is reaching its central brain'
+        if lv[1] < 0.7:
+            return 'low complexity: the echo of a zap fades, as in an anaesthetised brain'
         return 'awake-like: varied activity that spreads and differs'
