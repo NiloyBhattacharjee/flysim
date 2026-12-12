@@ -224,7 +224,7 @@ class Sim:
             self.sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8).reshape(h, wd) / 255.0 for k in ('l', 'r')]
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
-            self.eye_hz = None
+            self.eye_hz, self.eye_gain = None, 0.0                      # re-opened eyes fade in: no startle flash
             self.note_event('Eyes open: the optic lobes see the arena.' if self.vision else
                             'Eyes closed: no light reaches the optic lobes.')
         elif cmd == 'scene' and name in SCENE_NOTE:
