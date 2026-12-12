@@ -9,6 +9,7 @@ input arrives; the step loop is compiled with numba.
 
 python fastbrain.py   compares it with the Brian2 model on the same stimuli, and one silencing case
 """
+import copy
 import ctypes
 import math
 import os
@@ -269,6 +270,25 @@ class FastBrain(Atlas):
         self.gain = np.ones(2)          # excitatory, inhibitory synapse multipliers (drugs change these)
         self.input_gain = 1.0           # sensory drive multiplier
 
+    def fork(self):
+        """An independent copy of the brain as it is now (wiring shared, learned weights copied): it can run ahead
+        in another thread without touching this one."""
+        c = copy.copy(self)
+        for k in ('u', 'g', 'a', 'last', 'tupd', 'active', 'A', 'ring', 'ring_len', 'spk', 'rfc', 'gain', 'w'):
+            setattr(c, k, getattr(self, k).copy())
+        c.last_r = getattr(self, 'last_r', np.zeros(len(self.targets))).copy()
+        return c
+
+    def kick(self, idx, mv):
+        """Add mv to these neurons' membranes now (a brief, strong zap: above threshold they fire next step)."""
+        for i in idx:
+            if not self.active[i]:
+                _advance(i, self.step_n - 1, self.u, self.g, self.a, self.ea, self.tau_a, self.last, self.rfc, self.tupd)
+                self.active[i] = True
+                self.A[self.na] = i
+                self.na += 1
+            self.u[i] += mv
+
     def run(self, steps, rates=None):
         """Advance `steps` of 0.1 ms. rates: per-target Hz (aligned with self.targets). Returns spike counts."""
         counts = np.zeros(self.n, np.int64)
@@ -444,6 +464,7 @@ class FastBrain(Atlas):
                 r[self.slices[t]] = hz
         if extra is not None:
             r[extra[0]] = extra[1]
+        self.last_r = r                                                  # what drives it now (mind.py's zap copies)
         counts = self.run(round(ms_run / DT), r)
         if hasattr(self, 'ls'):
             self.learn(counts > 0, reward, punish)
