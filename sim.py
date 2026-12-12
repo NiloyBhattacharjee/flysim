@@ -436,7 +436,7 @@ class Sim:
             'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
-            'cmds': [[label + (': ON' if k == 'latch' and self.latch_on else ''), round(cmds[k])] for k, _, label in COMMANDS],
+            'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
             'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'),

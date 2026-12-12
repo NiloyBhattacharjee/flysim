@@ -2526,7 +2526,8 @@ func update_ui(m: Dictionary) -> void:
     var cm := ""
     for c in m["cmds"]:
         var hz := int(c[1])
-        cm += "[color=%s]%4d Hz[/color]   %s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0]]
+        var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
+        cm += "[color=%s]%4d Hz[/color]   %s%s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0], on]
     ui.cmds.text = cm
     for k in ["joy", "hurt", "frus", "hunger", "sleep"]:
         ui["bar_" + k].value = float(m[k]) * 100.0
