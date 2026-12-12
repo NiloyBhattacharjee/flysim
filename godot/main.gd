@@ -1489,6 +1489,8 @@ func build_brain(pos: Array, cats: Array, regions: Array) -> void:
     # firing neurons glow bright in their circuit's colour and fade like calcium imaging
     if brain_pivot != null:                            # a reconnect sends init again: drop the old brain's viewport
         brain_pivot.get_parent().queue_free()
+    if fly_cam != null:                                # and the fly camera's viewport
+        fly_cam.get_parent().queue_free()
     var vp := SubViewport.new()
     vp.size = Vector2i(1280, 900)
     vp.own_world_3d = true
@@ -2259,7 +2261,10 @@ func show_neuron(m: Dictionary) -> void:
     t += "[color=%s]%s\nchemical: %s      FlyWire %s[/color]\n\n" % [DIM, "   ".join(where), m["nt"] if m["nt"] != "" else "unknown", m["id"]]
     if str(m.get("sign", "")) != "":
         t += "[color=#ff9f43]sign: %s[/color]\n" % m["sign"]
-    t += ("[color=#ff5a4a]silenced by you[/color]\n\n" if m["silenced"] else "firing now: [color=#ffd60a]%d Hz[/color]\n\n" % int(m["rate"]))
+    if m["silenced"] and not m.get("lesioned", false):
+        t += "[color=#ff5a4a]silenced by a switch or a region lesion[/color]
+"
+    t += ("[color=#ff5a4a]silenced by you[/color]\n\n" if m.get("lesioned", false) else "firing now: [color=#ffd60a]%d Hz[/color]\n\n" % int(m["rate"]))
     t += "[color=%s]STRONGEST INPUTS   (%d synapses in)[/color]\n" % [DIM, int(m["n_in"])]
     for row in m["in"]:
         t += "%s   [color=%s]%d syn, %s[/color]\n" % [row[0], DIM, int(row[1]), row[2]]
@@ -2267,7 +2272,7 @@ func show_neuron(m: Dictionary) -> void:
     for row in m["out"]:
         t += "%s   [color=%s]%d syn, %s[/color]\n" % [row[0], DIM, int(row[1]), row[2]]
     ui.neuron.text = t
-    ui.lesion_btn.text = "restore this neuron" if m["silenced"] else "silence this neuron"
+    ui.lesion_btn.text = "restore this neuron" if m.get("lesioned", false) else "silence this neuron"   # only your own hold
     ui.pin_btn.text = "stop recording" if m["pinned"] else "record"
     ui.inspector.visible = brain_mode
     ui.inspector.reset_size()

@@ -320,6 +320,7 @@ class Sim:
         return {'type': 'neuron', 'i': i, 'id': str(b.ids[i]), 'label': str(b.label[i]),
                 'region': REGIONS[self.region[i]], 'class': str(self.cls[i]), 'side': str(b.side[i]),
                 'nt': str(self.nt[i]), 'rate': round(float(self.rates[i])), 'silenced': i in getattr(b, 'muted', {}),
+                'lesioned': i in self.__dict__.get('lesioned', ()),
                 'pinned': i in self.pins, 'known_nt': str(self.known[i]), 'sign': self.sign_note(i),
                 'n_out': int(round(np.abs(b.w0[out]).sum() / W_SYN)), 'n_in': int(round(np.abs(b.w0[into]).sum() / W_SYN)),
                 'out': top(b.post[out], b.w0[out]), 'in': top(pre, b.w0[into])}
