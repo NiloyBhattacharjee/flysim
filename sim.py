@@ -678,8 +678,8 @@ def self_check():
     fx, fy = s.world.fly
     s.world.heading = 0                                               # facing east: north (y - 1) is its left
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'heat'})   # on the map, either side
-    s.world.walking = False
     for _ in range(10):
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False   # held beside it: it may try to walk off
         st = s.step()
     l = s.rates[s.idx('TRN_VP2@left')].mean()
     r = s.rates[s.idx('TRN_VP2@right')].mean()
@@ -815,7 +815,7 @@ def self_check():
         pci[label] = float(np.mean([s.mind.perturb(s.b.fork(), k + 1) for k in range(3)]))
         print(f'mind, {label}: complexity {pci[label]:.2f}, broadcast {s.mind.val["broadcast"]:.2f}, '
               f'arousal {s.mind.val["arousal"]:.2f} Hz')
-    assert pci['isoflurane'] < 0.85 * pci['awake'], pci           # measured: about 0.65-0.73
+    assert pci['isoflurane'] < 0.85 * pci['awake'], pci           # measured: about 0.45
     s.command({'cmd': 'drug', 'name': 'isoflurane'})
     for k in ('sugar_n', 'fruity_n'):
         s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})

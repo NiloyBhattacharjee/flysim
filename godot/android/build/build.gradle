@@ -24,7 +24,7 @@ def repo = file('../../..')
 task copyBrain(type: Copy) {
     doNotTrackState("copies a few large data files; always refresh")
     from(repo) {
-        include 'android_main.py', 'server.py', 'sim.py', 'lab.py', 'brain.py', 'fastbrain.py', 'valence.py', 'brainmap.py'
+        include 'android_main.py', 'server.py', 'sim.py', 'lab.py', 'brain.py', 'fastbrain.py', 'valence.py', 'brainmap.py', 'mind.py', 'room.py'
         include 'Completeness_783.csv', 'data/annotations/neuron_annotations.tsv', 'data/valence.npz', 'data/con783.npz'
     }
     into 'src/main/python'
