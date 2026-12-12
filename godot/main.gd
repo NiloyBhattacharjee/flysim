@@ -497,6 +497,13 @@ func lamp(l: Light3D, pos: Vector3, energy: float, color: String) -> void:
 
 
 func build_room(s: float) -> void:
+    if room != null:                                    # a reconnect sends init again: build it afresh
+        room.queue_free()
+        for l in lamps:
+            if l[0] is Light3D:
+                l[0].queue_free()
+        lamps.clear()
+        room_boxes.clear()
     room_s = s
     grid_node.visible = false
     world_env.fog_enabled = false
@@ -1477,6 +1484,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func build_brain(pos: Array, cats: Array, regions: Array) -> void:
     # a ghost brain: every neuron a faint point tinted by its real region, added together like light;
     # firing neurons glow bright in their circuit's colour and fade like calcium imaging
+    if brain_pivot != null:                            # a reconnect sends init again: drop the old brain's viewport
+        brain_pivot.get_parent().queue_free()
     var vp := SubViewport.new()
     vp.size = Vector2i(1280, 900)
     vp.own_world_3d = true
@@ -2323,6 +2332,10 @@ func close_neuron() -> void:
 
 func build_stim(groups: Array, drugs: Array, lesions: Array, wiring: Array) -> void:
     var sb: VBoxContainer = ui.sbox
+    for c in sb.get_children():                        # a reconnect sends init again: no second panel
+        c.queue_free()
+    for d in [stim_buttons, drug_buttons, lesion_buttons, wiring_buttons]:
+        d.clear()
     if not wiring.is_empty():
         sb.add_child(caps("Wiring"))
         for d in wiring:
