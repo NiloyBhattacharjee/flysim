@@ -2546,9 +2546,9 @@ func update_ui(m: Dictionary) -> void:
         var v := float(m["values"].get(odor[0], 0.0))
         var meaning := "means food" if v >= 0.12 else ("means pain" if v <= -0.12 else "nothing yet")
         mem += "%s smell   [color=%s]%+d%%  %s[/color]\n" % [odor[1], "#ffffff" if absf(v) >= 0.12 else DIM, int(v * 100), meaning]
-    mem += "[color=%s]CO2 and mould (geosmin) are hard-wired: they never reach its mushroom body[/color]\n" % DIM
+    mem += "[color=%s]CO2 and mould (geosmin) barely activate its Kenyon cells in this model, so memory doesn't track them[/color]\n" % DIM
     var teach: Array = m["teach"]
-    mem += "[color=%s]teaching: %s[/color]" % [DIM, "reward dopamine" if teach[0] > 0 else ("punishment dopamine" if teach[1] > 0 else "none")]
+    mem += "[color=%s]teaching: %s[/color]" % [DIM, "added teaching rule (reward)" if teach[0] > 0 else ("added teaching rule (punishment)" if teach[1] > 0 else "none")]
     ui.memory.text = mem
     ui.log.text = "\n".join(m["log"])
     for k in drug_buttons.keys():

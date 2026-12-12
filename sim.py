@@ -42,7 +42,7 @@ MISSIONS = [  # id, title, how, points
     ('deprive', 'Sleep deprivation', 'Use "Keep it awake" until its sleep need passes 120%.', 200),
     ('serenade', 'Serenade', 'Bring in a male: his song reaches her hearing and startles her into a jump.', 150),
     ('bad_company', 'Bad company', 'In Brain mode, pair cVA with punishment dopamine, then bring in a male: she steers away from him.', 250),
-    ('sated', 'Full up', 'Feed it until it is full: a sated fly\'s sugar neurons barely answer and it stops eating.', 250),
+    ('sated', 'Full up', 'Feed it until it is full: its sugar neurons barely answer (an added hunger rule) and it stops eating.', 250),
     ('latch', 'Flip the feeding latch', 'In Brain mode, set the CB0216 latch with CB4149, watch it keep eating with no food, '
      'then reset it with DNg98.', 250),
     ('left_right', 'Left vs right', 'In Brain mode, activate left then right taste neurons, with corrected wiring on and '
@@ -564,9 +564,9 @@ class Sim:
             self.note_event('memory pulls it toward a good smell')
         smell = ', '.join(w.odor_levels()) or 'no smell'
         if teach[0] and not self.was['teach'][0]:
-            self.note_event(f'reward dopamine: learning ({smell})')
+            self.note_event(f'added teaching rule (reward): learning ({smell})')
         if teach[1] and not self.was['teach'][1]:
-            self.note_event(f'punishment dopamine: learning ({smell})')
+            self.note_event(f'added teaching rule (punishment): learning ({smell})')
         for m in missions:
             self.note_event(f'mission complete: {m}')
         self.was = {'eating': w.eating, 'teach': teach, 'events': events}
@@ -588,9 +588,9 @@ class Sim:
         elif w.doing.startswith('following the'):
             out.append('It remembers that smell means food, so it heads toward it.')
         if self.teach[1]:
-            out.append('Punishment dopamine: it is learning the smell around it means pain.')
+            out.append('Added teaching rule (punishment): it is learning the smell around it means pain.')
         elif self.teach[0] and w.odor_levels():
-            out.append('Reward dopamine: it is learning the smell around it means food.')
+            out.append('Added teaching rule (reward): it is learning the smell around it means food.')
         if w.asleep:
             out.append(f'It is asleep: sleeping flies respond less, so its senses reach the brain at 30%. Sleep need '
                        f'{100 * w.pressure:.0f}%, falling. (Sleep is an added layer; its R2 sleep-drive neurons glow with it.)')
@@ -607,9 +607,10 @@ class Sim:
         if w.turning:
             out.append(f'Its {w.turning} DNa02 fires harder than the other: real flies turn toward the stronger side.')
         if 'sugar' in tastes and w.hunger < 0.3:
-            out.append(f'It is full (hunger {100 * w.hunger:.0f}%): a sated fly\'s sugar neurons barely answer.')
+            out.append(f'It is full (hunger {100 * w.hunger:.0f}%): its sugar neurons barely answer (hunger is an added '
+                       'rule: it scales how strongly its sugar neurons answer).')
         elif w.hunger > 0.9:
-            out.append('It is starving: hunger makes its sugar neurons more sensitive and bitter ones less.')
+            out.append('It is starving: hunger makes its sugar neurons more sensitive and bitter ones less (an added rule).')
         felt = [f'{kind} on its {"left" if l > r + 0.05 else "right" if r > l + 0.05 else "both"} '
                 f'antenna{"e" if abs(l - r) <= 0.05 else ""}' for kind, (l, r) in w.temp_levels().items()]
         if felt:
