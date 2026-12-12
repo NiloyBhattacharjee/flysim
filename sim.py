@@ -444,16 +444,19 @@ class Sim:
 
     def track_spread(self, rates):
         """Left vs right: every neuron that fired while only one side's taste neurons were switched on, per side and
-        wiring, leaving out those already firing in the 250 ms before. Restarts whenever that switch changes."""
+        wiring, leaving out those already firing in the 250 ms before taste was switched on (from all off).
+        Restarts whenever the side or the wiring changes."""
         fired = np.flatnonzero(rates > 0)
         recent = self.__dict__.setdefault('recent', deque(maxlen=5))
         on = [k for k in ('taste_l', 'taste_r') if self.stim[k] == 'on']
         key = (on[0], getattr(self.b, 'wiring', 'published')) if len(on) == 1 else None
-        if key != getattr(self, 'spread_key', None):
-            self.spread_key, self.spread_mask, self.spread_n = key, np.zeros(self.b.n, bool), 0
+        if on and not getattr(self, 'taste_was_on', False):
             self.spread_before = np.zeros(self.b.n, bool)
             for ix in recent:
                 self.spread_before[ix] = True
+        self.taste_was_on = bool(on)
+        if key != getattr(self, 'spread_key', None):
+            self.spread_key, self.spread_mask, self.spread_n = key, np.zeros(self.b.n, bool), 0
         recent.append(fired)
         if key:
             self.spread_mask[fired] = True
