@@ -46,7 +46,7 @@ MISSIONS = [  # id, title, how, points
     ('latch', 'Flip the feeding latch', 'In Brain mode, set the CB0216 latch with CB4149, watch it keep eating with no food, '
      'then reset it with DNg98.', 250),
     ('left_right', 'Left vs right', 'In Brain mode, activate left then right taste neurons, with corrected wiring on and '
-     'off: on the right, one mis-signed neuron spreads activity much further.', 250),
+     'off: on the right, il3LN6, a pair of mis-signed GABA antennal-lobe neurons, spreads activity much further.', 250),
 ]
 LB3 = ['LB3', 'LB3a', 'LB3b', 'LB3c', 'LB3d']                    # every labellar taste neuron of the LB3 family
 # optogenetics: real neuron groups the player can switch on or silence (Brain mode)
@@ -87,8 +87,8 @@ STIM = [  # key, label, neuron types (or prefix*), what it is
 LATCH_HZ = 50                                             # CB0216 above this: the latch is on
 # corrected wiring: signs that disagree with the neuron's published transmitter (fastbrain.set_wiring)
 WIRING = [  # key, label, what it does
-    ('published', 'Published wiring', 'signs exactly as in the connectome file'),
-    ('il3LN6', 'Fix il3LN6 only (default)', 'a GABA antennal-lobe neuron the file makes excitatory, now inhibitory'),
+    ('published', 'Published wiring', 'connectome signs (plus the antennal-lobe smell fix)'),
+    ('il3LN6', 'Fix il3LN6 only (default)', 'il3LN6, a pair of GABA antennal-lobe neurons the file makes excitatory, now inhibitory'),
     ('all', 'Fix every known transmitter', 'about 2,900 neurons whose sign disagrees with their known transmitter'),
 ]
 TEACHING = ('reward', 'punish')

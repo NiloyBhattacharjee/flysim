@@ -228,8 +228,8 @@ class FastBrain(Atlas):
         self.mismatch = np.flatnonzero((self.nt_sign != 0) & (self.base_sign != 0) & (self.nt_sign != self.base_sign))
 
     def set_wiring(self, mode):
-        """Corrected wiring. 'published': signs as in Connectivity_783. 'il3LN6': flip only il3LN6, a GABA
-        antennal-lobe neuron the file makes excitatory (philshiu/Drosophila_brain_model#11). 'all': give every
+        """Corrected wiring. 'published': signs as in Connectivity_783. 'il3LN6': flip only il3LN6, a pair of GABA
+        antennal-lobe neurons the file makes excitatory (philshiu/Drosophila_brain_model#11). 'all': give every
         neuron with a published transmitter (known_nt) the matching sign."""
         if not hasattr(self, 'mismatch'):
             self._nt_signs()
