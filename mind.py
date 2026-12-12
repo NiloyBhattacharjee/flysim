@@ -13,7 +13,9 @@ Each is shown with a confidence score (0-100%) that says how much to trust it:
        evidence comes from EEG or field potentials and here it runs on simulated spikes.
 
 The measures, all over the central brain (optic lobes and sensory neurons left out, so the input itself isn't
-counted as mind), pooled into groups of one cell class on one side:
+counted as mind), pooled into about 420 areas: one hemilineage (neurons born from one stem cell, Ito & Lee
+annotations) on one side, or the cell class for neurons with no hemilineage. Cell classes alone gave 46 areas;
+the finer split separates awake from anaesthetised better (complexity -55% instead of -37%) and more steadily.
   arousal          mean firing rate (context: tracks arousal, not consciousness)
   broadcast        fraction of groups active together in 50 ms (global workspace idea; no insect evidence)
   complexity       perturbational complexity, after the PCI of Casali et al. 2013: zap a fixed set of central
@@ -28,10 +30,19 @@ counted as mind), pooled into groups of one cell class on one side:
                    by the entropy of the response: that division scores a sparse response as random, and the
                    few false positives left dominated it (measured), so validation is weighted lower (V 0.45).
 
-Measured (sugar and a smell on): complexity 0.48 awake, 0.30 under isoflurane, as anaesthesia lowers PCI in
-animals; 0.30 with no input. With a 100 ms window (same method): asleep unchanged against awake, because the
-game's sleep only dims the senses, and about twice the awake value under a seizure dose of picrotoxin, where the
-echo floods the disinhibited brain (in people seizures lower PCI). Spontaneous Lempel-Ziv differentiation (Schartner et al.
+Measured (sugar and a smell on): complexity 0.31 awake, 0.14 under isoflurane, as anaesthesia lowers PCI in
+animals; 0.15 with no input. Broadcast 41% awake, 8% under isoflurane, 1% with no input. Earlier, coarser
+versions of the same method found sleep unchanged against awake, because the game's sleep only dims the senses,
+and about twice the awake value under a seizure dose of picrotoxin, where the echo floods the disinhibited brain
+(in people seizures lower PCI).
+
+Tried and not used (the model can't support them):
+  sleep-like brain state  driving the putative sleep neurons (dorsal fan-shaped body FB6*/FB7*, 139 cells; ER5;
+                          ExR1 helicon cells) at 100-150 Hz leaves complexity within noise and raises activity a
+                          little. Real sleep works through neuromodulation, which this model doesn't have.
+  ignition                global workspace theory predicts all-or-none recruitment as a stimulus strengthens.
+                          Sugar, looming and bitter recruit areas gradually (5 to 150 Hz); only a smell jumps,
+                          likely the antennal-lobe runaway (philshiu/Drosophila_brain_model#11), not noticing. Spontaneous Lempel-Ziv differentiation (Schartner et al.
 2015) was tried and dropped: it sat at the level of shuffled noise in every state, because the Poisson input
 dominates it.
 """
@@ -52,8 +63,8 @@ TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0
 ZAP = 300                         # central neurons zapped (a fixed set)
 # awake reference values (sugar and the fruity smell on) and awake-minus-isoflurane differences, measured by
 # self_check: calibration knobs
-REF = {'arousal': 1.5, 'broadcast': 0.65, 'complexity': 0.48}
-REF_DELTA = {'arousal': 1.3, 'broadcast': 0.32, 'complexity': 0.18}
+REF = {'arousal': 1.5, 'broadcast': 0.41, 'complexity': 0.31}
+REF_DELTA = {'arousal': 1.3, 'broadcast': 0.32, 'complexity': 0.17}
 V = {'arousal': 0.3, 'broadcast': 0.2, 'complexity': 0.45}
 INFO = {
     'arousal': ('Arousal', 'Hz', 'mean firing of its central brain: how roused it is, not whether it is aware'),
@@ -107,7 +118,9 @@ class Mind:
         self.b = brain
         sc = super_classes(brain.ids)
         cls = annotation(brain.ids, 'cell_class')
-        key = np.array([f'{c or s}|{side}' for c, s, side in zip(cls, sc, brain.side)])
+        hl = annotation(brain.ids, 'ito_lee_hemilineage').astype(str)    # developmental lineage: ~400 areas
+        key = np.array([f'{h if h not in ("", "putative_primary", "nan") else c or s}|{side}'
+                        for h, c, s, side in zip(hl, cls, sc, brain.side)])
         central = np.isin(sc, CENTRAL)
         names, gid = np.unique(key[central], return_inverse=True)
         size = np.bincount(gid)
@@ -187,9 +200,9 @@ class Mind:
         waiting = self.pool and not self.hist['complexity']               # no complexity yet: no index yet
         conf = confidence(0.25, float(np.mean(rel[1:])), float(np.mean([V[k] for k in keys])))
         return {'index': None if waiting else round(100 * float(np.mean(lv))), 'index_conf': conf,
-                'label': self.label(lv), 'metrics': out}
+                'label': self.label(lv, asleep), 'metrics': out}
 
-    def label(self, lv):
+    def label(self, lv, asleep=False):
         if not self.pool:
             return 'complexity is not measured on this device; broadcast only'
         if not self.hist['complexity']:
@@ -197,6 +210,9 @@ class Mind:
         a = self.val['arousal'] / REF['arousal']
         if a > 10:
             return 'flooded: activity everywhere at once (seizure-like)'
+        if asleep:
+            return ('asleep, by the sleep rule: its senses are dimmed, but this model has no sleep-like brain state '
+                    '(driving its sleep neurons does not lower complexity)')
         if a < 0.1:
             return 'quiet: little is reaching its central brain'
         if lv[1] < 0.7:
