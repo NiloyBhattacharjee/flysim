@@ -306,10 +306,13 @@ class FastBrain(Atlas):
         self.rfc[self.targets] = 0                                     # driven neurons have no refractory period
 
     def probe(self, wake=(), bind=(), will=(), ms_run=300, rate=150):
+        """From rest, drive `wake` for ms_run and return every neuron's rate. A live session's inputs, refractory
+        periods and drug gains come back afterwards (its activity restarts from rest)."""
+        targets, rfc, gain, input_gain = self.targets, self.rfc.copy(), self.gain.copy(), self.input_gain
         self.rest()
         types = list(dict.fromkeys(list(wake) + list(will)))
         self._drive(types)
-        learned, rfc = self.w, self.rfc.copy()
+        learned = self.w
         self.w = self.w0
         if bind:                                                       # silenced: no output, and it can't fire
             self.w = self.w0.copy()
@@ -317,7 +320,8 @@ class FastBrain(Atlas):
                 self.w[self.ptr[i]:self.ptr[i + 1]] = 0
                 self.rfc[i] = 10 ** 12
         counts = self.run(round(ms_run / DT), np.full(len(self.targets), float(rate)))
-        self.w, self.rfc = learned, rfc
+        self.rest()
+        self.w, self.rfc, self.targets, self.gain, self.input_gain = learned, rfc, targets, gain, input_gain
         return counts / (ms_run / 1000)
 
     # ---- learning in the mushroom body
