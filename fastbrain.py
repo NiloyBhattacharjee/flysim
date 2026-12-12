@@ -374,12 +374,14 @@ class FastBrain(Atlas):
         return out
 
     def muted_mask(self):
-        m = np.zeros(self.n, bool)
-        m[list(getattr(self, 'muted', {}))] = True
-        return m
+        if getattr(self, '_muted_mask', None) is None:                # rebuilt only when the muted set changes
+            self._muted_mask = np.zeros(self.n, bool)
+            self._muted_mask[list(getattr(self, 'muted', {}))] = True
+        return self._muted_mask
 
     def forget(self):
         self.w = self.w0.copy()
+        self._muted_mask = None
         muted = getattr(self, 'muted', {})
         for i in muted:                                               # silenced neurons stay silent, and forget too
             sl = slice(self.ptr[i], self.ptr[i + 1])
@@ -409,6 +411,7 @@ class FastBrain(Atlas):
                 self.mute_count[i] = n
             else:
                 self.mute_count.pop(i, None)
+        self._muted_mask = None
 
     def silence(self, types, on=True):
         """Optogenetic silencing: these neurons can't fire and their output synapses carry nothing."""
