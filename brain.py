@@ -48,7 +48,7 @@ class Atlas:
 
 
 def annotation(ids, column):
-    a = (pd.read_csv(ANN, sep='\t', usecols=['root_id', column], dtype={'root_id': 'int64'})
+    a = (pd.read_csv(ANN, sep='\t', usecols=['root_id', column], dtype={'root_id': 'int64', column: str})
          .drop_duplicates('root_id').set_index('root_id').reindex(ids))
     return a[column].fillna('').to_numpy()
 
