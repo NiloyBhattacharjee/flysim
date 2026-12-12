@@ -8,6 +8,7 @@ var PORT := 47800          # override with the user arg  port=NNNNN
 const DIRS := [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)]
 const AREA := ["#ff5a5a", "#ffa040", "#ffe040", "#50ff8a", "#40f0ff", "#5aa0ff", "#c090ff"]
 const CAT := {6: "#ff8c1a", 10: "#ff3df2", 11: "#ff2e63", 12: "#ffd60a", 13: "#2ee86b"}
+const TEACH_COL := "#4dd2ff"   # dopamine cells of the added teaching rule: shown, but not model firing
 # real brain regions (FlyWire super classes): optic, central, sensory, visual projection, ascending,
 # descending, sensory ascending, visual centrifugal, motor, endocrine, other
 const REGION_COL := ["#3d6bff", "#19c2b0", "#ffb020", "#8a5cff", "#4cd964", "#ff5a4a", "#9be15d", "#b48cff", "#ff3b3b", "#ff5ad1", "#8a8a96"]
@@ -87,6 +88,7 @@ var brain_pivot: Node3D
 var brain_rest := PackedColorArray()
 var brain_cat := PackedInt32Array()
 var brain_glow := {}     # neuron index -> glow 0..1
+var teach_glow := {}     # the same for the teaching rule's dopamine cells (added, not firing)
 var brain_lit := PackedColorArray()    # each neuron's colour when it fires
 var brain_cam: Camera3D
 var brain_yaw := 0.0
@@ -1145,6 +1147,8 @@ func on_state(m: Dictionary) -> void:
     sync_things(m)
     for i in m["lit"]:
         brain_glow[int(i)] = 1.0
+    for i in m.get("teach_lit", []):
+        teach_glow[int(i)] = 1.0
     charts_push(m)
     update_ui(m)
 
@@ -1386,16 +1390,19 @@ func animate(delta: float) -> void:
         brain_cam.look_at(Vector3.ZERO, Vector3.UP)
         var fade := pow(0.05, delta)
         var k := 0                                           # firing neurons go on the spark layer, drawn over everything
-        for i in brain_glow.keys():
-            var g: float = brain_glow[i] * fade
-            if g < 0.05:
-                brain_glow.erase(i)
-            else:
-                brain_glow[i] = g
-                if k < SPARKS:
-                    brain_spark.set_instance_transform(k, Transform3D(Basis(), brain_pos[i]))
-                    brain_spark.set_instance_color(k, brain_lit[i] * g)
-                    k += 1
+        for layer in 2:
+            var teach := layer == 1
+            var glow: Dictionary = teach_glow if teach else brain_glow
+            for i in glow.keys():
+                var g: float = glow[i] * fade
+                if g < 0.05:
+                    glow.erase(i)
+                else:
+                    glow[i] = g
+                    if k < SPARKS:
+                        brain_spark.set_instance_transform(k, Transform3D(Basis(), brain_pos[i]))
+                        brain_spark.set_instance_color(k, (Color(TEACH_COL) if teach else brain_lit[i]) * g)
+                        k += 1
         if sel_neuron >= 0 and k < SPARKS and Time.get_ticks_msec() % 600 < 400:   # the neuron you picked blinks white
             brain_spark.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 1.6), brain_pos[sel_neuron]))
             brain_spark.set_instance_color(k, Color(1, 1, 1))
@@ -1908,7 +1915,7 @@ func build_ui() -> void:
     var regions_txt := ""
     for k in [0, 1, 2, 3, 5]:
         regions_txt += "[color=%s]●[/color] %s    " % [REGION_COL[k], REGION_NAME[k]]
-    ui.big_legend.text = regions_txt + "\n[color=#ff3df2]●[/color] pleasure    [color=#ff2e63]●[/color] pain    [color=#ff8c1a]●[/color] senses    [color=#2ee86b]●[/color] memory    [color=#ffd60a]●[/color] decisions   (when firing)"
+    ui.big_legend.text = regions_txt + "\n[color=#ff3df2]●[/color] pleasure    [color=#ff2e63]●[/color] pain    [color=#ff8c1a]●[/color] senses    [color=#2ee86b]●[/color] memory    [color=#ffd60a]●[/color] decisions   (when firing)    [color=%s]●[/color] teaching rule (added)" % TEACH_COL
     root.add_child(ui.big_legend)
     # the neuron inspector: who it is, what it does now, who it talks to
     ui.inspector = PanelContainer.new()
@@ -1971,7 +1978,7 @@ func build_ui() -> void:
     ui.fly_view.custom_minimum_size = Vector2(300, 200)
     ui.fly_frame.add_child(ui.fly_view)
     var legend := rich(11)
-    legend.text = "[color=#ff3df2]●[/color] pleasure   [color=#ff2e63]●[/color] pain   [color=#ff8c1a]●[/color] senses   [color=#2ee86b]●[/color] memory   [color=#ffd60a]●[/color] decisions"
+    legend.text = "[color=#ff3df2]●[/color] pleasure   [color=#ff2e63]●[/color] pain   [color=#ff8c1a]●[/color] senses   [color=#2ee86b]●[/color] memory   [color=#ffd60a]●[/color] decisions   [color=%s]●[/color] teaching rule (added)" % TEACH_COL
     rbox.add_child(legend)
     ui.small_legend = legend
     rbox.add_child(spacer(8))

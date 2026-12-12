@@ -411,9 +411,8 @@ class Sim:
         self.brain_events(events, eat, teach, new)
         lit = np.flatnonzero(rates > 0)
         lit = lit[np.argsort(-rates[lit])][:2500]
-        for k in ('reward', 'punish'):                                   # dopamine stimulation shows on the brain
-            if teach[0 if k == 'reward' else 1]:
-                lit = np.concatenate([lit, self.stim_idx[k]])
+        # the teaching rule is added, not driven by the model: its PAM/PPL1 cells are shown apart from real firing
+        teach_lit = [int(i) for k, x in zip(TEACHING, teach) if x for i in self.stim_idx[k]]
         return {
             'type': 'state', 't': round(self.t, 2), 'slow': round(self.slow, 2), 'paused': self.paused,
             'fly': list(w.fly), 'heading': w.heading, 'flying': w.flight is not None, 'where': w.place_name(),
@@ -432,7 +431,7 @@ class Sim:
             'smells': [[x, y, k] for (x, y), k in w.smells.items()],
             'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
-            'lit': lit.tolist(), 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
+            'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
