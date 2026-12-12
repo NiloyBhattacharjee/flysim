@@ -16,6 +16,7 @@ The measures, all over the central brain (optic lobes and sensory neurons left o
 counted as mind), pooled into about 420 areas: one hemilineage (neurons born from one stem cell, Ito & Lee
 annotations) on one side, or the cell class for neurons with no hemilineage. Cell classes alone gave 46 areas;
 the finer split separates awake from anaesthetised better (complexity -55% instead of -37%) and more steadily.
+Six fallback areas (e.g. all visual projection neurons on one side) still lump ~7,600 neurons together.
   arousal          mean firing rate (context: tracks arousal, not consciousness)
   broadcast        fraction of groups active together in 50 ms (global workspace idea; no insect evidence)
   complexity       perturbational complexity, after the PCI of Casali et al. 2013: zap a fixed set of central
@@ -47,9 +48,9 @@ Tried and not used (the model can't support them):
                           its landmark (ring) neurons are all GABA, so they can only inhibit, and real EPGs fire
                           on their own, which model neurons don't. EPG drives no PEN_a, so the loop is open; a
                           bump exists only while EPGs are driven directly and is gone within 50 ms. A heading
-                          readout would only echo the heading fed in. Spontaneous Lempel-Ziv differentiation (Schartner et al.
-2015) was tried and dropped: it sat at the level of shuffled noise in every state, because the Poisson input
-dominates it.
+                          readout would only echo the heading fed in.
+  differentiation         spontaneous Lempel-Ziv complexity of the areas' activity (Schartner et al. 2015) sat at
+                          the level of shuffled noise in every state, because the Poisson input dominates it.
 """
 import math
 import random
@@ -123,8 +124,8 @@ class Mind:
         self.b = brain
         sc = super_classes(brain.ids)
         cls = annotation(brain.ids, 'cell_class')
-        hl = annotation(brain.ids, 'ito_lee_hemilineage').astype(str)    # developmental lineage: ~400 areas
-        key = np.array([f'{h if h not in ("", "putative_primary", "nan") else c or s}|{side}'
+        hl = annotation(brain.ids, 'ito_lee_hemilineage')                 # developmental lineage: ~420 areas
+        key = np.array([f'{h if h not in ("", "putative_primary") else c or s}|{side}'
                         for h, c, s, side in zip(hl, cls, sc, brain.side)])
         central = np.isin(sc, CENTRAL)
         names, gid = np.unique(key[central], return_inverse=True)
@@ -215,11 +216,11 @@ class Mind:
         a = self.val['arousal'] / REF['arousal']
         if a > 10:
             return 'flooded: activity everywhere at once (seizure-like)'
-        if asleep:
-            return ('asleep, by the sleep rule: its senses are dimmed, but this model has no sleep-like brain state '
-                    '(driving its sleep neurons does not lower complexity)')
         if a < 0.1:
             return 'quiet: little is reaching its central brain'
         if lv[1] < 0.7:
             return 'low complexity: the echo of a zap fades, as in an anaesthetised brain'
+        if asleep:
+            return ('asleep, by the sleep rule: its senses are dimmed, but this model has no sleep-like brain state '
+                    '(driving its sleep neurons does not lower complexity)')
         return 'awake-like: varied activity that spreads and differs'

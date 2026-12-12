@@ -112,9 +112,10 @@ confidence stays below about 40% by construction.
 
 What it shows: isoflurane, modelled after Hines et al. 2024 as weaker excitatory release (the strength,
 x0.4, is our choice), lowers complexity by more than half (0.31 to 0.14), as anaesthesia lowers it in animals. What it can't
-show: none of these measures consciousness, none is validated in insects, the game's sleep only dims the
-senses so it leaves complexity unchanged, and a seizure dose of picrotoxin roughly doubles complexity (the
-echo floods the disinhibited brain), where in people seizures lower it. On Android, complexity isn't
+show: none of these measures consciousness, none is validated in insects, and with an earlier, coarser
+version of the measure the game's sleep left complexity unchanged (it only dims the senses) while a seizure
+dose of picrotoxin roughly doubled it (the echo floods the disinhibited brain), where in people seizures
+lower it. On Android, complexity isn't
 measured (no background thread there) and the index uses broadcast only.
 
 Experiments that came out negative, so they aren't in the game: driving its putative sleep neurons
