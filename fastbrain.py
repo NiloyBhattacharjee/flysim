@@ -380,8 +380,11 @@ class FastBrain(Atlas):
 
     def forget(self):
         self.w = self.w0.copy()
-        for i in getattr(self, 'muted', {}):                          # silenced neurons stay silent
-            self.w[self.ptr[i]:self.ptr[i + 1]] = 0.0
+        muted = getattr(self, 'muted', {})
+        for i in muted:                                               # silenced neurons stay silent, and forget too
+            sl = slice(self.ptr[i], self.ptr[i + 1])
+            self.w[sl] = 0.0
+            muted[i] = (self.w0[sl].copy(), muted[i][1])
 
     def silence_idx(self, neurons, on=True):
         """Silence (or release) individual neurons: they can't fire and their outputs carry nothing."""
