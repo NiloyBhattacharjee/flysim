@@ -799,7 +799,8 @@ def self_check():
         print(f'{wiring} wiring: sugar MN9 {sugar:.0f} Hz, sugar+bitter MN9 {veto:.0f} Hz, looming DNp01 {loom:.0f} Hz')
         assert sugar >= 40 and veto < 0.3 * sugar and loom >= 60, wiring
     s.b.set_wiring('il3LN6')
-    # its mind: isoflurane lowers perturbational complexity, as in anaesthetised animals
+    # its mind: isoflurane lowers perturbational complexity, as anaesthesia does in animals (measured directly, so the
+    # background job's timing doesn't matter)
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False
     for k in ('sugar_n', 'fruity_n'):
@@ -808,13 +809,12 @@ def self_check():
     for label in ('awake', 'isoflurane'):
         if label == 'isoflurane':
             s.command({'cmd': 'drug', 'name': 'isoflurane'})
-        s.mind.hist['complexity'].clear()
-        for _ in range(200):
+        for _ in range(40):
             st = s.step()
-        pci[label] = float(np.mean(s.mind.hist['complexity']))
-        print(f'mind, {label}: complexity {pci[label]:.2f}, index {st["mind"]["index"]}% '
-              f'(confidence {st["mind"]["index_conf"]}%), {st["mind"]["label"]}')
-    assert pci['isoflurane'] < 0.9 * pci['awake'] and st['mind']['label'].startswith('low complexity'), pci
+        pci[label] = float(np.mean([s.mind.perturb(s.b.fork(), k + 1) for k in range(2)]))
+        print(f'mind, {label}: complexity {pci[label]:.2f}, broadcast {s.mind.val["broadcast"]:.2f}, '
+              f'arousal {s.mind.val["arousal"]:.2f} Hz')
+    assert pci['isoflurane'] < 0.75 * pci['awake'], pci
     s.command({'cmd': 'drug', 'name': 'isoflurane'})
     for k in ('sugar_n', 'fruity_n'):
         s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})

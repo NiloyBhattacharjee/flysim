@@ -270,11 +270,12 @@ class FastBrain(Atlas):
         self.gain = np.ones(2)          # excitatory, inhibitory synapse multipliers (drugs change these)
         self.input_gain = 1.0           # sensory drive multiplier
 
-    def fork(self):
+    def fork(self, weights=True):
         """An independent copy of the brain as it is now (wiring shared, learned weights copied): it can run ahead
-        in another thread without touching this one."""
+        in another thread without touching this one. weights=False shares the weights too (run() never writes
+        them; only learning does), for copies of a copy."""
         c = copy.copy(self)
-        for k in ('u', 'g', 'a', 'last', 'tupd', 'active', 'A', 'ring', 'ring_len', 'spk', 'rfc', 'gain', 'w'):
+        for k in ('u', 'g', 'a', 'last', 'tupd', 'active', 'A', 'ring', 'ring_len', 'spk', 'rfc', 'gain') + ('w',) * weights:
             setattr(c, k, getattr(self, k).copy())
         c.last_r = getattr(self, 'last_r', np.zeros(len(self.targets))).copy()
         return c

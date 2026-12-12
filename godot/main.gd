@@ -2530,22 +2530,19 @@ func update_mind(m: Dictionary) -> void:
     if not m.has("mind"):
         return
     mind = m["mind"]
-    ui.bar_mind.value = clampf(float(mind["index"]) / 1.2, 0, 100)    # full bar = 120% of the awake reference
-    ui.val_mind.text = "%d%%" % int(mind["index"])
+    var ready: bool = mind["index"] != null                           # null until the first zaps are measured
+    ui.bar_mind.value = clampf(float(mind["index"]) / 1.2, 0, 100) if ready else 0.0   # full bar = 120% of awake
+    ui.val_mind.text = "%d%%" % int(mind["index"]) if ready else "–"
     ui.val_mind.add_theme_color_override("font_color", Color(conf_color(float(mind["index_conf"]))))
     ui.val_mind.tooltip_text = "signature index: share of the awake reference. Colour = confidence (%d%%); details in the Mind tab" % int(mind["index_conf"])
-    push_hist(mind_hist.get_or_add("index", []), float(mind["index"]) / 100.0, MIND_N)
+    if ready:
+        push_hist(mind_hist.get_or_add("index", []), float(mind["index"]) / 100.0, MIND_N)
     for x in mind["metrics"]:
         push_hist(mind_hist.get_or_add(x["key"], []), float(x["level"]), MIND_N)
-    var t := "[color=#ffffff]%s[/color]
-
-" % mind["label"]
-    t += "[color=%s]What it could mean: these are signatures that track conscious state in animals (awake against anaesthetised). None measures consciousness, and none is tested in insects. Each confidence is 100 x grounding^0.35 x reliability^0.30 x validation^0.35: how directly it comes from the wiring, how steady it is, how well it tracks conscious state in real animals. The index is an interpretation, so its confidence stays low.[/color]
-
-" % DIM
+    var t := "[color=#ffffff]%s[/color]\n\n" % mind["label"]
+    t += "[color=%s]What it could mean: these are signatures that track conscious state in animals (awake against anaesthetised). None measures consciousness, and none is tested in insects. Each confidence is 100 x grounding^0.35 x reliability^0.30 x validation^0.35: how directly it comes from the wiring, how steady it is, how well it tracks conscious state in real animals. The index is an interpretation, so its confidence stays low.[/color]\n\n" % DIM
     for x in mind["metrics"]:
-        t += "[color=%s]%s: %s[/color]
-" % [DIM, x["name"], x["what"]]
+        t += "[color=%s]%s: %s[/color]\n" % [DIM, x["name"], x["what"]]
     ui.mind_text.text = t
     ui.mind_view.queue_redraw()
 
@@ -2558,7 +2555,7 @@ func draw_mind() -> void:
     var w := c.size.x
     # the headline: a gauge, 0 to 120% of the awake reference, with the reference marked
     var ctr := Vector2(64, 66)
-    var idx := float(mind["index"]) / 100.0
+    var idx := float(mind["index"]) / 100.0 if mind["index"] != null else 0.0
     var conf := float(mind["index_conf"])
     c.draw_arc(ctr, 52, PI * 0.75, PI * 2.25, 48, Color(LINE), 8.0, true)
     var col := Color("#9887ef")
@@ -2566,7 +2563,7 @@ func draw_mind() -> void:
     var a := PI * 0.75 + PI * 1.5 / 1.2                  # 100% = the awake reference
     c.draw_line(ctr + Vector2(cos(a), sin(a)) * 44, ctr + Vector2(cos(a), sin(a)) * 60, Color(INK), 2.0)
     var f := ThemeDB.fallback_font
-    var num := "%d" % int(mind["index"])
+    var num := "%d" % int(mind["index"]) if mind["index"] != null else "–"
     c.draw_string(f, ctr + Vector2(-f.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x / 2, 8), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#ffffff"))
     chart_text(c, ctr + Vector2(-26, 28), "% of awake", DIM, 10)
     chart_text(c, Vector2(132, 30), "SIGNATURE INDEX", DIM, 11)
