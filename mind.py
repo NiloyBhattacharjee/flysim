@@ -42,7 +42,12 @@ Tried and not used (the model can't support them):
                           little. Real sleep works through neuromodulation, which this model doesn't have.
   ignition                global workspace theory predicts all-or-none recruitment as a stimulus strengthens.
                           Sugar, looming and bitter recruit areas gradually (5 to 150 Hz); only a smell jumps,
-                          likely the antennal-lobe runaway (philshiu/Drosophila_brain_model#11), not noticing. Spontaneous Lempel-Ziv differentiation (Schartner et al.
+                          likely the antennal-lobe runaway (philshiu/Drosophila_brain_model#11), not noticing.
+  sense of heading        the central-complex compass (EPG ring attractor) stays at 0 Hz for every game input:
+                          its landmark (ring) neurons are all GABA, so they can only inhibit, and real EPGs fire
+                          on their own, which model neurons don't. EPG drives no PEN_a, so the loop is open; a
+                          bump exists only while EPGs are driven directly and is gone within 50 ms. A heading
+                          readout would only echo the heading fed in. Spontaneous Lempel-Ziv differentiation (Schartner et al.
 2015) was tried and dropped: it sat at the level of shuffled noise in every state, because the Poisson input
 dominates it.
 """

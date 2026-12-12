@@ -117,10 +117,12 @@ senses so it leaves complexity unchanged, and a seizure dose of picrotoxin rough
 echo floods the disinhibited brain), where in people seizures lower it. On Android, complexity isn't
 measured (no background thread there) and the index uses broadcast only.
 
-Two experiments that came out negative, so they aren't in the game: driving its putative sleep neurons
+Experiments that came out negative, so they aren't in the game: driving its putative sleep neurons
 (dorsal fan-shaped body, ER5, helicon cells) doesn't make its brain state more sleep-like, since real sleep
 works through neuromodulation the model lacks; and stimuli recruit its brain gradually, not in the
-all-or-none "ignition" that global workspace theory links to noticing something.
+all-or-none "ignition" that global workspace theory links to noticing something. A third: its compass
+(the central-complex ring attractor that holds a real fly's sense of heading) never fires from anything it
+senses here, and a bump driven into it vanishes within 50 ms, so the game shows no heading.
 
 ### Chart mode (C)
 
