@@ -410,7 +410,8 @@ class Sim:
         new = self.check_missions(events, eat)
         self.brain_events(events, eat, teach, new)
         lit = np.flatnonzero(rates > 0)
-        lit = lit[np.argsort(-rates[lit])][:2500]
+        if len(lit) > 2500:                                              # the 2,500 busiest are drawn
+            lit = lit[np.argpartition(-rates[lit], 2500)[:2500]]
         # the teaching rule is added, not driven by the model: its PAM/PPL1 cells are shown apart from real firing
         teach_lit = [int(i) for k, x in zip(TEACHING, teach) if x for i in self.stim_idx[k]]
         return {
@@ -424,7 +425,7 @@ class Sim:
             'eat': round(eat), 'run': round(run), 'joy': round(self.joy, 3), 'hurt': round(self.hurt, 3),
             'frus': round(w.frustration, 3), 'gave_up': bool(w.gave_up),
             'values': {k: round(x, 3) for k, x in self.values.items()}, 'teach': list(teach),
-            'senses': {k: round(x) for k, x in sense.items()}, 'firing': int(len(lit)),
+            'senses': {k: round(x) for k, x in sense.items()}, 'firing': int((rates > 0).sum()),
             'items': [[x, y, v[0], v[1], w.ground(v[2] if len(v) > 2 else 0)] for (x, y), v in w.items.items()],
             'glass': [list(p) for p in w.glass], 'rocks': [list(p) for p in w.rocks],
             'temps': [[x, y, k] for (x, y), k in w.temps.items()],
