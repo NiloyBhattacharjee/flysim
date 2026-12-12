@@ -87,9 +87,31 @@ Press **B** and the brain fills the screen. From here you can:
   and it keeps MN9 (eat) firing with nothing driving it, until DNg98 switches it off.
 - **Record** from up to six neurons with electrodes: live traces, a raster of that cell type, and
   CSV export. A silenced cell reads "silenced", not 0 Hz.
-- **Drug** the brain: picrotoxin (low or seizure dose), alcohol, octopamine.
+- **Drug** the brain: picrotoxin (low or seizure dose), alcohol, octopamine, isoflurane.
 - **Lesion** it: the mushroom bodies (no more learning), all dopamine neurons, the central complex,
   or either optic lobe. Then see which missions stop working.
+
+### Its mind
+
+The **Mind** tab, and the Mind meter in the bottom bar, show signatures that track conscious state
+in animals, measured on its live central brain:
+
+- **Arousal**: mean firing rate. Context only: it tracks arousal, not awareness.
+- **Broadcast**: share of its brain areas (cell class x side) active together, the global workspace idea.
+- **Complexity (PCI)**: every 3 s a copy of the live brain is zapped (300 fixed central neurons) and run
+  next to an unzapped copy with identical noise. The pattern of differences is compressed, as in the
+  perturbational complexity index used to tell awake from anaesthetised people (Casali et al. 2013).
+- **Signature index**: broadcast and complexity as a share of the awake reference, with a plain label.
+
+Every number carries a **confidence score**: 100 x grounding^0.35 x reliability^0.30 x validation^0.35,
+that is, how directly it comes from the wiring, how steady it is against the effect it should detect,
+and how well the measure tracks conscious state in real animals. The index is an interpretation, so its
+confidence stays below about 40% by construction.
+
+What it shows: isoflurane (modelled after Hines et al. 2024 as weaker excitatory release) lowers
+complexity from about 0.74 to 0.57, as anaesthesia does in animals. What it can't show: none of these
+measures consciousness, none is validated in insects, the game's sleep only dims the senses so it leaves
+complexity unchanged, and a seizure dose of picrotoxin doesn't lower complexity as it does in people.
 
 ### Chart mode (C)
 
@@ -238,7 +260,7 @@ What is added on top, and labelled as such in the game:
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, so taste on the right side spreads much further than on the left
-  (philshiu/Drosophila_brain_model#11). The game flips it by default. The full correction gives about
+  (philshiu/Drosophila_brain_model#11). The game flips both il3LN6 cells by default. The full correction gives about
   2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
   glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
   same under all three settings (`python sim.py` checks them).
@@ -291,6 +313,7 @@ barely changes where it walks yet.
 | `lab.py` | World rules: food, threats, walking, frustration, hunger (`python lab.py` tests them) |
 | `fly.py`, `brainproc.py`, `brainmap.py` | The terminal lab |
 | `valence.py` | Builds the pleasure and pain neuron groups |
+| `mind.py` | Its mind: arousal, broadcast, perturbational complexity, confidence scores |
 | `vision.py`, `data/ol_columns.csv` | Its eyes: flyvis optic lobe model, mapped onto FlyWire's columns |
 | `model.py`, `example.ipynb`, `figures.ipynb` | The original model and paper notebooks |
 
