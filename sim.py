@@ -479,8 +479,9 @@ class Sim:
     def check_missions(self, events, eat):
         w, got = self.world, []
         tastes = set(w.contact())
-        self.veto_run = self.veto_run + 1 if {'sugar', 'bitter'} <= tastes and eat < FEED_HZ else 0
-        full = 'sugar' in tastes and w.hunger < 0.25 and eat < FEED_HZ and not w.mouth_blocked
+        mn9 = self.stim['mn9'] == 'off'                                 # its own choice, not a switched feeding neuron
+        self.veto_run = self.veto_run + 1 if {'sugar', 'bitter'} <= tastes and eat < FEED_HZ and mn9 and w.hunger > 0.5 else 0
+        full = 'sugar' in tastes and 'bitter' not in tastes and w.hunger < 0.25 and eat < FEED_HZ and not w.mouth_blocked and mn9
         self.sated_run = self.__dict__.get('sated_run', 0) + 1 if full else 0
         # feeding latch: 0 -> set by CB4149 -> holds eating with no food and no CB4149 -> reset by DNg98
         st, ph = self.stim, self.__dict__.get('latch_phase', 0)
