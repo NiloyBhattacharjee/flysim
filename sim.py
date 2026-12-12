@@ -14,6 +14,7 @@ import numpy as np
 
 import room
 import valence
+from mind import Mind
 from brain import super_classes, annotation
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES)
@@ -100,6 +101,9 @@ DRUGS = [  # key, label, excitation, inhibition, sensory gain, what it does
      'blocks 80% of inhibition: activity floods the brain. Heavy: the simulation runs about 20x slower'),
     ('alcohol', 'Alcohol', 0.75, 1.3, 1.0, 'weaker excitation, stronger inhibition (approximation)'),
     ('octopamine', 'Octopamine', 1.1, 1.0, 1.6, 'arousal: senses hit harder (approximation)'),
+    ('isoflurane', 'Isoflurane (anaesthetic)', 0.4, 1.0, 1.0,
+     'weakens release at excitatory (cholinergic) synapses, as measured in flies (Hines et al. 2024); '
+     'its stronger effect on feedback pathways is not modelled'),
 ]
 # region lesions: whole populations silenced at once
 LESIONS = [  # key, label
@@ -145,6 +149,7 @@ class Sim:
         self.cat[np.concatenate([brain.groups['MN9'], brain.groups['DNp01']])] = 12
         self.joy = self.hurt = 0.0
         self.latch_on = False
+        self.mind = Mind(brain)
         self.values, self.teach = {}, (0.0, 0.0)
         self.t, self.slow, self.speed, self.budget = 0.0, 1.0, 1, 0.0
         self.paused = False
@@ -383,6 +388,7 @@ class Sim:
                  if self.vision and self.eye_hz is not None and self.eye_gain > 0 else None)
         rates = b.live_step(senses, CHUNK_MS, *teach, extra=extra)
         self.rates = rates
+        self.mind_state = self.mind.step(rates, any(self.drug.values()), w.asleep)
         muted = getattr(b, 'muted', {})
         if self.pins:
             self.rec.append((self.t, {i: 'silenced' if i in muted else round(float(rates[i])) for i in self.pins}))
@@ -439,7 +445,7 @@ class Sim:
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
-            'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'),
+            'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'), 'mind': self.mind_state,
         }
 
     def track_spread(self, rates):
@@ -793,6 +799,25 @@ def self_check():
         print(f'{wiring} wiring: sugar MN9 {sugar:.0f} Hz, sugar+bitter MN9 {veto:.0f} Hz, looming DNp01 {loom:.0f} Hz')
         assert sugar >= 40 and veto < 0.3 * sugar and loom >= 60, wiring
     s.b.set_wiring('il3LN6')
+    # its mind: isoflurane lowers perturbational complexity, as in anaesthetised animals
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.walking = False
+    for k in ('sugar_n', 'fruity_n'):
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+    pci = {}
+    for label in ('awake', 'isoflurane'):
+        if label == 'isoflurane':
+            s.command({'cmd': 'drug', 'name': 'isoflurane'})
+        s.mind.hist['complexity'].clear()
+        for _ in range(200):
+            st = s.step()
+        pci[label] = float(np.mean(s.mind.hist['complexity']))
+        print(f'mind, {label}: complexity {pci[label]:.2f}, index {st["mind"]["index"]}% '
+              f'(confidence {st["mind"]["index_conf"]}%), {st["mind"]["label"]}')
+    assert pci['isoflurane'] < 0.9 * pci['awake'] and st['mind']['label'].startswith('low complexity'), pci
+    s.command({'cmd': 'drug', 'name': 'isoflurane'})
+    for k in ('sugar_n', 'fruity_n'):
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
