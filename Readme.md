@@ -139,7 +139,7 @@ on the fly and its live brain. On the right:
 |---|---|
 | **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. |
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
-| **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) can't be learned: in this wiring they never reach the mushroom body, as in real flies, where they are hard-wired alarms. |
+| **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
 | **Missions** | A checklist of experiments, from "Feed the fly" to "Implant a memory" and "Puppet steering". |
 

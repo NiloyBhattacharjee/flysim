@@ -1401,7 +1401,7 @@ func animate(delta: float) -> void:
         var fade := pow(0.05, delta)
         var k := 0                                           # firing neurons go on the spark layer, drawn over everything
         for layer in 2:
-            var teach := layer == 1
+            var teach := layer == 0                         # teaching cells first: a busy brain can't crowd them out
             var glow: Dictionary = teach_glow if teach else brain_glow
             for i in glow.keys():
                 var g: float = glow[i] * fade
