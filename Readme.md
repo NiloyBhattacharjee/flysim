@@ -404,6 +404,16 @@ What is added on top, and labelled as such in the game:
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
 
+- **Backing away from what it sees (visual retreat), not there.** Real flies walk backward from something
+  looming in front, through LC16 and the moonwalker neurons MDN (Wu et al. 2016, Sen et al. 2017). The wiring for
+  it is in the model: LC16 driven at 150 Hz gives MDN ~34 Hz (3 seeds), above the 30 Hz at which the game walks it
+  backward. The eyes never get there (`experiments/retreat.py`, 3 seeds): a dark disc looming straight ahead, the
+  same disc receding, or one looming at its side all leave LC16 and MDN at 0 Hz. The signal stops at Tm20, LC16's
+  biggest input: flyvis's Tm20 rises at most 0.12 above rest for the loom, under half the 0.26 at which it starts
+  to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. LC16's next inputs (Tm37, Tm21,
+  Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
+  Moonwalk, and the game's shadow, which has no direction, drives only LPLC2.
+
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
 its antennal mechanosensory centre side by side but not its steering neuron DNa02 (see *Wind* above). What it sees
