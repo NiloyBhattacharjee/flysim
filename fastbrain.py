@@ -51,7 +51,13 @@ def _seed(seed):
     np.random.seed(seed)
 
 
-U, G, AF, LAST, RFC, TUPD, ACT = range(7)            # columns of S, the per-neuron state the kernel works on
+U, G, AF, LAST, RFC, TUPD, ACT, BIAS = range(8)      # columns of S, the per-neuron state the kernel works on
+
+
+def tonic_mv(hz):
+    """The steady bias (mV above rest, see FastBrain.set_bias) that makes a cell with no input fire regularly at hz:
+    it climbs from reset towards the bias and fires on crossing V_TH, after its refractory period."""
+    return V_TH / (1 - math.exp(-(1000 / hz - REFRACTORY * DT) / TAU_M))
 
 
 @_jit_inline                                         # inlined into the kernel's hot loops
@@ -81,7 +87,7 @@ def _advance(S, i, n, ea, tau_a):
 
 @_jit
 def _simulate(steps, step0, u, g, a, ea, ka, tau_a, ainc, last, rfc, tupd, ptr, post, w, gain, targets, p, A, na, active,
-              ring, ring_len, spk, counts, S):
+              ring, ring_len, spk, counts, S, bias):
     """The whole step loop, compiled. Same order as Brian2: update -> threshold -> deliver -> reset.
 
     Lazy updating: a neuron is stepped every 0.1 ms only while it could still reach threshold
@@ -93,9 +99,11 @@ def _simulate(steps, step0, u, g, a, ea, ka, tau_a, ainc, last, rfc, tupd, ptr, 
     for ~1.5-5 ms of packing per call (all 139k rows, however quiet the brain), so short idle runs got slower: an idle
     game step ~0.2 -> ~5 ms in the kernel, mind.perturb's background runs ~0.2 -> ~1.1 s.
     ponytail: pack only the rows a run touches if idle cost ever matters. Step numbers are whole numbers far below 2^53, exact as float64, so the
-    results are bit for bit the same."""
+    results are bit for bit the same.
+    bias: a steady current per neuron (mV it settles at above rest; 0 = none, the published model). Biased neurons never
+    sleep (the fast-forward assumes no input), so FastBrain.run keeps them active."""
     for i in range(u.shape[0]):
-        S[i, U], S[i, G], S[i, AF], S[i, LAST], S[i, RFC], S[i, TUPD], S[i, ACT] = u[i], g[i], a[i], last[i], rfc[i], tupd[i], active[i]
+        S[i, U], S[i, G], S[i, AF], S[i, LAST], S[i, RFC], S[i, TUPD], S[i, ACT], S[i, BIAS] = u[i], g[i], a[i], last[i], rfc[i], tupd[i], active[i], bias[i]
     for s in range(steps):
         n = step0 + s
         slot = n % DELAY
@@ -108,13 +116,15 @@ def _simulate(steps, step0, u, g, a, ea, ka, tau_a, ainc, last, rfc, tupd, ptr, 
                 S[i, U] = S[i, U] * EM + gi * K - S[i, AF] * ka     # AF: fatigue brake (0 in the published model)
                 S[i, G] = gi * EG
                 S[i, AF] = S[i, AF] * ea
+                if S[i, BIAS] != 0.0:                         # exact: dv/dt = (bias - v + g)/tm is linear
+                    S[i, U] += S[i, BIAS] * (1.0 - EM)
                 if S[i, U] > V_TH:
                     spk[ns] = i
                     ns += 1
                     A[m] = i
                     m += 1
                     continue
-            if S[i, U] + KMAX * max(S[i, G], 0.0) >= V_TH - 1e-6:
+            if S[i, U] + KMAX * max(S[i, G], 0.0) >= V_TH - 1e-6 or S[i, BIAS] != 0.0:
                 A[m] = i
                 m += 1
             else:                                             # can't fire without new input: sleep
@@ -172,15 +182,16 @@ def _c_kernel():
     lib.fc_init(EM, EG, K, V_TH, W_STIM, KMAX, TAU_S, TAU_M, DELAY, arr(EMK, np.float64), arr(EGK, np.float64), len(EMK))
     lib.fc_seed.argtypes = [I]
     lib.fc_simulate.restype = I
-    lib.fc_simulate.argtypes = [I, I, V, V, V, D, D, D, D, V, V, V, V, V, V, V, V, I, V, V, I, V, V, I, V, V, V]
+    lib.fc_simulate.argtypes = [I, I, V, V, V, D, D, D, D, V, V, V, V, V, V, V, V, I, V, V, I, V, V, I, V, V, V, V]
 
     def simulate(steps, step0, u, g, a, ea, ka, tau_a, ainc, last, rfc, tupd, ptr, post, w, gain, targets, p, A, na,
-                 active, ring, ring_len, spk, counts, S):            # S: the numba kernel's scratch, unused here
+                 active, ring, ring_len, spk, counts, S, bias):      # S: the numba kernel's scratch, unused here
         f, i = np.float64, np.int64
         return lib.fc_simulate(steps, step0, arr(u, f), arr(g, f), arr(a, f), ea, ka, tau_a, ainc, arr(last, i),
                                arr(rfc, i), arr(tupd, i), arr(ptr, i), arr(post, np.int32), arr(w, f), arr(gain, f),
                                arr(targets, i), len(targets), arr(p, f), arr(A, i), na, arr(active, np.bool_),
-                               arr(ring, i), ring.shape[1], arr(ring_len, i), arr(spk, i), arr(counts, i))
+                               arr(ring, i), ring.shape[1], arr(ring_len, i), arr(spk, i), arr(counts, i),
+                               arr(bias, f))
     return lib.fc_seed, simulate
 
 
@@ -220,6 +231,8 @@ class FastBrain(Atlas):
             _seed(seed)
         self.rfc = np.full(self.n, REFRACTORY, np.int64)
         self.targets = np.array([], np.int64)
+        self.bias = np.zeros(self.n)             # steady current per neuron, mV (set_bias); 0 = the published model
+        self.biased = np.array([], np.int64)
         self.rest()
 
     # ---- state
@@ -291,11 +304,17 @@ class FastBrain(Atlas):
         in another thread without touching this one. weights=False shares the weights too (run() never writes
         them; only learning does), for copies of a copy."""
         c = copy.copy(self)
-        for k in ('u', 'g', 'a', 'last', 'tupd', 'active', 'A', 'ring', 'ring_len', 'spk', 'rfc', 'gain') + ('w',) * weights:
+        for k in ('u', 'g', 'a', 'last', 'tupd', 'active', 'A', 'ring', 'ring_len', 'spk', 'rfc', 'gain', 'bias') + ('w',) * weights:
             setattr(c, k, getattr(self, k).copy())
         c.S = np.empty_like(self.S)                                    # its own scratch: forks run in other threads
         c.last_r = getattr(self, 'last_r', np.zeros(len(self.targets))).copy()
         return c
+
+    def set_bias(self, idx, mv):
+        """A steady current into these neurons: their membrane settles mv above rest (above V_TH they fire on their own,
+        regularly; tonic_mv gives the mv for a rate). Not in the published model: 0 takes it away."""
+        self.bias[idx] = mv
+        self.biased = np.flatnonzero(self.bias)
 
     def kick(self, idx, mv):
         """Add mv to these neurons' membranes now (a brief, strong zap: above threshold they fire next step)."""
@@ -314,8 +333,9 @@ class FastBrain(Atlas):
         counts = np.zeros(self.n, np.int64)
         p = np.zeros(len(self.targets)) if rates is None else np.asarray(rates, float) * DT / 1000 * self.input_gain
         on = np.flatnonzero(p > 0)                                   # only driven inputs: 45,000 eye cells are mostly quiet
+        self.kick([i for i in self.biased if not self.active[i]], 0.0)      # biased neurons are stepped, never asleep
         self.na = _simulate(steps, self.step_n, self.u, self.g, self.a, self.ea, self.ka, self.tau_a, self.ainc, self.last, self.rfc, self.tupd, self.ptr, self.post, self.w, self.gain,
-                            self.targets[on], p[on], self.A, self.na, self.active, self.ring, self.ring_len, self.spk, counts, self.S)
+                            self.targets[on], p[on], self.A, self.na, self.active, self.ring, self.ring_len, self.spk, counts, self.S, self.bias)
         self.step_n += steps
         return counts
 
@@ -547,3 +567,10 @@ if __name__ == '__main__':
             print('   ^ MISMATCH')
     assert ok, 'fast brain does not match the Brian2 model'
     print('fast brain matches the Brian2 model')
+    dn = fb.groups['DN1a']                                           # the bias (not in Brian2): a cell with no input
+    fb.set_bias(dn, tonic_mv(10))                                    # fires at the rate asked for, asleep or not
+    fb.live_start([])
+    n = fb.live_step({}, 1000)[dn]
+    fb.set_bias(dn, 0.0)
+    assert (n == 10).all() and not fb.live_step({}, 1000).any(), n
+    print('bias: DN1a with no input at 10 Hz, as asked; off again, silent')
