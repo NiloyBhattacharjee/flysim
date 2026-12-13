@@ -41,7 +41,7 @@ courting male. Scenes set up the floor for you (obstacle course, pain zone, glas
 test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps and cold spots.
 
 The bottom bar shows what the brain is doing right now: its feeding neuron (EAT), its escape
-neuron (RUN), pleasure, pain, frustration, hunger and sleep need, followed by a plain-language
+neuron (RUN), pleasure, pain, frustration, hunger, thirst and sleep need, followed by a plain-language
 sentence about why. On the right are the live brain, the firing rates of the command neurons that
 drive its body, and the missions.
 
@@ -184,7 +184,7 @@ on the fly and its live brain. On the right:
 
 - **Commands to its body**: the eat, escape, backward, forward, steering and heat/humidity
   command neurons, last 10 s.
-- **Feelings**: pleasure, pain, frustration, hunger and sleep need, last 60 s.
+- **Feelings**: pleasure, pain, frustration, hunger, thirst and sleep need, last 60 s.
 - **Regions firing**: the share of each brain region's cells firing right now.
 - **Senses**: its taste, touch, shadow, smell and temperature receptors, last 10 s.
 - **Whole brain**: a raster of all 138,639 neurons grouped by region, last 10 s.
@@ -197,6 +197,7 @@ on the fly and its live brain. On the right:
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
+| **Thirst** | Thirst rises slowly (a third as fast as hunger) and falls as it drinks. A thirsty fly on water drinks; a quenched one ignores it. Bitter in the water stops it. |
 | **Missions** | A checklist of experiments, from "Feed the fly" to "Implant a memory" and "Puppet steering". |
 
 ### Controls
@@ -328,7 +329,7 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
 ## The science, and its limits
 
 What comes straight from the wiring:
-sugar driving the feeding neuron, bitter vetoing it, looming shadows driving escape, the spread of
+sugar driving the feeding neuron, strong water input driving it too, bitter vetoing both, looming shadows driving escape, the spread of
 activity after any stimulus, and every partner list in the inspector.
 
 What is added on top, and labelled as such in the game:
@@ -353,6 +354,15 @@ What is added on top, and labelled as such in the game:
   over time, and meeting a smell with nothing following weakens the memory (extinction).
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
+- **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
+  Thirst is a rule: it sets their input at 150 Hz x (0.3 + 1.4 x thirst), 45 Hz quenched to 255 Hz parched.
+  Drinking is the wiring: they reach the feeding neuron MN9 only above about 190 Hz
+  (`experiments/thirst.py`, 3 seeds, 1 s: MN9 0 Hz at thirst 0, 5 at 0.5, 53 at 1 (64, 46, 49), 9 with bitter
+  added). Two caveats. 7 of the 18 are LB3c, so they are also in the sugar group, and most of the drive comes
+  through them: alone, the 11 LB3a give MN9 0.3 Hz and the 7 LB3c 12 Hz at 250 Hz, together 51. And driving the
+  other side's water cells too halves MN9, because the other side's LB3a recruit inhibition. Thirst also dims
+  sugar (x (1 - 0.4 x thirst)), after the ISN switch of Jourjine et al. 2016; that too is a rule, because in this
+  wiring the ISNs reach MN9 at -13 synapses over two steps and slightly raise water's MN9 instead.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
@@ -409,7 +419,7 @@ steers it only weakly and to one side (above).
 | `fastbrain.py`, `fastcore.c` | The fast spiking brain (numba on desktop, C on Android) |
 | `android_main.py` | Entry point for the brain server inside the Android app |
 | `brain.py` | Neuron atlas (types, sides, regions, positions) and the Brian2 reference model |
-| `lab.py` | World rules: food, threats, walking, frustration, hunger (`python lab.py` tests them) |
+| `lab.py` | World rules: food, threats, walking, frustration, hunger, thirst (`python lab.py` tests them) |
 | `fly.py`, `brainproc.py`, `brainmap.py` | The terminal lab |
 | `valence.py` | Builds the pleasure and pain neuron groups |
 | `mind.py` | Its mind: arousal, broadcast, perturbational complexity, confidence scores |
