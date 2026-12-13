@@ -69,6 +69,9 @@ STIM_HZ = 150
 # heat lamps and cold spots: felt by the antenna's temperature receptors, more on the side facing them
 TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b']}
 TEMP_RANGE = 4.0                                                      # fall-off in cells
+# room temperature (a rule): 25 C is neutral and drives nothing, as before. Warmer drives both antennae's heat
+# receptors, colder their cold receptors, reaching full strength ROOM_SPAN degrees away.
+ROOM_C, ROOM_SPAN, ROOM_MIN, ROOM_MAX = 25.0, 10.0, 10.0, 35.0
 # wind (a model, off by default): each antenna's arista is deflected by the air and its Johnston's organ JO-C / JO-E
 # neurons sense the sustained deflection, C when the arista is pushed forward, E when pushed back (Yorozu et al.
 # 2009). Our rule: each arista's backward push = speed x cos(wind angle - 45 deg toward its own side), since each
@@ -84,6 +87,12 @@ WIND_TYPES = {'C': ['JO-CA1', 'JO-CA2', 'JO-CL', 'JO-CM'],
 CLOCK_PER_CHUNK = 24 / (240 * 20)                                     # hours per 50 ms
 SLEEP_RISE, SLEEP_FALL = 1 / 3200, 1 / 1600       # need builds over 16 h awake, clears over 8 h asleep
 AROUSAL_ASLEEP = 0.3                              # asleep, its senses reach the brain at 30% (higher arousal threshold)
+# DN1a clock neurons as a morning wake vote (a model link, not wiring: their real outputs are largely peptidergic).
+# Their firing is real: warmth excites them through the heat PNs (VP2_adPN, VP2+_adPN) and cold silences them through
+# the GABA cold PN VP3+_vPN (Alpert et al. 2020 Curr Biol; experiments/cold_sleep.py). The rule: from 06:00 to 12:00
+# their (smoothed) firing outweighs up to DN1A_WAKE of sleep need, full at DN1A_REF Hz, so a warm morning keeps it up
+# and wakes it sooner, and cold, by silencing them, takes that away. Silent DN1a (the default room) changes nothing.
+DN1A_REF, DN1A_WAKE, DN1A_HOURS = 20.0, 0.3, (6.0, 12.0)
 # a courting male (scripted): his wing song reaches her hearing organ, his pheromones her antenna
 SONG = ['JO-A*', 'JO-B*']
 MALE_SMELLS = ['ORN_DA1', 'ORN_VA1v']             # cVA, and male cuticle smells
@@ -117,6 +126,8 @@ class World:
         self.pressure = 0.2              # sleep need 0..1.5 (over 1 = sleep-deprived)
         self.asleep = False
         self.keep_awake = False
+        self.room_c = ROOM_C             # room temperature, C (see ROOM_C)
+        self.dn1a = 0.0                  # DN1a firing, smoothed (Hz): the morning wake vote
         self.solid = []                  # (x0, y0, x1, y1) cell rectangles, end exclusive: furniture its feet can't cross
         self.surfaces = []               # raised places it can fly to and walk on: {'name', 'z' (cells up), 'rect', 'solid'}
         self.reset()
@@ -292,7 +303,8 @@ class World:
         fx, fy = self.fly
         hx, hy = DIRS[self.heading]
         lx, ly = hy, -hx                                               # its left, on a y-down map
-        out = {}
+        warm = max(-1.0, min(1.0, (self.room_c - ROOM_C) / ROOM_SPAN))
+        out = {'heat': (warm, warm)} if warm > 0 else {'cold': (-warm, -warm)} if warm < 0 else {}
         for (x, y), kind in self.temps.items():
             vx, vy = x - fx, y - fy
             d = math.hypot(vx, vy)
@@ -344,6 +356,10 @@ class World:
 
     def night(self):
         return self.clock >= 20 or self.clock < 6
+
+    def dn1a_vote(self):
+        """How much sleep need DN1a's firing outweighs now (see DN1A_WAKE): 0 outside the morning or when silent."""
+        return DN1A_WAKE * min(1.0, self.dn1a / DN1A_REF) if DN1A_HOURS[0] <= self.clock < DN1A_HOURS[1] else 0.0
 
     def singing(self):
         """How loud the male's song is at her antennae (0..1), or 0 if no male is near."""
@@ -430,10 +446,12 @@ class World:
                 self.asleep = False
                 events.append('woke')
             return events + ['escape']
+        self.dn1a += 0.1 * (cmd.get('dn1a', 0.0) - self.dn1a)
+        vote = self.dn1a_vote()
         if self.asleep:
             self.pressure = max(0.0, self.pressure - SLEEP_FALL)
             disturbed = self.touch or self.shadow is not None or self.contact() or self.keep_awake or self.singing()
-            if disturbed or self.pressure <= (0.05 if self.night() else 0.2):
+            if disturbed or self.pressure <= (0.05 if self.night() else 0.2) + vote:
                 self.asleep = False
                 events.append('woke')
                 self.doing = 'waking up'
@@ -445,7 +463,7 @@ class World:
             self.pressure = min(1.5, self.pressure + SLEEP_RISE)
             calm = not (self.contact() or self.touch or self.shadow is not None or self.eating or self.escaped
                         or self.singing() or cmd.get('back', 0) >= CMD_HZ or cmd.get('fwd', 0) >= CMD_HZ)
-            if calm and self.pressure + (0.25 if self.night() else 0.0) >= 1.0:
+            if calm and self.pressure + (0.25 if self.night() else 0.0) - vote >= 1.0:
                 if self.keep_awake:
                     self.touch = 2                                       # a gentle shake, like a deprivation rig
                     self.doing = 'shaken awake (you keep it awake)'
@@ -1348,6 +1366,21 @@ def check():
     w.wind = (0.0, 1.0)                                              # from the front: both pushed back alike
     wl = w.wind_levels()
     assert abs(wl['E'][0] - wl['E'][1]) < 1e-9 and wl['E'][0] > 0.7 and max(wl['C']) == 0, wl
+    w.reset()
+    assert w.temp_levels() == {} and not any(t.startswith('TRN_') for t in w.senses()), 'a 25 C room drives nothing'
+    w.room_c = 15.0
+    assert w.temp_levels() == {'cold': (1.0, 1.0)} and w.senses()['TRN_VP3a@left'] == STIM_HZ, w.temp_levels()
+    w.room_c = 30.0
+    assert w.temp_levels() == {'heat': (0.5, 0.5)}, w.temp_levels()
+    w.room_c = ROOM_C
+    w.walking, w.keep_awake, w.clock, w.pressure, w.dn1a = False, False, 8.0, 1.0, 40.0   # a calm, sleepy morning
+    w.react(0, 0, cmd={'dn1a': 40.0})
+    assert not w.asleep and w.dn1a_vote() > 0, 'warm DN1a firing in the morning keeps it up'
+    w.dn1a = 0.0
+    w.react(0, 0, cmd={'dn1a': 0.0})
+    assert w.asleep, 'silent DN1a (cold): the same need puts it to sleep'
+    w.clock, w.dn1a = 14.0, 40.0
+    assert w.dn1a_vote() == 0.0, 'only in the morning'
     print('lab world OK')
 
 
