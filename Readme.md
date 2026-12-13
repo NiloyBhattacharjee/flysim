@@ -196,14 +196,16 @@ rate would give at 08:00):
 | morning wake vote | -0.05 | -0.30 | +0.30 | +0.27 | +0.30 |
 
 Cold alone silences DN1a, as in Alpert et al. Against warmth it cuts them by 57% (heat + cold) and 28% (the cold spot,
-at half strength), not the >80% the plan predicted: near threshold, the heat PNs' drive is hard to cancel. The right side
+at half strength), short of the >80% the plan predicted but clear of the <30% that would falsify it: the bias holds
+DN1a above threshold and full heat drives the heat PNs at ~144 Hz, so the cold PN has to cancel both. The right side
 fires less under heat because one right DN1a (root 720575940624155416) gets 13 synapses from VP2_adPN against 38-48 for
 the other three, while the PNs fire equally on both sides: 42 Hz against 54-60.
 
 DN1a's real outputs are largely peptides, not in the connectome, so the step to sleep is a rule and a simplification:
 from 06:00 to 12:00, DN1a's smoothed firing (over ~1 s) above or below its usual morning rate at 25 C (12 Hz)
 outweighs, or adds, up to 30% of sleep need. It's full at 0 Hz or 24 Hz. A cold morning puts a calm fly to sleep sooner
-and keeps it asleep longer, and a warm one keeps it up. A cold spot in a warm room reduces the warm effect. Outside the
+and keeps it asleep longer, and a warm one keeps it up. A cold spot lowers DN1a in a warm room, but at 35 C they stay above 24 Hz, where the vote is already full, so the
+fly stays just as awake. Outside the
 morning DN1a does nothing here: Alpert et al. found that their evening role is not simply "less DN1a, more sleep". In the
 game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~54 in a 35 C room and ~38 with a cold
 spot under the fly. At 85% sleep need a calm fly stays awake at 25 C (vote ~0) and falls asleep at 15 C (vote -0.29).
