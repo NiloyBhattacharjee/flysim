@@ -99,7 +99,8 @@ AROUSAL_ASLEEP = 0.3                              # asleep, its senses reach the
 # need (full at 0 Hz or twice that rate). A cold morning puts it to sleep sooner and keeps it asleep longer; a warm one keeps it
 # up. Asleep, its senses reach the brain at 30%, so warmth only lifts DN1a a little then and wakes it only weakly.
 # Outside the morning DN1a does nothing here (Alpert found their evening role is not simply less DN1a = more sleep).
-DN1A_TONIC_HZ, DN1A_MORNING_HZ, DN1A_WAKE, DN1A_HOURS = 10.0, 12.0, 0.3, (6.0, 12.0)
+# The morning rate drifts ~13 -> ~10 Hz as the dawn drive fades (06 -> 10:00), so +-15% around 11 Hz counts as usual.
+DN1A_TONIC_HZ, DN1A_MORNING_HZ, DN1A_WAKE, DN1A_HOURS, DN1A_BAND = 10.0, 11.0, 0.3, (6.0, 12.0), 0.15
 # a courting male (scripted): his wing song reaches her hearing organ, his pheromones her antenna
 SONG = ['JO-A*', 'JO-B*']
 MALE_SMELLS = ['ORN_DA1', 'ORN_VA1v']             # cVA, and male cuticle smells
@@ -368,6 +369,7 @@ class World:
         """How much sleep need DN1a's firing outweighs now (see DN1A_WAKE; below 0 it adds to it): 0 outside the
         morning or at the tonic rate."""
         x = max(-1.0, min(1.0, self.dn1a / DN1A_MORNING_HZ - 1.0))
+        x = math.copysign(max(0.0, abs(x) - DN1A_BAND) / (1 - DN1A_BAND), x)   # still full at 0 Hz and at 2x
         return DN1A_WAKE * x if DN1A_HOURS[0] <= self.clock < DN1A_HOURS[1] else 0.0
 
     def singing(self):

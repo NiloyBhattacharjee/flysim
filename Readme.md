@@ -202,7 +202,7 @@ fires less under heat because one right DN1a (root 720575940624155416) gets 13 s
 the other three, while the PNs fire equally on both sides: 42 Hz against 54-60.
 
 DN1a's real outputs are largely peptides, not in the connectome, so the step to sleep is a rule and a simplification:
-from 06:00 to 12:00, DN1a's smoothed firing (over ~1 s) above or below its usual morning rate at 25 C (12 Hz)
+from 06:00 to 12:00, DN1a's smoothed firing (over ~1 s) above or below its usual morning rate at 25 C (11 Hz, give or take 15%, since it drifts from ~13 to ~10 Hz as dawn passes)
 outweighs, or adds, up to 30% of sleep need. It's full at 0 Hz or 24 Hz. A cold morning puts a calm fly to sleep sooner
 and keeps it asleep longer, and a warm one keeps it up. A cold spot lowers DN1a in a warm room, but at 35 C they stay above 24 Hz, where the vote is already full, so the
 fly stays just as awake. Outside the
