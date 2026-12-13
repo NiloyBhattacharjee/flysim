@@ -17,13 +17,13 @@ import valence
 from mind import Mind
 from brain import super_classes, annotation
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
-                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES)
+                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES)
 import math
 from fastbrain import W_SYN
 
 SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': ['LB3a'], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
-          'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'],
+          'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
           'sight': ['L1', 'L2', 'Mi1', 'Tm3', 'Tm1', 'Tm2', 'T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']}
 MISSIONS = [  # id, title, how, points
     ('feed', 'Feed the fly', 'Give it sugar and let it eat 10 bites.', 100),
@@ -250,6 +250,11 @@ class Sim:
             self.note = SCENE_NOTE[name]
         elif cmd == 'place':
             w.place(int(c['x']), int(c['y']), c.get('kind', 'rock'), int(c.get('level', 0)))
+        elif cmd == 'wind':                                            # {dir: degrees it blows from on the map, speed 0..1}
+            speed = max(0.0, min(1.0, float(c.get('speed', 1.0))))
+            w.wind = (math.radians(float(c.get('dir', 0.0))), speed) if speed else None
+            self.note_event(f'wind from {float(c.get("dir", 0.0)):.0f} deg at speed {speed:.1f}: it bends its antennae '
+                            '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
         elif cmd == 'move':
             w.move(int(c.get('dx', 0)), int(c.get('dy', 0)))
         elif cmd == 'stim' and name in self.stim:
@@ -452,6 +457,7 @@ class Sim:
             'items': [[x, y, v[0], v[1], w.ground(v[2] if len(v) > 2 else 0)] for (x, y), v in w.items.items()],
             'glass': [list(p) for p in w.glass], 'rocks': [list(p) for p in w.rocks],
             'temps': [[x, y, k] for (x, y), k in w.temps.items()],
+            'wind': [round(math.degrees(w.wind[0])), w.wind[1]] if w.wind else None,
             'smells': [[x, y, k] for (x, y), k in w.smells.items()],
             'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
@@ -843,6 +849,20 @@ def self_check():
     s.command({'cmd': 'drug', 'name': 'isoflurane'})
     for k in ('sugar_n', 'fruity_n'):
         s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+    # last, as it changes the noise every later check sees (the left-vs-right spread check is sensitive to that)
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # wind from its left bends each antenna its own
+    s.command({'cmd': 'wind', 'dir': -90, 'speed': 1})                # way: left pushed back (JO-E), right forward (JO-C)
+    for _ in range(4):
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
+        st = s.step()
+    jo = lambda z, k: s.rates[np.concatenate([s.idx(t + '@' + k) for t in WIND_TYPES[z]])].mean()
+    assert jo('E', 'left') > 50 > 5 > jo('E', 'right') and jo('C', 'right') > 50 > 5 > jo('C', 'left'), \
+        ('wind side', [jo(z, k) for z in 'CE' for k in ('left', 'right')])
+    assert st['wind'] == [-90, 1.0] and st['senses']['wind'] > 50, (st['wind'], st['senses'])
+    print(f'wind from its left: JO-E {jo("E", "left"):.0f}/{jo("E", "right"):.0f} Hz, JO-C {jo("C", "left"):.0f}/'
+          f'{jo("C", "right"):.0f} Hz (L/R); DNa02 L-R {dict(st["cmds"])["steer left (DNa02 L)"] - dict(st["cmds"])["steer right (DNa02 R)"]} Hz')
+    s.command({'cmd': 'wind', 'speed': 0})
+    assert s.world.wind is None and not s.world.wind_levels()
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
