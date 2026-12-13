@@ -83,7 +83,9 @@ HUNGER_START, HUNGER_RISE, HUNGER_PER_BITE = 0.7, 0.0004, 0.005     # per 50 ms;
 FLY_SPEED = 20                 # cells per 50 ms of flight: 0.8 m/s in the 2 mm-cell bedroom
 FLY_TURN = 1 / 600             # radians of course change per Hz of DNa02 left-right difference, per 50 ms
 TAKE_OFF_CHANCE = 1 / 2400     # per 50 ms of calm walking where there are places to land: ~2 min (scripted: no take-off neurons)
-CMD_HZ, TURN_HZ, TURN_GAIN = 30, 60, 1 / 320   # weak left-only DNa02 drive from smells is a model quirk     # MDN/DNp09 firing to walk; DNa02 left-right difference to steer
+# MDN/DNp09 firing to walk; DNa02 left-right difference to steer. Smells drive the LEFT DNa02 only (~20-45 Hz, the
+# right one stays near 0 whichever side the smell is on), below TURN_HZ: a model quirk, see react's smell steering
+CMD_HZ, TURN_HZ, TURN_GAIN = 30, 60, 1 / 320
 HIST = 26
 SPEEDS = [('slow', 0.3), ('normal', 0.12), ('fast', 0.05)]   # seconds per walking step
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
@@ -488,6 +490,12 @@ class World:
             self.frustration = min(1.0, self.frustration + FRUSTRATE_BUMP)
             self.doing = 'backing off an obstacle'
             return events + ['bump']
+        # Following a smell is scripted: the mushroom body's learned value says whether, the map says where. Tried
+        # and not used (experiments/smell_steer.py, 30 trials a side): its brain does not steer by itself. With one
+        # antenna only, left DNa02 fires ~26 Hz more when the smell is on the left than on the right (z ~20), the
+        # right sign, but the right DNa02 stays near silent, so it would always turn left; the difference is the
+        # same after learning the smell as good or bad (vinegar +26 / +23 Hz), so it can't turn away; and at a real
+        # 0.3 mm antenna spacing (~5% more on the near side) it is 2-3 Hz, z < 2, and flips sign for fruity.
         if values and not self.contact():                 # what its mushroom body learned about smells
             lv = self.odor_levels()
             if lv:
