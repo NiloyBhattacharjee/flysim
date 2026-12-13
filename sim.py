@@ -849,7 +849,7 @@ def self_check():
     s.command({'cmd': 'drug', 'name': 'isoflurane'})
     for k in ('sugar_n', 'fruity_n'):
         s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
-    # last, as it changes the noise every later check sees (the left-vs-right spread check is sensitive to that)
+    # last, so the earlier checks see the same run as before (some, e.g. the left-vs-right spread, have little margin)
     s.command({'cmd': 'scene', 'name': 'roam'})                       # wind from its left bends each antenna its own
     s.command({'cmd': 'wind', 'dir': -90, 'speed': 1})                # way: left pushed back (JO-E), right forward (JO-C)
     for _ in range(4):
