@@ -393,6 +393,27 @@ What is added on top, and labelled as such in the game:
   synapses, which may be incomplete tracing. (Until this test
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
+
+  The same lopsidedness meets its own walking, since the eyes stay open while it walks (sim.py shuts them only in
+  flight). Walking forward makes front-to-back flow on both eyes, which a symmetric brain would cancel. Here the HS
+  layer is lopsided both ways (HSE/HSN fire harder on the right even standing still, ~110 vs ~15-55 Hz; HSS harder on
+  the left once it walks) and DNa02 nets out leftward. `experiments/optomotor.py 8 60 walk` ray-traces a 2 mm
+  checkered floor 1 mm below the eyes and a striped wall 300 mm away, 3 s, 8 seeds, and counts 45 degree turns by
+  the game's own rule. Contrast c means the floor is mid-grey +-c (Michelson 2c); the game's oak grain is ~0.02-0.1
+  Michelson with thin 45% seams, so c = 0.1 is an upper bound for its floor, and the plain arena floor is
+  untextured (no floor flow). DNa02 L-R at slow / normal / fast (6.7 / 16.7 / 32 mm/s): c = 0.1: 0 / +7 / +10 Hz,
+  no turns, no jumps. c = 0.2: +26 / +37 / +13 Hz, a left turn about every 12 s at normal speed. c = 0.4: +26 / +48
+  / +25 Hz, a left turn every ~3.4 s at normal speed, and at slow speed the escape neuron passes 60 Hz in 2.9% of
+  50 ms steps (jumps); standing still: 0. The veer comes from the motion channels alone (with them off: L-R ~0),
+  the jumps from the brightness/form channels alone (with those off: none). Lowering MOTION_GAIN to 0.6, the lowest
+  tested that still lets a loom beat a receding disc, leaves +29 Hz. The head (DNp15, below) leans ~+8 deg right in
+  this scene whether it walks or stands (right DNp15 ~60 Hz, left ~0; open loop); in `python vision.py`'s still drum
+  it stays at 0. Nothing is added to hide the veer: shutting the eyes while walking would also blind its looming
+  escape, and the efference copy real flies use cancels the view of their own turns (HS/VS in flight saccades, Kim
+  et al. 2015, 2017; in flight, Fenk et al. 2021), not of walking straight ahead. Walking raises HS gain (Chiappe
+  et al. 2010) and adds a signal of the fly's own turning (Fujiwara et al. 2017); neither cancels straight-ahead
+  flow, so nothing real would remove this veer: it is a model artefact of lopsided wiring.
+
   **The head does follow the drum.** DNp15 takes its own side's HS input to the neck motor centre (Suver et al. 2016),
   and switching on one side's HS cells turns the head toward that side (Haikala et al. 2013), so the head turns
   toward the DNp15 that fires harder: with the drum. sim.py integrates the right-minus-left difference into head yaw
@@ -400,20 +421,6 @@ What is added on top, and labelled as such in the game:
   eye cameras ride the head, so the loop is closed as in a real fly: in `python vision.py` a 60 deg/s drum turns the
   head to +15 deg clockwise and -14 deg counter-clockwise within ~1.5 s, without ringing. `-- test head` in Godot
   switches each DNp15 on in turn. The proboscis stays on the body.
-
-  The same lopsidedness meets its own walking, since the eyes stay open while it walks (sim.py shuts them only in
-  flight). Walking forward makes front-to-back flow on both eyes, which a symmetric brain would cancel; here the
-  left HSS answers up to ~3x harder than the right and DNa02 leans left (`experiments/optomotor.py 8 60 walk`: a ray-traced
-  2 mm checkered floor 1 mm below the eyes and a striped wall 50 mm round, 3 s, 8 seeds; L-R mean, then 45 degree
-  turns per 3 s by the game's own rule). On a floor like the game's (contrast 0.1): +10 Hz at its normal 16.7 mm/s,
-  +4 at fast, 0 at slow, no turns, no jumps. At contrast 0.2: +40 Hz and a left turn about every 25 s. At 0.4, a
-  worst case: +26 / +43 / +13 Hz at slow / normal / fast, a left turn every ~3 s at normal speed, and at slow speed
-  the escape neuron passes 60 Hz in 3.5% of 50 ms steps (jumps); standing still on it: 0. The veer comes from the
-  motion channels alone (with them off: L-R ~0), the jumps from the brightness/form channels alone (with those off:
-  none). Lowering MOTION_GAIN to 0.6, the lowest tested that still lets a loom beat a receding disc, leaves +32 Hz. Nothing
-  is added to hide it: shutting the eyes while walking would also blind its looming escape, and the efference copy
-  real flies use cancels the view of their own turns (HS/VS in flight saccades, Kim et al. 2015, 2017; and in
-  course-changing turns, Fenk et al. 2021), not of walking straight ahead.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches

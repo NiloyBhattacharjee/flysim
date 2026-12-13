@@ -16,7 +16,9 @@ Then the eye-swap check: a bright disc seen by one eye only must excite that sid
 
 With a third argument `walk`, it walks forward instead, at the game's three speeds and standing still: does the
 symmetric front-to-back flow of its own walking make it veer (DNa02 L-R) or jump (DNp01)? FLOOR_C sets the floor's
-contrast (default 0.4, a worst case; the game's floor is ~0.1). Results: Readme, the optomotor bullet.
+contrast c: mid-grey +-c, Michelson 2c (default 0.4, a worst case; the game's oak floor is ~0.02-0.1
+Michelson, so c = 0.1 bounds it). DNp15 L/R also give the head yaw sim.head_step would make (open loop).
+Results: Readme, the optomotor bullet.
 
     set PYTHONPATH=. && set FLOOR_C=0.1 && .venv\Scripts\python experiments\optomotor.py 8 60 walk
 """
@@ -103,8 +105,10 @@ if WALK:
     # of 30 degree stripes WALL mm round where it starts. Each facet sample is ray-traced as the fly moves ahead (-z),
     # so the flow is translation's own: front-to-back on both eyes, zero straight ahead, fastest to the side and below.
     # Floor contrast fades once a square is smaller than a facet (the game's mipmaps do the same).
-    EYE_H, CHECK, WALL = 1.0, 2.0, 50.0                     # mm; the game's eye cameras sit 0.38 x 1.35 cells = 1 mm up
-    FLOOR_C = float(os.environ.get('FLOOR_C', 0.4))         # floor contrast; the game's oak grain is ~0.05-0.2
+    # mm. Eye height: main.gd puts the eye cameras 0.38 units above the body origin, the body is scaled 1.35, and one
+    # unit is a 2 mm cell: 0.38 x 1.35 x 2 = 1.03 mm. The wall stays far ahead (300 mm > 32 mm/s x 3 s): it walks, never looms.
+    EYE_H, CHECK, WALL = 1.0, 2.0, 300.0
+    FLOOR_C = float(os.environ.get('FLOOR_C', 0.4))         # floor is 0.5 +- FLOOR_C (Michelson 2 x FLOOR_C)
 
     def walk(t, v):
         out = []
@@ -116,17 +120,18 @@ if WALK:
             s_f = np.where(dy < -1e-6, EYE_H / np.maximum(-dy, 1e-6), np.inf)
             s = np.minimum(s_w, s_f)
             x, z = s * dx, pz + s * dz
-            fade = np.clip(CHECK / (s * np.radians(FACET)), 0, 1)
+            fade = np.clip(CHECK / (s * np.radians(vision.FACET)), 0, 1)
             floor = 0.5 + FLOOR_C * fade * np.sign(np.sin(np.pi * x / CHECK) * np.sin(np.pi * z / CHECK))
             wall = 0.5 + 0.4 * np.sign(np.sin(2 * np.pi * np.degrees(np.arctan2(x, -z)) / PERIOD))
             out.append(np.where(s_f < s_w, floor, wall).mean(1))
+            assert np.isfinite(out[-1]).all(), ('facets saw NaN: the fly left the wall', t, v)
         return out
 
     # the game's walking speeds: one 2 mm cell per step at 0.3 / 0.12 / 0.05 s (lab.py SPEEDS), the body gliding at
     # up to 16 cells/s (main.gd drive_rig), so 6.7, 16.7 and 32 mm/s; 0 is the same scene standing still
     SPEEDS_MM = [0.0, 6.7, 16.7, 32.0]
     nf = round(SECS / 0.05)
-    pick = {f'{t} {s[0]}': SIDE(t, s) for t in ('T4a', 'T4b', 'HSE', 'HSN', 'HSS', 'H2', 'DNa02') for s in ('left', 'right')}
+    pick = {f'{t} {s[0]}': SIDE(t, s) for t in ('T4a', 'T4b', 'HSE', 'HSN', 'HSS', 'H2', 'DNp15', 'DNa02') for s in ('left', 'right')}
     pick.update({t: b.groups[t] for t in ('DNp01', 'DNp09', 'MDN')})
     cols = np.concatenate(list(pick.values()))
     at = np.cumsum([0] + [len(v) for v in pick.values()])
@@ -143,6 +148,7 @@ if WALK:
     for k in pick:
         print(f'{k:30s}' + ''.join(f'{res[v][k].mean():9.1f}' for v in SPEEDS_MM))
     from lab import TURN_HZ, TURN_GAIN, ESCAPE_HZ, CMD_HZ
+    from sim import head_step
 
     def turns(lr):
         """45 degree turns lab.World.react would make from one seed's DNa02 L-R frames (+ left)."""
@@ -164,6 +170,15 @@ if WALK:
               f'{np.mean([turns(x) for x in lr]):+.2f} (+ left); DNp01 max {res[v]["DNp01"].max():4.0f} Hz, '
               f'frames >= {ESCAPE_HZ} (jumps) {np.mean(res[v]["DNp01"] >= ESCAPE_HZ):5.1%}; frames >= {CMD_HZ}: '
               f'DNp09 {np.mean(res[v]["DNp09"] >= CMD_HZ):5.1%}, MDN {np.mean(res[v]["MDN"] >= CMD_HZ):5.1%}')
+        yaw = []                                 # sim.head_step from DNp15 L/R, open loop (here the eyes don't turn with it)
+        for l, r in zip(res[v]['DNp15 l'], res[v]['DNp15 r']):
+            y = [0.0]
+            for a, c in zip(l, r):
+                y.append(head_step(y[-1], a, c))
+            yaw.append(y[1:])
+        yaw = np.array(yaw)
+        print(f'           head yaw (+ right) mean {yaw.mean():+.1f} deg, at 3 s {yaw[:, -1].mean():+.1f} +- {yaw[:, -1].std(ddof=1):.1f}, '
+              f'largest {yaw[np.unravel_index(np.abs(yaw).argmax(), yaw.shape)]:+.1f}')
     sys.exit()
 nf = round(SECS / 0.05)
 hz = {name: eye_hz([grating(k * 0.05, s) for k in range(nf)]) for name, s in (('cw', 1), ('ccw', -1), ('still', 0))}
