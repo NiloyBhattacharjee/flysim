@@ -90,7 +90,9 @@ def _simulate(steps, step0, u, g, a, ea, ka, tau_a, ainc, last, rfc, tupd, ptr, 
 
     For the run, each neuron's state is packed into one 64-byte row of S (scratch, n x 8), so a spike reaching
     a neuron touches one cache line instead of seven arrays: 3-5x faster when much of the brain is busy (eating),
-    for ~1.5 ms of packing per call. Step numbers are whole numbers far below 2^53, exact as float64, so the
+    for ~1.5-5 ms of packing per call (all 139k rows, however quiet the brain), so short idle runs got slower: an idle
+    game step ~0.2 -> ~5 ms in the kernel, mind.perturb's background runs ~0.2 -> ~1.1 s.
+    ponytail: pack only the rows a run touches if idle cost ever matters. Step numbers are whole numbers far below 2^53, exact as float64, so the
     results are bit for bit the same."""
     for i in range(u.shape[0]):
         S[i, U], S[i, G], S[i, AF], S[i, LAST], S[i, RFC], S[i, TUPD], S[i, ACT] = u[i], g[i], a[i], last[i], rfc[i], tupd[i], active[i]
