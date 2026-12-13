@@ -18,9 +18,10 @@ import valence
 from mind import Mind
 from brain import super_classes, annotation
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
-                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX)
+                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
+                 DN1A_TONIC_HZ)
 import math
-from fastbrain import W_SYN
+from fastbrain import W_SYN, tonic_mv
 
 SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': ['LB3a'], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
@@ -143,6 +144,8 @@ EYE_WARM = -1.0
 
 class Sim:
     def __init__(self, brain, eyes=None):
+        if hasattr(brain, 'set_bias'):                 # DN1a's clock-driven pacemaking, as a steady current (lab.DN1A_TONIC_HZ)
+            brain.set_bias(brain.groups['DN1a'], tonic_mv(DN1A_TONIC_HZ))
         self.b, self.world = brain, room.world()
         self.eyes, self.sight, self.eye_job, self.eye_hz = eyes, None, None, None    # vision.Eyes: Godot sends what each eye sees
         self.vision = eyes is not None
@@ -262,9 +265,10 @@ class Sim:
         elif cmd == 'room':                                            # {c: room temperature, degrees C}
             t = float(c.get('c', 25.0))
             w.room_c = max(ROOM_MIN, min(ROOM_MAX, t)) if math.isfinite(t) else w.room_c   # NaN/Infinity: ignored
-            self.note_event(f'room at {w.room_c:.0f} C: ' + ('its cold receptors fire, and its cold PN silences the '
+            self.note_event(f'room at {w.room_c:.0f} C: ' + ('its cold receptors fire, and its cold PN quiets the '
                             'clock neurons DN1a' if w.room_c < 25 else 'its heat receptors fire, and its heat PNs '
-                            'drive the clock neurons DN1a' if w.room_c > 25 else 'neutral, its temperature receptors rest'))
+                            'drive the clock neurons DN1a harder' if w.room_c > 25 else
+                            'neutral: its temperature receptors rest, DN1a fire at their tonic rate'))
         elif cmd == 'move':
             w.move(int(c.get('dx', 0)), int(c.get('dy', 0)))
         elif cmd == 'stim' and name in self.stim:
@@ -656,9 +660,12 @@ class Sim:
         if felt:
             out.append(f'It feels {" and ".join(felt)}: temperature receptors reach DNb05, but in this model nothing '
                        'leads from there to its legs.')
-        if w.dn1a_vote() > 0.02:
-            out.append(f'Its DN1a clock neurons fire ({w.dn1a:.0f} Hz), driven by warmth through the wiring: in the '
-                       f'morning that keeps it awake (an added link: it outweighs {100 * w.dn1a_vote():.0f}% of sleep need).')
+        vote = w.dn1a_vote()
+        if abs(vote) > 0.03:
+            out.append(f'Its DN1a clock neurons fire at {w.dn1a:.0f} Hz, ' + (
+                'above their tonic rate, driven by warmth through the wiring: in the morning that keeps it awake'
+                if vote > 0 else 'below their tonic rate, quieted by cold through the wiring: in the morning that '
+                'makes it sleepier') + f' (an added link: {100 * abs(vote):.0f}% of sleep need).')
         if tastes == ['water']:
             out.append('Water reaches its taste neurons but nothing answers: this model has no thirst.')
         if len(out) == 1:
@@ -881,34 +888,38 @@ def self_check():
     assert st['wind'] == [0, 1.0]
     s.command({'cmd': 'wind', 'speed': 0})
     assert s.world.wind is None and not s.world.wind_levels()
-    # cold silences the clock neurons DN1a (experiments/cold_sleep.py): warm room vs warm room + a cold spot under it
+    # DN1a fire tonically (a bias current), cold quiets them, warmth drives them (experiments/cold_sleep.py)
     s.command({'cmd': 'scene', 'name': 'roam'})
-    s.command({'cmd': 'room', 'c': 35})
     dn1a = {}
-    for cold in (False, True):
+    for c, cold in ((25, False), (15, False), (35, False), (35, True)):
+        s.command({'cmd': 'room', 'c': c})
         s.world.temps = {s.world.fly: 'cold'} if cold else {}
         hz = []
-        for k in range(20):
-            s.world.walking, s.world.asleep, s.world.clock = False, False, 8.0
+        for k in range(24):
+            s.world.walking, s.world.asleep, s.world.clock, s.world.pressure = False, False, 8.0, 0.2
             st = s.step()
             hz += [dict(st['cmds'])['clock DN1a (wake vote)']] if k >= 4 else []
-        dn1a[cold] = sum(hz) / len(hz)
-    assert st['room'] == 35 and dn1a[False] > 10 and dn1a[True] < 0.7 * dn1a[False], dn1a
-    s.world.temps, s.world.pressure = {}, 1.05                         # a calm, sleepy, warm morning
-    for _ in range(10):
-        s.world.walking, s.world.clock = False, 8.0
-        st = s.step()
-    assert not st['asleep'] and st['dn1a_vote'] > 0, ('warm DN1a keeps it up', st['dn1a'], st['doing'])
-    print(f'DN1a in a 35 C room {dn1a[False]:.0f} Hz, with a cold spot {dn1a[True]:.0f} Hz; '
-          f'awake at sleep need {100 * st["sleep"]:.0f}% (wake vote {st["dn1a_vote"]})')
+        dn1a[c, cold] = sum(hz) / len(hz)
+    assert 7 < dn1a[25, False] < 13 and dn1a[15, False] < 2 and dn1a[35, False] > 2 * dn1a[25, False] \
+        and dn1a[35, True] < 0.85 * dn1a[35, False], dn1a
+    print('DN1a (Hz): 25 C {:.0f}, 15 C {:.1f}, 35 C {:.0f}, 35 C + cold spot {:.0f}'.format(*dn1a.values()))
+    s.world.temps = {}
+    awake = {}
+    for c in (25, 15):                                                # a calm morning at the same sleep need
+        s.command({'cmd': 'room', 'c': c})
+        for _ in range(60):                                           # DN1a settle at the new temperature (3 s)
+            s.world.walking, s.world.asleep, s.world.clock, s.world.pressure = False, False, 8.0, 0.5
+            st = s.step()
+        s.world.pressure = 0.85
+        for _ in range(10):
+            s.world.walking, s.world.clock = False, 8.0
+            st = s.step()
+        awake[c] = (not st['asleep'], st['dn1a_vote'])
+    assert awake[25][0] and not awake[15][0], ('a cold morning puts it to sleep sooner', awake)
+    print(f'calm morning at sleep need 85%: 25 C awake (wake vote {awake[25][1]}), 15 C asleep (vote {awake[15][1]})')
     s.command({'cmd': 'room', 'c': float('inf')})                     # bad input is ignored
-    assert s.world.room_c == 35
+    assert s.world.room_c == 15
     s.command({'cmd': 'room', 'c': 25})
-    s.world.dn1a, s.world.pressure = 0.0, 1.05                         # the same need, DN1a silent
-    for _ in range(5):
-        s.world.walking, s.world.clock = False, 8.0
-        st = s.step()
-    assert st['asleep'] and st['room'] == 25, ('neutral room, silent DN1a: it sleeps', st['dn1a'], st['doing'])
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

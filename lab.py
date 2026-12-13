@@ -88,11 +88,18 @@ CLOCK_PER_CHUNK = 24 / (240 * 20)                                     # hours pe
 SLEEP_RISE, SLEEP_FALL = 1 / 3200, 1 / 1600       # need builds over 16 h awake, clears over 8 h asleep
 AROUSAL_ASLEEP = 0.3                              # asleep, its senses reach the brain at 30% (higher arousal threshold)
 # DN1a clock neurons as a morning wake vote (a model link, not wiring: their real outputs are largely peptidergic).
-# Their firing is real: warmth excites them through the heat PNs (VP2_adPN, VP2+_adPN) and cold silences them through
-# the GABA cold PN VP3+_vPN (Alpert et al. 2020 Curr Biol; experiments/cold_sleep.py). The rule: from 06:00 to 12:00
-# their (smoothed) firing outweighs up to DN1A_WAKE of sleep need, full at DN1A_REF Hz, so a warm morning keeps it up
-# and wakes it sooner, and cold, by silencing them, takes that away. Silent DN1a (the default room) changes nothing.
-DN1A_REF, DN1A_WAKE, DN1A_HOURS = 20.0, 0.3, (6.0, 12.0)
+# Real DN1a fire tonically, ~12 Hz in the early day and ~6 Hz late at night, and cold alone nearly silences them, which
+# goes with more morning sleep (Alpert et al. 2020 Curr Biol). The model has no clock to drive them, so the brain gives
+# them a steady bias current for DN1A_TONIC_HZ (sim.py; fastbrain.set_bias): a stand-in for their clock-driven
+# pacemaking. Their firing around it is the wiring: the GABA cold PN VP3+_vPN silences them, and the heat PNs (VP2_adPN,
+# VP2+_adPN) drive them harder, which is the wiring's prediction (Li et al. 2024 Nat Commun saw heat raise DN1a calcium;
+# Alpert saw only a brief burst). experiments/cold_sleep.py measures it. The rule, a simplification: from 06:00 to
+# 12:00 their smoothed firing above or below their usual morning rate at 25 C, DN1A_MORNING_HZ (the bias plus a little
+# from the morning cells s-LNv/l-LNv, which sim.py drives at dawn; measured), outweighs or adds up to DN1A_WAKE of sleep
+# need (full at 0 Hz or twice that rate). A cold morning puts it to sleep sooner and keeps it asleep longer; a warm one keeps it
+# up. Asleep, its senses reach the brain at 30%, so warmth only lifts DN1a a little then and wakes it only weakly.
+# Outside the morning DN1a does nothing here (Alpert found their evening role is not simply less DN1a = more sleep).
+DN1A_TONIC_HZ, DN1A_MORNING_HZ, DN1A_WAKE, DN1A_HOURS = 10.0, 12.0, 0.3, (6.0, 12.0)
 # a courting male (scripted): his wing song reaches her hearing organ, his pheromones her antenna
 SONG = ['JO-A*', 'JO-B*']
 MALE_SMELLS = ['ORN_DA1', 'ORN_VA1v']             # cVA, and male cuticle smells
@@ -127,7 +134,7 @@ class World:
         self.asleep = False
         self.keep_awake = False
         self.room_c = ROOM_C             # room temperature, C (see ROOM_C)
-        self.dn1a = 0.0                  # DN1a firing, smoothed (Hz): the morning wake vote
+        self.dn1a = DN1A_MORNING_HZ      # DN1a firing, smoothed (Hz): the morning wake vote
         self.solid = []                  # (x0, y0, x1, y1) cell rectangles, end exclusive: furniture its feet can't cross
         self.surfaces = []               # raised places it can fly to and walk on: {'name', 'z' (cells up), 'rect', 'solid'}
         self.reset()
@@ -358,8 +365,10 @@ class World:
         return self.clock >= 20 or self.clock < 6
 
     def dn1a_vote(self):
-        """How much sleep need DN1a's firing outweighs now (see DN1A_WAKE): 0 outside the morning or when silent."""
-        return DN1A_WAKE * min(1.0, self.dn1a / DN1A_REF) if DN1A_HOURS[0] <= self.clock < DN1A_HOURS[1] else 0.0
+        """How much sleep need DN1a's firing outweighs now (see DN1A_WAKE; below 0 it adds to it): 0 outside the
+        morning or at the tonic rate."""
+        x = max(-1.0, min(1.0, self.dn1a / DN1A_MORNING_HZ - 1.0))
+        return DN1A_WAKE * x if DN1A_HOURS[0] <= self.clock < DN1A_HOURS[1] else 0.0
 
     def singing(self):
         """How loud the male's song is at her antennae (0..1), or 0 if no male is near."""
@@ -446,12 +455,12 @@ class World:
                 self.asleep = False
                 events.append('woke')
             return events + ['escape']
-        self.dn1a += 0.1 * (cmd.get('dn1a', 0.0) - self.dn1a)
+        self.dn1a += 0.05 * (cmd.get('dn1a', DN1A_MORNING_HZ) - self.dn1a)   # ~1 s; a brain that doesn't say: as usual
         vote = self.dn1a_vote()
         if self.asleep:
             self.pressure = max(0.0, self.pressure - SLEEP_FALL)
             disturbed = self.touch or self.shadow is not None or self.contact() or self.keep_awake or self.singing()
-            if disturbed or self.pressure <= (0.05 if self.night() else 0.2) + vote:
+            if disturbed or self.pressure <= max(0.02, (0.05 if self.night() else 0.2) + vote):
                 self.asleep = False
                 events.append('woke')
                 self.doing = 'waking up'
@@ -1376,9 +1385,12 @@ def check():
     w.walking, w.keep_awake, w.clock, w.pressure, w.dn1a = False, False, 8.0, 1.0, 40.0   # a calm, sleepy morning
     w.react(0, 0, cmd={'dn1a': 40.0})
     assert not w.asleep and w.dn1a_vote() > 0, 'warm DN1a firing in the morning keeps it up'
-    w.dn1a = 0.0
+    w.dn1a = DN1A_MORNING_HZ
+    w.react(0, 0)
+    assert w.asleep and w.dn1a_vote() == 0, 'tonic DN1a (25 C): the same need puts it to sleep, as without the link'
+    w.asleep, w.pressure, w.dn1a = False, 0.75, 0.0
     w.react(0, 0, cmd={'dn1a': 0.0})
-    assert w.asleep, 'silent DN1a (cold): the same need puts it to sleep'
+    assert w.asleep, 'silent DN1a (cold): it falls asleep at a lower need'
     w.clock, w.dn1a = 14.0, 40.0
     assert w.dn1a_vote() == 0.0, 'only in the morning'
     print('lab world OK')
