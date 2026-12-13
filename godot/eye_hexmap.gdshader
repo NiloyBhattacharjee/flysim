@@ -10,8 +10,8 @@ uniform bool has_flow = false;
 void fragment() {
     float n = float(extent);
     vec2 p = (UV - 0.5) * 2.0 * (n + 0.7);
-    if (eye == 0) p.x = -p.x;                       // the left eye's back is on the left
-    // pixel -> axial (u down, v back) -> nearest facet by cube rounding
+    if (eye == 1) p.x = -p.x;                       // the right eye's front is on the left
+    // pixel -> axial (u down, v front) -> nearest facet by cube rounding
     float v = p.x / 0.8660254, u = p.y - 0.5 * v;
     vec3 q = vec3(v, u, -v - u), r = round(q), d = abs(r - q);
     if (d.x > d.y && d.x > d.z) r.x = -r.y - r.z; else if (d.y > d.z) r.y = -r.x - r.z;
