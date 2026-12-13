@@ -58,14 +58,17 @@ rubbing its front legs together.
 
 ### Its eyes (I)
 
-![Brain mode with its eyes open: the panel shows what each eye sees, and both optic lobes fire](docs/fly-eyes.png)
+![Brain mode with its eyes open: the panel shows each eye's 721 facets as its brain gets them, and both optic lobes fire](docs/fly-eyes.png)
 
-The fly sees the arena. Two cameras on its head, one per eye, each 120 degrees wide and looking
-55 degrees out to the side, render what is around it in grey, once every 50 ms of brain time. An eye model
+The fly sees the room through its compound eyes. Six cameras on its head render the whole sphere around
+it, and each of the 721 facets of each eye takes one blurred sample of it, 5.8 degrees from the next. Each
+sample is weighted like its photoreceptors, which see blue-green and barely see red. Each eye's centre looks
+75 degrees out to the side, so an eye sees from just across the midline in front to about 160 degrees
+behind. This happens once every 50 ms of brain time. An eye model
 ([flyvis](https://github.com/TuragaLab/flyvis), Lappalainen et al. 2024) built on the optic lobe
-connectome turns the pictures into the activity of every optic lobe cell type. Its output cells (Tm,
+connectome turns the facets into the activity of every optic lobe cell type. Its output cells (Tm,
 T2/T3 and the T4/T5 motion detectors, 26,000 of them) then drive the matching FlyWire neurons, column
-by column. From there, the whole-brain model carries the signal on. Press **V** to see the arena from its head, or **I** to see the two pictures,
+by column. From there, the whole-brain model carries the signal on. Press **V** to see all round its head, or **I** to see each eye's facets exactly as its brain gets them,
 and B to watch the optic lobes light up when something moves. **Close its eyes** in that panel to stop
 it: the eyes cost about 1.5x in speed.
 
@@ -155,9 +158,9 @@ on the fly and its live brain. On the right:
 
 | Key / mouse | Action |
 |---|---|
-| **F R V G B C** | The views, also tabs in the top bar: Fly (follow it), Room (the whole bedroom), Eyes (first person, in grey as its eyes send it to the brain), Free camera (WASD, Q/E, Shift), Brain mode, Chart mode. The key of the view you're in goes back to the fly. |
+| **F R V G B C** | The views, also tabs in the top bar: Fly (follow it), Room (the whole bedroom), Eyes (all round its head, facet by facet, as its compound eyes see it), Free camera (WASD, Q/E, Shift), Brain mode, Chart mode. The key of the view you're in goes back to the fly. |
 | **H** | Hide the panels to see the 3D scene whole |
-| **I** | What its eyes see (and close or open them) |
+| **I** | Each eye's 721 facets as its brain gets them (and close or open its eyes) |
 | Right-drag | Turn the camera (or the brain, in Brain mode) |
 | Wheel | Zoom |
 | Left-click | Place the selected tool, or inspect a neuron in Brain mode |
@@ -298,8 +301,8 @@ What is added on top, and labelled as such in the game:
 
 - **Its eyes** are a second model: flyvis for the optic lobe, the FlyWire spiking model after it. To keep up
   with real time on a CPU:
-  - Each eye has 217 facets, not the real ~750 (flyvis's trained weights are per cell type, so a smaller
-    eye runs them unchanged).
+  - Each eye has 721 facets, the size flyvis was trained at (the real eye has ~750), on a regular grid;
+    the real one is denser in front.
   - Only each cell type's strongest responses spike.
   - It sees brightness only, not colour or polarised light.
   - It doesn't see its own legs.
