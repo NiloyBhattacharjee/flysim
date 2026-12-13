@@ -2846,6 +2846,10 @@ func run_test(delta: float) -> void:
     if "close" in OS.get_cmdline_user_args():          # a low close-up on the fly, to see its legs and wings
         cam_dist = 6.0
         cam_pitch = 0.3
+    # The escape this test prints at ~3-4 s is this script's own scare at 9.0 s: the shadow drives LPLC2, LPLC2 drives
+    # the giant fiber DNp01 to ESCAPE_HZ and it jumps. Real behaviour, not vision (it happens with FLY_EYE_GAIN=0).
+    # The printed time is brain time, which falls behind test_t while it eats: the brain costs more per step when
+    # sugar has much of it firing (~0.15-0.3 s of wall time per 50 ms step), so these 8 s are ~1.5-3 s of brain.
     var steps := [[1.0, {"cmd": "action", "name": "sugar"}], [9.0, {"cmd": "action", "name": "scare"}]]
     if "charts" in OS.get_cmdline_user_args() and test_t - delta < 0.5 and test_t >= 0.5:
         set_view("charts")
