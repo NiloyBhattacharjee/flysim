@@ -702,6 +702,14 @@ def self_check():
     lv = s.world.temp_levels()['heat']                               # it may have moved: check against what it feels now
     assert (l > r) == (lv[0] > lv[1]) and st['temps'], ('heat side', l, r, lv, st['run'], s.world.fly)
     print(f'heat beside it: VP2 left {l:.0f} Hz, right {r:.0f} Hz;', dict(st['cmds'])['heat/humidity (DNb05)'], 'Hz DNb05')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # a vinegar drop on its left: each antenna's
+    s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'vinegar'})   # ORNs on their own
+    s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
+    lv = s.world.odor_sides()['vinegar']                              # what it smells as this step starts
+    s.step()
+    l, r = (s.b.last_r[s.b.slices['ORN_DP1m@' + k]].mean() for k in ('left', 'right'))
+    assert l != r and (l > r) == (lv[0] > lv[1]) and abs(l / r - lv[0] / lv[1]) < 1e-6, ('smell side', l, r, lv)
+    print(f'vinegar beside it: DP1m ORNs driven at {l:.1f} Hz left, {r:.1f} Hz right')
     info = s.inspect(int(s.b.groups['MN9'][0]))
     assert info['label'] == 'MN9' and info['in'], info
     print('inspect MN9:', info['nt'], info['class'], 'inputs', info['in'][:3])

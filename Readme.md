@@ -132,6 +132,24 @@ all-or-none "ignition" that global workspace theory links to noticing something.
 (the central-complex ring attractor that holds a real fly's sense of heading) never fires from anything it
 senses here, and a bump driven into it vanishes within 50 ms, so the game shows no heading.
 
+**Smell steering** (tried and not used). Each antenna smells at its own spot, 0.15 mm either side of the
+midline, and drives its own side's receptor neurons (FlyWire labels them by antenna; their ~30-40% stronger
+ipsilateral output, Gaudry et al. 2013, is in the wiring). Following a learned smell is still scripted: the
+mushroom body says whether, the map says where. Its brain doesn't steer by itself
+(`experiments/smell_steer.py`, 30 trials of 400 ms per side; numbers are left-minus-right firing with the
+source on the left, minus the same with it on the right):
+
+| | one antenna only | real spacing (~5% more on the near side) |
+|---|---|---|
+| vinegar projection neurons | +34 Hz (z 69) | -0.6 to +1.5 Hz (z -1 to +3) |
+| DNa02, vinegar naive / good / bad | +26 / +26 / +23 Hz | +2.7 / +2.8 / +1.8 Hz (z 1-2) |
+| DNa02, fruity naive / good / bad | +26 / +28 / +27 Hz | +3.0 / +2.0 / -2.2 Hz (z -1.5 to 1.7) |
+
+The right sign with one antenna, but: any smell drives the left DNa02 (20-45 Hz) while the right stays near
+silent, so it would always turn left; learning a smell as bad doesn't flip the difference, so it couldn't turn
+away; and at a real antenna spacing the difference shrinks to ~2-3 Hz (consistent for vinegar, z ~3 pooled,
+not for fruity), far below the 60 Hz it takes to turn.
+
 ### Chart mode (C)
 
 ![Chart mode, live: the fly is given sugar, scared, then courted by a male, while every chart updates](docs/chart-mode.gif)
