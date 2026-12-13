@@ -329,7 +329,7 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
 ## The science, and its limits
 
 What comes straight from the wiring:
-sugar driving the feeding neuron, strong water input driving it too, bitter vetoing both, looming shadows driving escape, the spread of
+sugar driving the feeding neuron, water driving it too once thirst (an added rule) pushes its input above ~190 Hz, bitter vetoing both, looming shadows driving escape, the spread of
 activity after any stimulus, and every partner list in the inspector.
 
 What is added on top, and labelled as such in the game:

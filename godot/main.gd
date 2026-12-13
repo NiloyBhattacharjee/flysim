@@ -2208,7 +2208,7 @@ func draw_charts() -> void:
         chart_text(c, Vector2(half, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
     # top right: feelings, last 60 s, one shared 0-100% scale
     chart_text(c, Vector2(col2, 12), "FEELINGS   last 60 s, 0-100%")
-    var fh := 36.0
+    var fh := 32.0
     for k in range(FEEL.size()):
         var y := 26 + k * fh
         var now := float(feel_hist[k][-1]) if feel_hist[k].size() > 0 else 0.0

@@ -648,7 +648,7 @@ class Sim:
         if felt:
             out.append(f'It feels {" and ".join(felt)}: temperature receptors reach DNb05, but in this model nothing '
                        'leads from there to its legs.')
-        if 'water' in tastes:
+        if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
                        + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
                           'At this thirst they stay below what its feeding neuron (MN9) needs, so it does not drink.'))

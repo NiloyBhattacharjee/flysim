@@ -266,6 +266,8 @@ class World:
         attention = 1 - ATTENTION_LOSS * self.frustration
         gain = {'sugar': attention * (0.35 + 0.65 * self.hunger) * (1 - 0.4 * self.thirst),
                 'bitter': 1.0 - 0.5 * self.hunger, 'water': attention * (0.3 + 1.4 * self.thirst)}
+        # ponytail: 7 water cells are LB3c, so sugar + water touching at once gives them two summed Poisson
+        # trains (rare in play); take the max per neuron if that ever matters.
         for kind in self.contact():
             for t in FOOD[kind][0]:
                 rates[t] = STIM_HZ * gain.get(kind, attention)
@@ -502,10 +504,10 @@ class World:
             if p != self.fly:
                 self.heading = DIRS.index((p[0] - self.fly[0], p[1] - self.fly[1]))
             self.items[p][1] -= 1
-            self.eaten += 1
             if self.items[p][0] == 'water':
                 self.thirst = max(0.0, self.thirst - THIRST_PER_SIP)
             else:
+                self.eaten += 1                          # bites only: sips don't count toward "Feed the fly"
                 self.hunger = max(0.0, self.hunger - HUNGER_PER_BITE)
             if self.items[p][1] <= 0:
                 del self.items[p]
