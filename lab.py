@@ -43,6 +43,11 @@ ODOR_ORNS = {'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA}
 ODOR_OF = {'sugar': 'fruity', 'bitter': 'musty'}                      # sugar smells fruity, poison smells musty
 ODOR_NAME = {'cva': "male's cVA"}
 SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor rate at the source; fall-off in cells
+# each antenna smells at its own spot, 0.15 mm left / right of the midline (real antennae are ~0.3 mm apart;
+# 1 cell = 2 mm). A source beside it then reaches the near antenna ~5% stronger. Each side's ORNs are driven
+# on their own; FlyWire labels ORNs by the antenna they come from, and their extra ipsilateral output
+# (Gaudry et al. 2013) is already in the wiring, so the model adds no bias of its own.
+ANTENNA = 0.075
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
 SENSOR_TYPES = ['LB3c', 'LB3d', 'LB3a', 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
@@ -243,9 +248,9 @@ class World:
                 rates[t] = STIM_HZ
         if self.shadow is not None:
             rates['LPLC2'] = STIM_HZ * self.loom()
-        for odor, c in self.odor_levels().items():
+        for odor, (left, right) in self.odor_sides().items():
             for t in ODOR_ORNS[odor]:
-                rates[t] = SMELL_HZ * c
+                rates[t + '@left'], rates[t + '@right'] = SMELL_HZ * left, SMELL_HZ * right
         for kind, (left, right) in self.temp_levels().items():
             for t in TEMP_TYPES[kind]:
                 rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
@@ -290,6 +295,16 @@ class World:
         lv = {o: max((math.exp(-math.hypot(x - fx, y - fy) / SMELL_RANGE) for x, y in self.odor_spots(o)), default=0.0)
               for o in ODOR_ORNS}
         return {o: c for o, c in lv.items() if c >= SMELL_MIN}
+
+    def odor_sides(self, offset=ANTENNA):
+        """How strongly each antenna smells each odor (left, right), at its own spot beside the head."""
+        fx, fy = self.fly
+        hx, hy = DIRS[self.heading]
+        n = math.hypot(hx, hy)
+        lx, ly = hy / n * offset, -hx / n * offset                     # toward its left, on a y-down map
+        at = lambda ax, ay, o: max((math.exp(-math.hypot(x - ax, y - ay) / SMELL_RANGE) for x, y in self.odor_spots(o)),
+                                   default=0.0)
+        return {o: (at(fx + lx, fy + ly, o), at(fx - lx, fy - ly, o)) for o in self.odor_levels()}
 
     def odor_source(self, odor):
         fx, fy = self.fly
@@ -1249,7 +1264,7 @@ def check():
     w.reset()
     fx, fy = w.fly
     w.place(fx + 4, fy, 'bitter')
-    assert 'musty' in w.odor_levels() and w.senses().get('ORN_DL5', 0) > 0, 'poison gives off the musty smell'
+    assert 'musty' in w.odor_levels() and w.senses().get('ORN_DL5@left', 0) > 0, 'poison gives off the musty smell'
     w.heading = 0
     ev = w.react(0, 0, values={'musty': -0.5})
     assert 'avoid_smell' in ev and DIRS[w.heading][0] < 0, 'a smell learned as bad: it turns away'
@@ -1262,7 +1277,13 @@ def check():
     ev = w.react(0, 0, values={'fruity': 0.0})
     assert 'seek_smell' not in ev, 'no memory: no steering'
     w.place(fx + 3, fy, 'vinegar')
-    assert 'vinegar' in w.odor_levels() and w.senses().get('ORN_DC4', 0) > 0, 'a vinegar drop smells of vinegar'
+    assert 'vinegar' in w.odor_levels() and w.senses().get('ORN_DC4@left', 0) > 0, 'a vinegar drop smells of vinegar'
+    w.heading = 6                                                    # facing north (y - 1): the drop is on its right
+    sn = w.senses()
+    assert 1.03 < sn['ORN_DC4@right'] / sn['ORN_DC4@left'] < 1.08, ('the near antenna smells it ~5% stronger', sn)
+    w.heading = 0                                                    # facing it: both antennae alike
+    sn = w.senses()
+    assert abs(sn['ORN_DC4@right'] - sn['ORN_DC4@left']) < 1e-9, sn
     w.heading = 4
     ev = w.react(0, 0, values={'vinegar': 0.6})
     assert 'seek_smell' in ev and DIRS[w.heading][0] > 0, 'vinegar learned as good: it heads toward the drop'
