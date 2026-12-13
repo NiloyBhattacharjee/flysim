@@ -394,6 +394,20 @@ What is added on top, and labelled as such in the game:
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
 
+  The same lopsidedness meets its own walking, since the eyes stay open while it walks (sim.py shuts them only in
+  flight). Walking forward makes front-to-back flow on both eyes, which a symmetric brain would cancel; here the
+  left HSS answers up to ~3x harder than the right and DNa02 leans left (`experiments/optomotor.py 8 60 walk`: a ray-traced
+  2 mm checkered floor 1 mm below the eyes and a striped wall 50 mm round, 3 s, 8 seeds; L-R mean, then 45 degree
+  turns per 3 s by the game's own rule). On a floor like the game's (contrast 0.1): +10 Hz at its normal 16.7 mm/s,
+  +4 at fast, 0 at slow, no turns, no jumps. At contrast 0.2: +40 Hz and a left turn about every 25 s. At 0.4, a
+  worst case: +26 / +43 / +13 Hz at slow / normal / fast, a left turn every ~3 s at normal speed, and at slow speed
+  the escape neuron passes 60 Hz in 3.5% of 50 ms steps (jumps); standing still on it: 0. The veer comes from the
+  motion channels alone (with them off: L-R ~0), the jumps from the brightness/form channels alone (with those off:
+  none). Lowering MOTION_GAIN to 0.6, the lowest tested that still lets a loom beat a receding disc, leaves +32 Hz. Nothing
+  is added to hide it: shutting the eyes while walking would also blind its looming escape, and the efference copy
+  real flies use cancels the view of their own turns (HS/VS in flight saccades, Kim et al. 2015, 2017; and in
+  course-changing turns, Fenk et al. 2021), not of walking straight ahead.
+
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
 its antennal mechanosensory centre side by side but not its steering neuron DNa02 (see *Wind* above). What it sees
