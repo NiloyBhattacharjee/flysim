@@ -72,9 +72,33 @@ TRIALS = int(os.environ.get("TRIALS", 12))
 ADAPT = 0.99                # light adaptation (slow, ~5 s): running mean luminance is mapped to grey (0.5)
 torch.set_num_threads(2)    # more threads only fight the brain for the CPU
 torch.set_grad_enabled(False)
+FACET, CENTRE = 5.8, 75.0   # degrees between facets, and from straight ahead to each eye's centre
 EXTENT = 15                 # eye radius in columns: 721 ommatidia per eye, as flyvis was trained (real ~750), ~1 per
                             # FlyWire column. ~33 ms per 50 ms on 2 threads; 8 (217) is 5x cheaper but sees only the
                             # middle 90 degrees of each eye. godot/main.gd EYE_EXTENT must match
+
+
+def facet_dirs(left, front=1):
+    """Unit view direction per facet, as godot/eye_facets.gdshader makes them (same lattice, 75 degree eye centres,
+    7-sample blur): hexals x 7 x 3, Godot axes (+x right, +y up, -z ahead). front=-1 mirrors the eye front to back."""
+    n, uv = EXTENT, []
+    for u in range(-n, n + 1):
+        for v in range(max(-n, -n - u), min(n, n - u) + 1):
+            uv.append((u, v))
+    uv = np.array(uv, float)
+    c = FACET * np.stack([-front * 0.8660254 * uv[:, 1], -(uv[:, 0] + 0.5 * uv[:, 1])], 1)
+    a = np.arange(7) * np.pi / 3
+    off = 0.4 * FACET * np.stack([np.cos(a), np.sin(a)], 1)
+    off[0] = 0
+    deg = c[:, None] + off[None]
+    r = np.radians(np.linalg.norm(deg, axis=-1))
+    w = deg / np.maximum(np.linalg.norm(deg, axis=-1, keepdims=True), 1e-9) * np.sin(r)[..., None]
+    d = np.stack([w[..., 0], w[..., 1], -np.cos(r)], -1)
+    A = np.radians(CENTRE)
+    d = np.stack([d[..., 0] * np.cos(A) - d[..., 2] * np.sin(A), d[..., 1], d[..., 0] * np.sin(A) + d[..., 2] * np.cos(A)], -1)
+    if left:
+        d[..., 0] *= -1
+    return d
 
 
 def column_types():

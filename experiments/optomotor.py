@@ -1,7 +1,7 @@
 """Does what it sees steer it? The optomotor response through the whole pipeline (results: Readme, "Turning with what it sees").
 
 A wide-field vertical square-wave grating (30 degree period) on a cylinder round the head rotates in yaw, clockwise
-or counter-clockwise seen from above, or stands still, for 3 s after 1 s of grey. The facets are made here exactly
+or counter-clockwise seen from above, or stands still, for 3 s after 1 s of grey. The facets are made (vision.facet_dirs) exactly
 as godot/eye_facets.gdshader makes them (same lattice, same 75 degree eye centres, same 7-sample blur), flyvis turns
 them into T4/T5/Tm/T2/T3 activity, and those drive the FlyWire cells at the game's gains (sim.py EYE_GAIN, MOTION_GAIN).
 flyvis is deterministic, so each condition's eye output is computed once; the brain's Poisson input differs by seed.
@@ -25,36 +25,14 @@ from sim import EYE_GAIN, MOTION_GAIN
 SEEDS = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 60.0
 PERIOD, LEAD, SECS = 30.0, 20, 3.0         # deg/s, deg, 50 ms frames of grey, s of motion
-FACET, CENTRE = 5.8, 75.0
+CENTRE = vision.CENTRE
 # flyvis's +v points to the FRONT of the eye: T4a, which (with T5a) feeds HS among the tangential cells, prefers -v,
 # and T4a and HS prefer front-to-back motion (Maisak et al. 2013, Hausen 1982). OLD_FRAME=1 replays the eyes as
 # the game had them before (+v toward the back: every eye mirrored front to back).
 FRONT = -1 if os.environ.get('OLD_FRAME') else 1
 
 
-def facet_dirs(left):
-    """Unit view direction per facet (hexals x 7 blur samples x 3; Godot axes: +x right, +y up, -z ahead)."""
-    n, uv = EXTENT, []
-    for u in range(-n, n + 1):
-        for v in range(max(-n, -n - u), min(n, n - u) + 1):
-            uv.append((u, v))
-    uv = np.array(uv, float)
-    c = FACET * np.stack([-FRONT * 0.8660254 * uv[:, 1], -(uv[:, 0] + 0.5 * uv[:, 1])], 1)
-    a = np.arange(7) * np.pi / 3
-    off = 0.4 * FACET * np.stack([np.cos(a), np.sin(a)], 1)
-    off[0] = 0
-    deg = c[:, None] + off[None]
-    r = np.radians(np.linalg.norm(deg, axis=-1))
-    w = deg / np.maximum(np.linalg.norm(deg, axis=-1, keepdims=True), 1e-9) * np.sin(r)[..., None]
-    d = np.stack([w[..., 0], w[..., 1], -np.cos(r)], -1)
-    A = np.radians(CENTRE)
-    d = np.stack([d[..., 0] * np.cos(A) - d[..., 2] * np.sin(A), d[..., 1], d[..., 0] * np.sin(A) + d[..., 2] * np.cos(A)], -1)
-    if left:
-        d[..., 0] *= -1
-    return d
-
-
-DIRS = [facet_dirs(True), facet_dirs(False)]
+DIRS = [vision.facet_dirs(True, FRONT), vision.facet_dirs(False, FRONT)]
 AZ = [np.degrees(np.arctan2(d[..., 0], -d[..., 2])) for d in DIRS]      # azimuth, + = clockwise from ahead
 
 
