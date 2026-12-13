@@ -355,9 +355,20 @@ What is added on top, and labelled as such in the game:
 
   The game's shadow still drives LPLC2 directly too, as before.
 
+- **Turning with what it sees (optomotor), half there.** A striped drum rotating round its head
+  (`experiments/optomotor.py`, 8 seeds, 3 s per run) reaches the right cells through the wiring. Clockwise, the
+  right eye's HS cells fire ~220 Hz and the left ones ~5, the left H2 ~190 and the right ~0, and the head-turning
+  neuron DNp15 (DNHS1) 122 Hz on the right and 0 on the left. Counter-clockwise is the mirror image. Walking
+  steering is lopsided, like smell: DNa02's left-right difference has the right sign both ways, ~5 seed-sds from zero
+  (sd ~2 Hz), but a drum turning left gives +57 Hz (+75 at 150 deg/s) and one turning right only -10 Hz
+  (-12). The game turns at 60 Hz, so a fast leftward drum turns it left and a rightward one never turns it right.
+  DNa01 has the wrong sign for a leftward drum. Nothing is added to make up the missing half. (Until this test
+  the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
+  pushed it to turn against the rotation. `python vision.py` now checks the frame.)
+
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
-reach the brain's descending neurons only weakly and cannot move the legs on their own. What it sees
-barely changes where it walks yet.
+reach the brain's descending neurons only weakly and cannot move the legs on their own. What it sees steers
+it only weakly and to one side (above).
 
 ## Files
 
