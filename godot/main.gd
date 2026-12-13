@@ -120,7 +120,7 @@ const TOP_BAR := 84
 # the views, one at a time, switched from the top bar or by key: [name, tab label, how to move around in it]
 const VIEWS := [["fly", "Fly  F", "right-drag orbit   ·   wheel zoom   ·   arrows move the fly   ·   space pause   ·   H hide panels"],
     ["room", "Room  R", "right-drag orbit   ·   pick a tool under Place, then click a surface   ·   H hide panels"],
-    ["eyes", "Eyes  V", "its compound eyes opened flat: ~780 facets each, centre is ahead, black wedge is behind it   ·   X as we'd see it   ·   H hide panels"],
+    ["eyes", "Eyes  V", "its compound eyes opened flat: ~780 facets each, centre is ahead, black wedge is behind it   ·   X its colours, then as we see it   ·   H hide panels"],
     ["free", "Free  G", "WASD move   ·   Q / E down, up   ·   Shift fast   ·   right-drag look   ·   H hide panels"],
     ["brain", "Brain  B", "click a neuron to inspect it   ·   right-drag turn   ·   wheel zoom"],
     ["charts", "Charts  C", "every signal it sends and feels, live"]]
@@ -1484,9 +1484,8 @@ func _unhandled_input(event: InputEvent) -> void:
             show_panels()
         elif event.keycode == KEY_I:
             ui.eyes_frame.visible = not ui.eyes_frame.visible
-        elif event.keycode == KEY_X and pov:                    # its facets <-> the clear panorama they sample
-            var m: ShaderMaterial = ui.pov_view.material
-            m.set_shader_parameter("clear", not m.get_shader_parameter("clear"))
+        elif event.keycode == KEY_X and pov:                    # its facets in grey, in its colours, as we see it
+            eye_mode(((ui.pov_view.material.get_shader_parameter("mode") as int) + 1) % 3)
         elif event.keycode == KEY_SPACE:
             send({"cmd": "action", "name": "pause"})
 
@@ -1620,6 +1619,7 @@ func build_eyes() -> void:
     eye_env = env
     var eye_mat := ShaderMaterial.new()                       # V: the whole sphere round its head, seen facet by facet
     eye_mat.shader = load("res://compound_eye.gdshader")
+    eye_mat.set_shader_parameter("mode", 0)
     var facet_mat := ShaderMaterial.new()                     # its brain: the same cube, one sample per facet
     facet_mat.shader = load("res://eye_facets.gdshader")
     facet_mat.set_shader_parameter("extent", EYE_EXTENT)
@@ -2488,6 +2488,8 @@ func set_view(v: String) -> void:
     for row in VIEWS:
         if row[0] == v:
             ui.hint.text = row[2]
+    if v == "eyes" and ui.pov_view.material.get_shader_parameter("mode") != 0:
+        eye_mode(ui.pov_view.material.get_shader_parameter("mode"))       # back in a mode X picked: say which
     show_panels()
 
 
@@ -2541,6 +2543,13 @@ func toggle_pov() -> void:
             toggle_charts()
     cube_live()
     ui.pov_view.visible = pov
+
+
+func eye_mode(m: int) -> void:
+    ui.pov_view.material.set_shader_parameter("mode", m)
+    ui.hint.text = ["its facets in grey, as its motion vision gets them",
+        "its facets in its colours: its green shown red, blue shown green, UV (guessed) shown blue",
+        "the same panorama as we would see it"][m] + "   ·   X next   ·   H hide panels"
 
 
 func toggle_free_cam() -> void:
@@ -2794,7 +2803,7 @@ func run_test(delta: float) -> void:
         set_view("eyes")
         panels_hidden = "nopanels" in OS.get_cmdline_user_args()
         show_panels()
-        ui.pov_view.material.set_shader_parameter("clear", "clear" in OS.get_cmdline_user_args())
+        eye_mode(2 if "clear" in OS.get_cmdline_user_args() else 1 if "flycolour" in OS.get_cmdline_user_args() else 0)
     if "eyes" in OS.get_cmdline_user_args() and test_t - delta < 0.3 and test_t >= 0.3:
         ui.eyes_frame.visible = true
     if "eyetune" in OS.get_cmdline_user_args():        # 40 s left alone, eyes open: a still view shouldn't make it jump

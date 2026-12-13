@@ -15,7 +15,7 @@ uniform vec2 size = vec2(1600.0, 800.0);    // pixels of the rect it fills
 uniform float facet = 5.5;
 uniform float reach = 165.0;
 uniform float tall = 75.0;      // and up/down about this far: no facets look straight up or down
-uniform bool clear = false;     // X: the same panorama in full colour and detail, as we would see it
+uniform int mode = 0;           // X cycles: 0 facets in grey (its motion vision), 1 facets in its colours, 2 as we see it
 
 const vec3 LOOK[6] = vec3[](vec3(0, 0, -1), vec3(1, 0, 0), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0));
 const vec3 RIGHT[6] = vec3[](vec3(1, 0, 0), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(0, 0, -1), vec3(1, 0, 0), vec3(1, 0, 0));
@@ -42,11 +42,22 @@ vec3 cube(vec3 d) {
     return texture(f5, uv).rgb;
 }
 
-float see(vec2 uv) {      // brightness of this pixel of the flat view
+// Its colours, shifted into ours (the usual way to show insect vision): its green (R8y, Rh6 ~510 nm) as red, its
+// blue (R8p, Rh5 ~440 nm) as green, its ultraviolet (R7, Rh3/Rh4 ~330-375 nm) as blue. Red, which it barely sees,
+// drops out. The game renders no ultraviolet, so UV is a guess: bright, white, sky-blue things reflect it, most
+// pigments absorb it. Calibration knobs: the weights below.
+vec3 fly_colour(vec3 c) {
+    float green = dot(c, vec3(0.10, 0.80, 0.10));
+    float blue = dot(c, vec3(0.0, 0.15, 0.85));
+    float uv = min(1.0, min(c.r, min(c.g, c.b)) + 0.5 * max(c.b - c.r, 0.0));     // white reflects UV: stays white
+    return vec3(green, blue, uv);
+}
+
+vec3 see(vec2 uv) {       // colour of this pixel of the flat view
     float scale = min(size.x / 360.0, size.y / (2.0 * tall + 10.0));    // pixels per degree, letterboxed
     vec2 deg = (uv - 0.5) * size / scale;
     deg.y = -deg.y;
-    if (abs(deg.x) > 180.0 || abs(deg.y) > 90.0) return 0.0;
+    if (abs(deg.x) > 180.0 || abs(deg.y) > 90.0) return vec3(0.0);
     // nearest facet centre (and the distance to the next one, for the seams): check two rows, three per row
     float rowh = facet * 0.8660254;
     float r0 = floor(deg.y / rowh);
@@ -64,7 +75,7 @@ float see(vec2 uv) {      // brightness of this pixel of the flat view
             if (dist < d1) { d2 = d1; d1 = dist; c = cc; } else if (dist < d2) { d2 = dist; }
         }
     }
-    if (abs(c.x) > reach || abs(c.y) > tall) return 0.0;   // behind it, straight up or down: no facets
+    if (abs(c.x) > reach || abs(c.y) > tall) return vec3(0.0);   // behind it, straight up or down: no facets
     // each facet takes in a ~5 degree patch, blurred: average seven samples across it
     vec3 col = vec3(0.0);
     float sq = 1.0 / max(cos(radians(c.y)), 0.08);
@@ -75,19 +86,19 @@ float see(vec2 uv) {      // brightness of this pixel of the flat view
     }
     col /= 7.0;
     // its photoreceptors (R1-6) peak in blue-green and barely see red: red things look dark to a fly
-    float l = dot(col, vec3(0.05, 0.55, 0.40));
+    vec3 l = mode == 1 ? fly_colour(col) : vec3(dot(col, vec3(0.05, 0.55, 0.40)));
     float seam = smoothstep(0.0, 0.12 * facet, d2 - d1);       // dark seams between the lenses
     float dome = 1.0 - 0.3 * clamp(d1 / (0.6 * facet), 0.0, 1.0);
     return l * mix(0.25, 1.0, seam) * dome;
 }
 
 void fragment() {
-    if (clear) {
+    if (mode == 2) {
         float scale = min(size.x / 360.0, size.y / (2.0 * tall + 10.0));
         vec2 deg = (UV - 0.5) * size / scale;
         deg.y = -deg.y;
         COLOR = vec4(abs(deg.x) > 180.0 || abs(deg.y) > 90.0 ? vec3(0.0) : cube(dir(deg)), 1.0);
     } else {
-        COLOR = vec4(vec3(see(UV)), 1.0);
+        COLOR = vec4(see(UV), 1.0);
     }
 }
