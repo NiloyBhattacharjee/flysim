@@ -150,6 +150,29 @@ silent, so it would always turn left; learning a smell as bad doesn't flip the d
 away; and at a real antenna spacing the difference shrinks to ~2-3 Hz (consistent for vinegar, z ~3 pooled,
 not for fruity), far below the 60 Hz it takes to turn.
 
+**Wind** (felt, not followed). The brain server takes wind from any direction (`{"cmd": "wind", "dir": degrees,
+"speed": 0..1}`, off by default; no button in the game yet). Each antenna's Johnston's organ wind cells sense how far its arista is bent:
+JO-C when it is pushed forward, JO-E when pushed back (Yorozu et al. 2009). How wind bends each antenna is our model:
+backward push = speed x cos(wind angle - 45 degrees toward its own side), since each antenna moves most for wind from
+its own front quarter (Suver et al. 2019). Wind from the left pushes the left arista back and the right one forward.
+Real flies turn upwind when they smell food. Tested with wind alone (no odour, standing), this one doesn't, by brain or by script
+(`experiments/wind_steer.py`, 20 trials of 400 ms each; left/right firing, Hz):
+
+| | front | from left | from right | from behind | left minus right, wind left vs right |
+|---|---|---|---|---|---|
+| JO-E (driven) | 105 / 105 | 105 / 0 | 0 / 105 | 0 / 0 | +209 |
+| JO-C (driven) | 0 / 0 | 0 / 105 | 105 / 0 | 105 / 105 | -210 |
+| CB1231b, AMMC028, CB0478 (top JO targets) | 69 / 47, 53 / 70, 43 / 108 | 69 / 2, 52 / 23, 45 / 0 | 0 / 47, 0 / 71, 7 / 108 | ~0, 0 / 24, 0 | +115, +100, +145 (z > 80) |
+| all wedge (WED) cells | 0.3 / 0.4 | 0.2 / 0.2 | 0.2 / 0.3 | 0.1 / 0.1 | +0.2 |
+| DNb05 | 6 / 0 | 8 / 0 | 0 / 0 | 0 / 0 | +8 (z 10) |
+| DNa02, DNa01 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+
+The antennal mechanosensory centre gets a clean left/right map of wind direction (driven by JO-E: JO-C, and so wind
+from behind, reaches almost nothing), but it stops there. The wedge barely fires, DNa02 stays silent even with every
+JO-C/E cell of one antenna at 150 Hz, and only the ipsilateral DNb05 picks up a few Hz. FlyWire names no APN2, APN3 or
+WPN (Suver et al. 2019), so the top JO targets stand in for them. In real flies wind direction is passed on through the
+wedge (Suver et al. 2019); here that relay stays silent, so there is nothing to steer with.
+
 ### Chart mode (C)
 
 ![Chart mode, live: the fly is given sugar, scared, then courted by a male, while every chart updates](docs/chart-mode.gif)
@@ -357,7 +380,8 @@ What is added on top, and labelled as such in the game:
   The game's shadow still drives LPLC2 directly too, as before.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
-reach the brain's descending neurons only weakly and cannot move the legs on their own. What it sees
+reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
+its antennal mechanosensory centre side by side but not its steering neuron DNa02 (see *Wind* above). What it sees
 barely changes where it walks yet.
 
 ## Files

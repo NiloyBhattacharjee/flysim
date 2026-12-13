@@ -4,6 +4,8 @@ Listens on 127.0.0.1:47800. Protocol: one JSON object per line, both ways.
   server -> game: {"type": "init", ...} once (arena size, 3D neuron positions and colours), then a
                   {"type": "state", ...} every 50 ms of brain time (see sim.Sim.step)
   game -> server: {"cmd": "action"|"scene"|"place"|"move", ...} (see sim.Sim.command), and
+                  {"cmd": "wind", "dir": degrees it blows from on the map (0 = from +x, 90 = from +y), "speed": 0..1}
+                  (speed 0 = still air, the default),
                   {"cmd": "eyes", "l", "r"} ~20 times a second: each eye's 721 facets, base64 8-bit brightness
 """
 import json
