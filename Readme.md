@@ -145,7 +145,8 @@ source on the left, minus the same with it on the right):
 
 The right sign with one antenna, but: any smell drives the left DNa02 (20-45 Hz) while the right stays near
 silent, so it would always turn left; learning a smell as bad doesn't flip the difference, so it couldn't turn
-away; and at a real antenna spacing the difference is lost in trial-to-trial noise.
+away; and at a real antenna spacing the difference shrinks to ~2-3 Hz (consistent for vinegar, z ~3 pooled,
+not for fruity), far below the 60 Hz it takes to turn.
 
 ### Chart mode (C)
 
