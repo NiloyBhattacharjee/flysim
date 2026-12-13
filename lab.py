@@ -75,7 +75,7 @@ TEMP_RANGE = 4.0                                                      # fall-off
 # antenna is moved most by wind from its own front quarter (Suver et al. 2019). Wind from the front pushes both back
 # (both E); wind from the left pushes the left back (E) and the right forward (C); from behind, both forward (C).
 # Nothing steers by wind (experiments/wind_steer.py, 20 trials a condition): JO-E drives its own side's second-order
-# cells (CB1231b, AMMC028, CB0478 ...) clean and sign-correct, +65 to +145 Hz left-minus-right for wind from the left
+# cells (CB1231b, AMMC028, CB0478 ...) clean and on the side the C/E rule predicts, +65 to +145 Hz left-minus-right for wind from the left
 # vs the right, and the ipsilateral DNb05 a little (~8 Hz), but DNa02 and DNa01 stay at 0 Hz, even with one antenna's
 # JO-C/E all at 150 Hz, and JO-C reaches almost nothing. So wind is felt, not followed; there is no upwind turning.
 WIND_TYPES = {'C': ['JO-CA1', 'JO-CA2', 'JO-CL', 'JO-CM'],

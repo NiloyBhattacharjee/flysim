@@ -251,9 +251,11 @@ class Sim:
         elif cmd == 'place':
             w.place(int(c['x']), int(c['y']), c.get('kind', 'rock'), int(c.get('level', 0)))
         elif cmd == 'wind':                                            # {dir: degrees it blows from on the map, speed 0..1}
+            d = float(c.get('dir', 0.0))
+            d = (d + 180) % 360 - 180 if math.isfinite(d) else 0.0            # NaN/Infinity pass json.loads and would crash a step
             speed = max(0.0, min(1.0, float(c.get('speed', 1.0))))
-            w.wind = (math.radians(float(c.get('dir', 0.0))), speed) if speed else None
-            self.note_event(f'wind from {float(c.get("dir", 0.0)):.0f} deg at speed {speed:.1f}: it bends its antennae '
+            w.wind = (math.radians(d), speed) if speed else None
+            self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
         elif cmd == 'move':
             w.move(int(c.get('dx', 0)), int(c.get('dy', 0)))
@@ -861,6 +863,9 @@ def self_check():
     assert st['wind'] == [-90, 1.0] and st['senses']['wind'] > 50, (st['wind'], st['senses'])
     print(f'wind from its left: JO-E {jo("E", "left"):.0f}/{jo("E", "right"):.0f} Hz, JO-C {jo("C", "left"):.0f}/'
           f'{jo("C", "right"):.0f} Hz (L/R); DNa02 L-R {dict(st["cmds"])["steer left (DNa02 L)"] - dict(st["cmds"])["steer right (DNa02 R)"]} Hz')
+    s.command({'cmd': 'wind', 'dir': float('nan'), 'speed': 1})       # bad input must not crash the next step
+    st = s.step()
+    assert st['wind'] == [0, 1.0]
     s.command({'cmd': 'wind', 'speed': 0})
     assert s.world.wind is None and not s.world.wind_levels()
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))

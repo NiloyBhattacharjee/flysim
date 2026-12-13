@@ -1,11 +1,11 @@
-"""Can the brain itself steer by wind? Trial-averaged left/right readouts (results: Readme, "Wind steering").
+"""Can the brain itself steer by wind? Trial-averaged left/right readouts (results: Readme, "Wind").
 
 Wind at full speed from the front, left, right or behind, or none, turned into JO-C / JO-E drive per antenna by the
 lab's rule (lab.World.wind_levels, a model). 400 ms of every 500 ms trial from rest, N trials per condition, each
 with fresh Poisson input. Prints each readout's left and right mean rate, and for left vs right wind how much more its
 left side fires than its right with wind from the left than from the right (+ = turn toward the wind, upwind), and the same for a ceiling: one antenna's JO-C/E all at 150 Hz.
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\wind_steer.py 20      (about 5 minutes)
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\wind_steer.py 20      (under a minute)
 """
 import sys, time, math
 import numpy as np

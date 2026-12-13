@@ -150,12 +150,12 @@ silent, so it would always turn left; learning a smell as bad doesn't flip the d
 away; and at a real antenna spacing the difference shrinks to ~2-3 Hz (consistent for vinegar, z ~3 pooled,
 not for fruity), far below the 60 Hz it takes to turn.
 
-**Wind** (felt, not followed). The game can blow wind from any direction (`{"cmd": "wind", "dir": degrees,
-"speed": 0..1}`, off by default). Each antenna's Johnston's organ wind cells sense how far its arista is bent:
+**Wind** (felt, not followed). The brain server takes wind from any direction (`{"cmd": "wind", "dir": degrees,
+"speed": 0..1}`, off by default; no button in the game yet). Each antenna's Johnston's organ wind cells sense how far its arista is bent:
 JO-C when it is pushed forward, JO-E when pushed back (Yorozu et al. 2009). How wind bends each antenna is our model:
 backward push = speed x cos(wind angle - 45 degrees toward its own side), since each antenna moves most for wind from
 its own front quarter (Suver et al. 2019). Wind from the left pushes the left arista back and the right one forward.
-Real flies turn upwind when they smell food; this one doesn't, by brain or by script
+Real flies turn upwind when they smell food. Tested with wind alone (no odour, standing), this one doesn't, by brain or by script
 (`experiments/wind_steer.py`, 20 trials of 400 ms each; left/right firing, Hz):
 
 | | front | from left | from right | from behind | left minus right, wind left vs right |
@@ -167,7 +167,7 @@ Real flies turn upwind when they smell food; this one doesn't, by brain or by sc
 | DNb05 | 6 / 0 | 8 / 0 | 0 / 0 | 0 / 0 | +8 (z 10) |
 | DNa02, DNa01 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
 
-The antennal mechanosensory centre gets a clean, sign-correct map of wind direction (driven by JO-E: JO-C, and so wind
+The antennal mechanosensory centre gets a clean left/right map of wind direction (driven by JO-E: JO-C, and so wind
 from behind, reaches almost nothing), but it stops there. The wedge barely fires, DNa02 stays silent even with every
 JO-C/E cell of one antenna at 150 Hz, and only the ipsilateral DNb05 picks up a few Hz. FlyWire names no APN2, APN3 or
 WPN (Suver et al. 2019), so the top JO targets stand in for them. In real flies wind direction is passed on through the
