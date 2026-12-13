@@ -15,6 +15,7 @@ uniform vec2 size = vec2(1600.0, 800.0);    // pixels of the rect it fills
 uniform float facet = 5.5;
 uniform float reach = 165.0;
 uniform float tall = 75.0;      // and up/down about this far: no facets look straight up or down
+uniform bool clear = false;     // X: the same panorama in full colour and detail, as we would see it
 
 const vec3 LOOK[6] = vec3[](vec3(0, 0, -1), vec3(1, 0, 0), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0));
 const vec3 RIGHT[6] = vec3[](vec3(1, 0, 0), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(0, 0, -1), vec3(1, 0, 0), vec3(1, 0, 0));
@@ -81,5 +82,12 @@ float see(vec2 uv) {      // brightness of this pixel of the flat view
 }
 
 void fragment() {
-    COLOR = vec4(vec3(see(UV)), 1.0);
+    if (clear) {
+        float scale = min(size.x / 360.0, size.y / (2.0 * tall + 10.0));
+        vec2 deg = (UV - 0.5) * size / scale;
+        deg.y = -deg.y;
+        COLOR = vec4(abs(deg.x) > 180.0 || abs(deg.y) > 90.0 ? vec3(0.0) : cube(dir(deg)), 1.0);
+    } else {
+        COLOR = vec4(vec3(see(UV)), 1.0);
+    }
 }

@@ -4,6 +4,8 @@ shader_type canvas_item;
 
 uniform int eye = 0;          // 0 left, 1 right: the row of the facet texture
 uniform int extent = 15;
+uniform sampler2D flow : filter_nearest;   // its motion detectors (T4/T5) per facet, same layout: 0 quiet, 1 top rate
+uniform bool has_flow = false;
 
 void fragment() {
     float n = float(extent);
@@ -21,6 +23,8 @@ void fragment() {
         for (int k = -N; k < iu; k++) idx += 2 * N + 1 - abs(k);
         float l = texelFetch(TEXTURE, ivec2(idx, eye), 0).r;
         float e = length(p - vec2(0.8660254 * r.x, r.y + 0.5 * r.x));      // distance from the facet's centre
-        COLOR = vec4(vec3(l * (1.0 - 0.45 * smoothstep(0.32, 0.5, e))), 1.0);
+        float f = has_flow ? texelFetch(flow, ivec2(idx, eye), 0).r : 0.0;
+        vec3 c = mix(vec3(l * 0.8), vec3(1.0, 0.55, 0.15), sqrt(f));       // orange where motion is seen
+        COLOR = vec4(c * (1.0 - 0.45 * smoothstep(0.32, 0.5, e)), 1.0);
     }
 }
