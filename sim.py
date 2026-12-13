@@ -18,7 +18,7 @@ import valence
 from mind import Mind
 from brain import super_classes, annotation
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
-                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES)
+                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX)
 import math
 from fastbrain import W_SYN
 
@@ -123,7 +123,8 @@ EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most 
 # what its brain is telling its body: descending and motor neurons read out every step
 COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
-            ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)')]
+            ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
+            ('dn1a', 'DN1a', 'clock DN1a (wake vote)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -258,6 +259,12 @@ class Sim:
             w.wind = (math.radians(d), speed) if speed else None
             self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
+        elif cmd == 'room':                                            # {c: room temperature, degrees C}
+            t = float(c.get('c', 25.0))
+            w.room_c = max(ROOM_MIN, min(ROOM_MAX, t)) if math.isfinite(t) else w.room_c   # NaN/Infinity: ignored
+            self.note_event(f'room at {w.room_c:.0f} C: ' + ('its cold receptors fire, and its cold PN silences the '
+                            'clock neurons DN1a' if w.room_c < 25 else 'its heat receptors fire, and its heat PNs '
+                            'drive the clock neurons DN1a' if w.room_c > 25 else 'neutral, its temperature receptors rest'))
         elif cmd == 'move':
             w.move(int(c.get('dx', 0)), int(c.get('dy', 0)))
         elif cmd == 'stim' and name in self.stim:
@@ -431,7 +438,7 @@ class Sim:
         self.track_spread(rates)
         self.song = w.singing()                                          # before she can jump away from it
         events = w.react(eat, run, sense['touch'], self.hurt, self.values,
-                         {'back': cmds['back'], 'fwd': cmds['fwd'], 'turn': cmds['left'] - cmds['right']})
+                         {'back': cmds['back'], 'fwd': cmds['fwd'], 'turn': cmds['left'] - cmds['right'], 'dn1a': cmds['dn1a']})
         self.budget += (CHUNK_MS / 1000) / SPEEDS[self.speed][1]   # walking steps between brain updates
         while self.budget >= 1:
             w.step()
@@ -467,6 +474,7 @@ class Sim:
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
+            'room': w.room_c, 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
             'drugs': self.drug, 'lesions': self.lesion,
@@ -648,6 +656,9 @@ class Sim:
         if felt:
             out.append(f'It feels {" and ".join(felt)}: temperature receptors reach DNb05, but in this model nothing '
                        'leads from there to its legs.')
+        if w.dn1a_vote() > 0.02:
+            out.append(f'Its DN1a clock neurons fire ({w.dn1a:.0f} Hz), driven by warmth through the wiring: in the '
+                       f'morning that keeps it awake (an added link: it outweighs {100 * w.dn1a_vote():.0f}% of sleep need).')
         if tastes == ['water']:
             out.append('Water reaches its taste neurons but nothing answers: this model has no thirst.')
         if len(out) == 1:
@@ -870,6 +881,34 @@ def self_check():
     assert st['wind'] == [0, 1.0]
     s.command({'cmd': 'wind', 'speed': 0})
     assert s.world.wind is None and not s.world.wind_levels()
+    # cold silences the clock neurons DN1a (experiments/cold_sleep.py): warm room vs warm room + a cold spot under it
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.command({'cmd': 'room', 'c': 35})
+    dn1a = {}
+    for cold in (False, True):
+        s.world.temps = {s.world.fly: 'cold'} if cold else {}
+        hz = []
+        for k in range(20):
+            s.world.walking, s.world.asleep, s.world.clock = False, False, 8.0
+            st = s.step()
+            hz += [dict(st['cmds'])['clock DN1a (wake vote)']] if k >= 4 else []
+        dn1a[cold] = sum(hz) / len(hz)
+    assert st['room'] == 35 and dn1a[False] > 10 and dn1a[True] < 0.7 * dn1a[False], dn1a
+    s.world.temps, s.world.pressure = {}, 1.05                         # a calm, sleepy, warm morning
+    for _ in range(10):
+        s.world.walking, s.world.clock = False, 8.0
+        st = s.step()
+    assert not st['asleep'] and st['dn1a_vote'] > 0, ('warm DN1a keeps it up', st['dn1a'], st['doing'])
+    print(f'DN1a in a 35 C room {dn1a[False]:.0f} Hz, with a cold spot {dn1a[True]:.0f} Hz; '
+          f'awake at sleep need {100 * st["sleep"]:.0f}% (wake vote {st["dn1a_vote"]})')
+    s.command({'cmd': 'room', 'c': float('inf')})                     # bad input is ignored
+    assert s.world.room_c == 35
+    s.command({'cmd': 'room', 'c': 25})
+    s.world.dn1a, s.world.pressure = 0.0, 1.05                         # the same need, DN1a silent
+    for _ in range(5):
+        s.world.walking, s.world.clock = False, 8.0
+        st = s.step()
+    assert st['asleep'] and st['room'] == 25, ('neutral room, silent DN1a: it sleeps', st['dn1a'], st['doing'])
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
