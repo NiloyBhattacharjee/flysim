@@ -1893,6 +1893,9 @@ func build_ui() -> void:
     for a in actions:
         var nm: String = a[1]
         pages[0].add_child(button(a[0], func(): send({"cmd": "action", "name": nm})))
+    for d in [["Room warmer (+5 C)", 5.0], ["Room colder (-5 C)", -5.0]]:   # warmth drives its clock neurons DN1a, cold silences them
+        var dc: float = d[1]
+        pages[0].add_child(button(d[0], func(): send({"cmd": "room", "c": float(st.get("room", 25.0)) + dc})))
     for sc in [["Free roam", "roam"], ["Obstacle course", "obstacles"], ["Pain zone", "pain"], ["Constant threat", "threat"],
                ["Glass maze", "maze"], ["Mixed buffet", "feast"], ["Frustration test", "frustrate"], ["Learning test", "learn"]]:
         var name: String = sc[1]
@@ -2228,7 +2231,7 @@ func draw_charts() -> void:
         sparkline(c, Rect2(col2 + 90, y, half - 150, fh - 8), feel_hist[k], FEEL_N, 1.0, Color(FEEL[k][2]))
         chart_text(c, Vector2(w, y + 20), "%d%%" % int(round(now * 100)), INK, 11, true)
     # bottom left: share of each region's cells firing (smoothed), scale fits the busiest region
-    var by := 230.0
+    var by := 26.0 + cmd_hist.size() * rh + 12.0          # below however many command rows there are
     var top := 0.01
     for r in range(region_rate.size()):
         top = maxf(top, region_rate[r])
@@ -2661,7 +2664,7 @@ func update_ui(m: Dictionary) -> void:
     ui.score.text = "%d" % int(m["score"])
     var slow := float(m["slow"])
     var hh := float(m["clock"])
-    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
+    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
     var eat := float(m["eat"])
     var run := float(m["run"])
     ui.bar_eat.value = clampf(eat / 1.5, 0, 100)
