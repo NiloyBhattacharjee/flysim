@@ -69,7 +69,7 @@ const CMD_N := 200           # 10 s of 50 ms states
 const FEEL_N := 1200         # 60 s
 const CMD_MAX := 400.0       # Hz: one shared scale for every command row
 const FEEL := [["pleasure", "joy", "#e24d8b"], ["pain", "hurt", "#eb6263"], ["frustration", "frus", "#d28e05"],
-               ["hunger", "hunger", "#00a888"], ["sleep need", "sleep", "#9887ef"]]
+               ["hunger", "hunger", "#00a888"], ["thirst", "thirst", "#3d8bff"], ["sleep need", "sleep", "#9887ef"]]
 const RASTER_ROWS := 180
 const SENSE_MAX := 200.0     # Hz: one shared scale for every sense row
 var sense_names := []
@@ -2072,7 +2072,7 @@ func build_ui() -> void:
     var meters := HBoxContainer.new()
     meters.add_theme_constant_override("separation", 22)
     bbox.add_child(meters)
-    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
+    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Thirst", "thirst"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
         var col := VBoxContainer.new()
         col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         col.add_theme_constant_override("separation", 4)
@@ -2662,7 +2662,7 @@ func update_ui(m: Dictionary) -> void:
         var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
         cm += "[color=%s]%4d Hz[/color]   %s%s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0], on]
     ui.cmds.text = cm
-    for k in ["joy", "hurt", "frus", "hunger", "sleep"]:
+    for k in ["joy", "hurt", "frus", "hunger", "thirst", "sleep"]:
         ui["bar_" + k].value = float(m[k]) * 100.0
         ui["val_" + k].text = "%d%%" % int(float(m[k]) * 100.0)
     ui.why.text = str(m["why"])
