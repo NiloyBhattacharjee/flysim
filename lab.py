@@ -96,6 +96,11 @@ FLY_TURN = 1 / 600             # radians of course change per Hz of DNa02 left-r
 TAKE_OFF_CHANCE = 1 / 2400     # per 50 ms of calm walking where there are places to land: ~2 min (scripted: no take-off neurons)
 # MDN/DNp09 firing to walk; DNa02 left-right difference to steer. Smells drive the LEFT DNa02 only (~20-45 Hz, the
 # right one stays near 0 whichever side the smell is on), below TURN_HZ: a model quirk, see react's smell steering
+# What it sees steers through the same DNa02 difference, with nothing added (experiments/optomotor.py, 8 seeds, a
+# 30 degree grating rotating round the head for 3 s): HS/H2/DNp15 answer cleanly and symmetrically, and DNa02 has the
+# right sign both ways, but lopsided like smell: a world turning left gives left - right +57 Hz at 60 deg/s (+75 at
+# 150), turning right only -10 (-12). So only fast leftward rotation crosses TURN_HZ; right turns never do. Not
+# boosted: a gain or a lower threshold just for vision would be a scripted fake of the missing half.
 CMD_HZ, TURN_HZ, TURN_GAIN = 30, 60, 1 / 320
 HIST = 26
 SPEEDS = [('slow', 0.3), ('normal', 0.12), ('fast', 0.05)]   # seconds per walking step

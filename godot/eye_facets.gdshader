@@ -1,5 +1,5 @@
 // What its brain gets: one pixel per facet (ommatidium), row 0 the left eye, row 1 the right, in flyvis's hex
-// order (u outer, v inner) and frame (+u down, +v toward the back of the head). Each facet is a blurred sample of
+// order (u outer, v inner) and frame (+u down, +v toward the front of the head). Each facet is a blurred sample of
 // the cube round its head (the cameras compound_eye.gdshader also uses), weighted like its R1-6 photoreceptors.
 shader_type canvas_item;
 
@@ -55,8 +55,10 @@ void fragment() {
         if (idx < len) { uv = vec2(float(u), float(max(-n, -n - u) + idx)); break; }
         idx -= len;
     }
-    // +v toward the back (azimuth out), +u down; a regular hex lattice, facet degrees apart
-    vec2 c = facet * vec2(0.8660254 * uv.y, -(uv.x + 0.5 * uv.y));
+    // +v toward the front, +u down; a regular hex lattice, facet degrees apart. flyvis's T4a, which among the tangential
+    // cells FlyWire wires to HS (and VCH), prefers -v, and T4a/HS prefer front-to-back motion (Maisak 2013): with +v back, every eye was
+    // mirrored and turning motion drove the wrong side's HS cells (experiments/optomotor.py)
+    vec2 c = facet * vec2(-0.8660254 * uv.y, -(uv.x + 0.5 * uv.y));
     // each facet takes in a ~5 degree patch (Gonzalez-Bellido et al. 2011), blurred: average seven samples across it
     vec3 col = vec3(0.0);
     for (int t = 0; t < 7; t++) {

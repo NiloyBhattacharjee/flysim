@@ -6,7 +6,7 @@ rest of the brain.
 
 Facets: Godot (eye_facets.gdshader) gives each of flyvis's 721 ommatidia per eye one blurred, blue-green weighted
 sample of the sphere round the head, 5.8 degrees apart (flyvis's ommatidium width), in flyvis's own hex order and
-frame (+u down, +v toward the back of the head). Each eye's centre looks 75 degrees out from straight ahead, so
+frame (+u down, +v toward the front of the head: T4a and its HS cells prefer front-to-back). Each eye's centre looks 75 degrees out from straight ahead, so
 the field runs from ~12 degrees across the midline in front to ~160 degrees behind, as in the real fly.
 
 Why two models: the whole-brain model's spiking neurons cannot compute vision (eye cells use graded
@@ -292,6 +292,13 @@ def self_check():
     eyes = Eyes(b)
     print(f'eyes ready in {time.perf_counter() - t0:.0f} s: {len(eyes.cells)} cells of {len(eyes.types)} types '
           f'({(eyes.eyes == 0).sum()} left, {(eyes.eyes == 1).sum()} right)')
+    # Godot's facets put +v toward the front, so T4a (among tangential cells it feeds HS/VCH, front-to-back like them) must
+    # prefer -v; with +v toward the back every eye was mirrored and turning motion drove the wrong side's HS cells
+    nodes = eyes.net.connectome.nodes
+    ftype = np.array([t.decode() if isinstance(t, bytes) else str(t) for t in nodes.type[:]])
+    u, v = np.array(nodes.u[:]), np.array(nodes.v[:])
+    pd = preferred_directions(eyes.net, ftype, np.stack([u + v / 2, v * np.sqrt(3) / 2], 1))   # as mapping()'s frame
+    assert pd['T4a'][1] < -0.9 and pd['T4b'][1] > 0.9, ('T4a should prefer -v (front to back)', pd)
     b.live_start(eyes.types + ['LPLC2'])
     slot = {int(t): k for k, t in enumerate(b.targets)}
     slots = np.array([slot[int(c)] for c in eyes.cells])
