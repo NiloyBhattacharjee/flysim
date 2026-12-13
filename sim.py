@@ -127,13 +127,16 @@ REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'des
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
 
-# How strongly what its eyes see drives the brain. Calibration knob: raise it for jumpier eyes. Retuned for the
-# 721-facet eyes (godot test eyetune, 40 s left alone in the bedroom): 0.3 never jumped (escape command peak
-# 20-40 Hz, 2 runs); 0.6 and 1.0 jumped within ~5 s from what it saw while walking.
+# How strongly what its eyes see drives the brain. Calibration knobs: raise them for jumpier eyes.
+# EYE_GAIN scales the brightness and form channels (Tm, T2/T3): with the 721-facet eyes in the bedroom
+# (godot test eyetune, 40 s alone, walking), 0.3 never jumped; 0.6 and 1.0 jumped within ~5 s.
+# MOTION_GAIN scales the motion detectors (T4/T5), calibrated on their own in vision.py: at 0.3 a looming
+# disc no longer drove LPLC2 more than a receding one; at 0.6 and 1.0 it did.
 EYE_GAIN = float(os.environ.get('FLY_EYE_GAIN', 0.3))
+MOTION_GAIN = float(os.environ.get('FLY_MOTION_GAIN', 1.0))
 # Newly opened eyes start adapted to plain grey, so their first look at the room is a flash to them (it fired the
-# escape neuron ~0.7 s in): they see for 1 s (20 steps of +0.02) before they drive the brain.
-EYE_WARM = -0.4
+# escape neuron ~0.7 s in): they see for 1 s (15 steps of +1/15) before they drive the brain, then fade in.
+EYE_WARM = -1.0
 
 
 class Sim:
@@ -190,6 +193,7 @@ class Sim:
         if eyes:
             slot = {int(t): k for k, t in enumerate(brain.targets)}
             self.eye_slots = np.array([slot[int(c)] for c in eyes.cells])
+            self.eye_w = np.where(eyes.motion, MOTION_GAIN, EYE_GAIN)
 
     def idx(self, t):
         """Neurons of a type; 'TYPE@left' / 'TYPE@right' for one side."""
@@ -393,9 +397,9 @@ class Sim:
         # while it is in the air, and fade back in over ~0.75 s after landing (switching the whole visual field on
         # at once startles it like a flash)
         own_motion = w.flight is not None
-        g = getattr(self, 'eye_gain', EYE_WARM) + (-0.25 if own_motion else 0.02)
-        self.eye_gain = min(EYE_GAIN, g if g < 0 and not own_motion else max(0.0, g))   # below 0: still warming up
-        extra = ((self.eye_slots, self.eye_hz * self.eye_gain)
+        g = getattr(self, 'eye_gain', EYE_WARM) + (-0.83 if own_motion else 1 / 15)     # fade, 0..1
+        self.eye_gain = min(1.0, g if g < 0 and not own_motion else max(0.0, g))        # below 0: still warming up
+        extra = ((self.eye_slots, self.eye_hz * self.eye_w * self.eye_gain)
                  if self.vision and self.eye_hz is not None and self.eye_gain > 0 else None)
         rates = b.live_step(senses, CHUNK_MS, *teach, extra=extra)
         self.rates = rates

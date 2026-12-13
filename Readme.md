@@ -308,9 +308,13 @@ What is added on top, and labelled as such in the game:
   - It sees brightness only, not colour or polarised light.
   - It doesn't see its own legs.
 
-  What it sees does reach the brain's visual projection neurons, but weakly. A big sudden change in
-  brightness can make the escape neuron fire, and a looming object hardly drives the looming detectors
-  (LPLC2) this way. So the shadow still drives them directly, as before.
+  - Its motion detectors (T4/T5) fire a dense code, up to 400 Hz, standing in for graded release: the
+    looming detectors (LPLC2) need hundreds of them at once (Klapoetke et al. 2017). With that, a dark
+    disc approaching drives LPLC2 and the escape neuron harder than the same disc receding or a bar
+    sweeping past (`python vision.py`), though LPLC2's lead over a receding disc is small. The other
+    channels drive the brain at 0.3 strength, so a bright still view doesn't make it jump.
+
+  The game's shadow still drives LPLC2 directly too, as before.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. What it sees

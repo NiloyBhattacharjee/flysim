@@ -203,6 +203,7 @@ class Eyes:
         keep = np.isin(brain.label[cells].astype(str), DRIVE)
         self.cells, self.units, self.eyes = cells[keep], units[keep], eyes[keep]
         self.types = sorted(set(str(brain.label[i]) for i in self.cells))
+        self.motion = np.isin(brain.label[self.cells].astype(str), SUB)              # T4/T5: sim.py gains them apart
         self.state0 = self.net.steady_state(1.0, DT, 2)
         self.rest = self.net.simulate(torch.full((2, 5, 1, self.eye.hexals), 0.5), DT,
                                       initial_state=self.state0)[:, -1].numpy()
