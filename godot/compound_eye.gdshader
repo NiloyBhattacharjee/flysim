@@ -43,13 +43,13 @@ vec3 cube(vec3 d) {
 }
 
 // Its colours, shifted into ours (the usual way to show insect vision): its green (R8y, Rh6 ~510 nm) as red, its
-// blue (R8p, Rh5 ~440 nm) as green, its ultraviolet (R7, Rh3/Rh4 ~330-350 nm) as blue. Red, which it barely sees,
+// blue (R8p, Rh5 ~440 nm) as green, its ultraviolet (R7, Rh3/Rh4 ~330-375 nm) as blue. Red, which it barely sees,
 // drops out. The game renders no ultraviolet, so UV is a guess: bright, white, sky-blue things reflect it, most
 // pigments absorb it. Calibration knobs: the weights below.
 vec3 fly_colour(vec3 c) {
     float green = dot(c, vec3(0.10, 0.80, 0.10));
     float blue = dot(c, vec3(0.0, 0.15, 0.85));
-    float uv = 0.6 * min(c.r, min(c.g, c.b)) + 0.5 * max(c.b - c.r, 0.0);
+    float uv = min(1.0, min(c.r, min(c.g, c.b)) + 0.5 * max(c.b - c.r, 0.0));     // white reflects UV: stays white
     return vec3(green, blue, uv);
 }
 

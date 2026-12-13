@@ -2488,6 +2488,8 @@ func set_view(v: String) -> void:
     for row in VIEWS:
         if row[0] == v:
             ui.hint.text = row[2]
+    if v == "eyes" and ui.pov_view.material.get_shader_parameter("mode") != 0:
+        eye_mode(ui.pov_view.material.get_shader_parameter("mode"))       # back in a mode X picked: say which
     show_panels()
 
 
