@@ -127,9 +127,16 @@ REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'des
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
 
-# How strongly what its eyes see drives the brain. The eye model was tuned on the dim arena; the lit, high-contrast
-# bedroom at full strength drives its escape neuron from a still view. Calibration knob: raise it for jumpier eyes.
+# How strongly what its eyes see drives the brain. Calibration knobs: raise them for jumpier eyes.
+# EYE_GAIN scales the brightness and form channels (Tm, T2/T3): with the 721-facet eyes in the bedroom
+# (godot test eyetune, 40 s alone, walking), 0.3 never jumped; 0.6 and 1.0 jumped within ~5 s.
+# MOTION_GAIN scales the motion detectors (T4/T5), calibrated on their own in vision.py: at 0.3 a looming
+# disc no longer drove LPLC2 more than a receding one; at 0.6 and 1.0 it did.
 EYE_GAIN = float(os.environ.get('FLY_EYE_GAIN', 0.3))
+MOTION_GAIN = float(os.environ.get('FLY_MOTION_GAIN', 1.0))
+# Newly opened eyes start adapted to plain grey, so their first look at the room is a flash to them (it fired the
+# escape neuron ~0.7 s in): they see for 1 s (15 steps of +1/15) before they drive the brain, then fade in.
+EYE_WARM = -1.0
 
 
 class Sim:
@@ -186,6 +193,7 @@ class Sim:
         if eyes:
             slot = {int(t): k for k, t in enumerate(brain.targets)}
             self.eye_slots = np.array([slot[int(c)] for c in eyes.cells])
+            self.eye_w = np.where(eyes.motion, MOTION_GAIN, EYE_GAIN)
 
     def idx(self, t):
         """Neurons of a type; 'TYPE@left' / 'TYPE@right' for one side."""
@@ -224,12 +232,17 @@ class Sim:
                 w.keep_awake = not w.keep_awake
             elif name == 'pause':
                 self.paused = not self.paused
-        elif cmd == 'eyes' and self.eyes:                              # one picture per eye, 8-bit grey
-            h, wd = int(c['h']), int(c['w'])
-            self.sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8).reshape(h, wd) / 255.0 for k in ('l', 'r')]
+        elif cmd == 'eyes' and self.eyes:                              # each facet's brightness per eye, 8-bit, flyvis order
+            sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
+            if all(len(f) == self.eyes.eye.hexals for f in sight):
+                self.sight = sight
+            elif not getattr(self, 'eye_warned', False):
+                self.eye_warned = True
+                print(f'eyes: {len(sight[0])} facets from the game, the eye model has {self.eyes.eye.hexals}: '
+                      'godot/main.gd EYE_EXTENT and vision.py EXTENT must match', flush=True)
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
-            self.eye_hz, self.eye_gain = None, 0.0                      # re-opened eyes fade in: no startle flash
+            self.eye_hz, self.eye_gain = None, EYE_WARM                 # re-opened eyes warm up, then fade in: no startle flash
             self.note_event('Eyes open: the optic lobes see the arena.' if self.vision else
                             'Eyes closed: no light reaches the optic lobes.')
         elif cmd == 'scene' and name in SCENE_NOTE:
@@ -384,8 +397,9 @@ class Sim:
         # while it is in the air, and fade back in over ~0.75 s after landing (switching the whole visual field on
         # at once startles it like a flash)
         own_motion = w.flight is not None
-        self.eye_gain = max(0.0, min(EYE_GAIN, getattr(self, 'eye_gain', 0.0) + (-0.25 if own_motion else 0.02)))
-        extra = ((self.eye_slots, self.eye_hz * self.eye_gain)
+        g = getattr(self, 'eye_gain', EYE_WARM) + (-0.83 if own_motion else 1 / 15)     # fade, 0..1
+        self.eye_gain = min(1.0, g if g < 0 and not own_motion else max(0.0, g))        # below 0: still warming up
+        extra = ((self.eye_slots, self.eye_hz * self.eye_w * self.eye_gain)
                  if self.vision and self.eye_hz is not None and self.eye_gain > 0 else None)
         rates = b.live_step(senses, CHUNK_MS, *teach, extra=extra)
         self.rates = rates

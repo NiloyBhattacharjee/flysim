@@ -4,7 +4,7 @@ Listens on 127.0.0.1:47800. Protocol: one JSON object per line, both ways.
   server -> game: {"type": "init", ...} once (arena size, 3D neuron positions and colours), then a
                   {"type": "state", ...} every 50 ms of brain time (see sim.Sim.step)
   game -> server: {"cmd": "action"|"scene"|"place"|"move", ...} (see sim.Sim.command), and
-                  {"cmd": "eyes", "w", "h", "l", "r"} ~20 times a second: what each eye sees, base64 8-bit grey
+                  {"cmd": "eyes", "l", "r"} ~20 times a second: each eye's 721 facets, base64 8-bit brightness
 """
 import json
 import os

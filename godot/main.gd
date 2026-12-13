@@ -98,10 +98,9 @@ var brain_touched := false
 var brain_mode := false   # B: the brain fills the screen, stimulation controls on the left
 var stim_buttons := {}
 var fly_cam: Camera3D
-var eye_vps := []         # what each eye sees (left, right): two small cameras on its head, streamed to the brain
-var eye_cams := []
-const EYE_PX := 64
-const EYE_YAW := 0.96     # each eye looks 55 degrees out from straight ahead; 120 degrees wide
+var facet_vp: SubViewport # what its brain gets: one pixel per facet, row 0 left eye, row 1 right (eye_facets.gdshader)
+const EYE_EXTENT := 15    # vision.py EXTENT: 721 facets per eye
+var cube_frame := 0       # the frame the head cameras switched on: their first frames aren't rendered yet
 var brain_pos := PackedVector3Array()
 var sel_neuron := -1
 var drug_buttons := {}
@@ -134,6 +133,7 @@ var tool_buttons := {}
 var test_mode := false
 var test_t := 0.0
 var test_shots := []
+var tune: Array[float] = []
 
 
 func _ready() -> void:
@@ -512,7 +512,7 @@ func build_room(s: float) -> void:
     world_env.fog_enabled = false
     eye_env.fog_enabled = false                         # its eyes see the room as it is (the haze was for the empty arena)
     eye_env.ambient_light_energy = 0.6
-    for c in eye_cams + pov_cams:                      # near planes a little out: the room is 3000 units deep and the
+    for c in pov_cams:                      # near planes a little out: the room is 3000 units deep and the
         c.near = 0.1                                    # depth buffer spreads its precision from near to far
         c.far = 6000.0
     cam.near = 0.5
@@ -1148,7 +1148,10 @@ func on_events(m: Dictionary) -> void:
 
 
 func on_state(m: Dictionary) -> void:
+    var saw: bool = st.get("vision", false) == true
     st = m
+    if (m.get("vision", false) == true) != saw:
+        cube_live()
     send_eyes()
     if m.get("vision") == null:
         ui.eyes_btn.text = "no eye model on the server"
@@ -1355,11 +1358,7 @@ func animate(delta: float) -> void:
             shadow_disc.scale = Vector3(r, 1, r)
             shadow_disc.material_override.albedo_color.a = 0.25 + 0.45 * loom
             bird.position = Vector3(fly.position.x - 2.0 + 2.0 * loom, 10.0 - 8.0 * loom, fly.position.z)
-    if pov:                                            # through its eyes: the cube of cameras sits on its head
-        var head := (fly.global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.36, 0.38, 0.0))).orthonormalized()
-        var faces := cube_faces()
-        for k in 6:
-            pov_cams[k].global_transform = head * Transform3D(faces[k], Vector3.ZERO)
+    if pov:
         ui.pov_view.material.set_shader_parameter("size", ui.pov_view.size)
     if free_cam:                                     # free roam: fly the camera anywhere
         var move := Vector3.ZERO
@@ -1616,6 +1615,9 @@ func build_eyes() -> void:
     eye_env = env
     var eye_mat := ShaderMaterial.new()                       # V: the whole sphere round its head, seen facet by facet
     eye_mat.shader = load("res://compound_eye.gdshader")
+    var facet_mat := ShaderMaterial.new()                     # its brain: the same cube, one sample per facet
+    facet_mat.shader = load("res://eye_facets.gdshader")
+    facet_mat.set_shader_parameter("extent", EYE_EXTENT)
     for k in 6:
         var vp := SubViewport.new()
         vp.size = Vector2i(160, 160)                           # ~16 facets across a face: plenty for 7 samples each
@@ -1632,26 +1634,31 @@ func build_eyes() -> void:
         pov_vps.append(vp)
         pov_cams.append(cam)
         eye_mat.set_shader_parameter("f%d" % k, vp.get_texture())
+        facet_mat.set_shader_parameter("f%d" % k, vp.get_texture())
     ui.pov_view.material = eye_mat
     for n in fly.find_children("*", "VisualInstance3D", true, false):
-        n.layers = 2
+        n.layers = 2                                           # the cube cameras skip layer 2: not its own body
+    facet_vp = SubViewport.new()
+    facet_vp.size = Vector2i(3 * EYE_EXTENT * (EYE_EXTENT + 1) + 1, 2)
+    facet_vp.disable_3d = true
+    facet_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    add_child(facet_vp)
+    var fr := ColorRect.new()
+    fr.size = Vector2(facet_vp.size)
+    fr.material = facet_mat
+    facet_vp.add_child(fr)
     for k in 2:
-        var vp := SubViewport.new()
-        vp.size = Vector2i(EYE_PX, EYE_PX)
-        vp.world_3d = get_viewport().world_3d
-        vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-        add_child(vp)
-        var cam := Camera3D.new()
-        cam.fov = 120
-        cam.near = 0.02
-        cam.far = 80.0
-        cam.environment = env
-        cam.cull_mask = 1                                      # not its own body (layer 2): its legs would fill the lower view
-        vp.add_child(cam)
-        cam.current = true
-        eye_vps.append(vp)
-        eye_cams.append(cam)
-        ui.eye_views[k].texture = vp.get_texture()
+        ui.eye_views[k].texture = facet_vp.get_texture()
+        ui.eye_views[k].material.set_shader_parameter("extent", EYE_EXTENT)
+    cube_live()
+
+
+func cube_live() -> void:
+    # the six head cameras render while you watch through its eyes (V) or its brain sees through them
+    var live: bool = pov or st.get("vision", false)
+    cube_frame = Engine.get_process_frames()
+    for vp in pov_vps:
+        vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
 
 
 func cube_faces() -> Array:
@@ -1661,23 +1668,23 @@ func cube_faces() -> Array:
 
 
 func update_eyes() -> void:
-    for k in 2:
-        var side := -1.0 if k == 0 else 1.0                    # +z is its right
-        var local := Transform3D(Basis(Vector3.UP, -(PI / 2 + side * EYE_YAW)), Vector3(0.34, 0.38, side * 0.07))
-        eye_cams[k].global_transform = (fly.global_transform * local).orthonormalized()
+    # the cube of cameras sits on its head, front face looking where it faces (+x of the fly, +z its right)
+    var head := (fly.global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.36, 0.38, 0.0))).orthonormalized()
+    var faces := cube_faces()
+    for k in 6:
+        pov_cams[k].global_transform = head * Transform3D(faces[k], Vector3.ZERO)
 
 
 func send_eyes() -> void:
     # one picture per eye for each 50 ms brain step, whatever the frame rate, so a slow brain doesn't see
     # bigger jumps between pictures than its own time allows
-    if not st.get("vision", false):
-        return
-    var pics := []
-    for vp in eye_vps:
-        var img: Image = vp.get_texture().get_image()
-        img.convert(Image.FORMAT_L8)                           # its eyes see brightness, not colour
-        pics.append(Marshalls.raw_to_base64(img.get_data()))
-    send({"cmd": "eyes", "w": EYE_PX, "h": EYE_PX, "l": pics[0], "r": pics[1]})
+    if not st.get("vision", false) or Engine.get_process_frames() - cube_frame < 3:
+        return                                                 # a black first look would throw its light adaptation off
+    var img: Image = facet_vp.get_texture().get_image()
+    img.convert(Image.FORMAT_L8)                               # grey already: one byte per facet
+    var data := img.get_data()
+    var n := facet_vp.size.x
+    send({"cmd": "eyes", "l": Marshalls.raw_to_base64(data.slice(0, n)), "r": Marshalls.raw_to_base64(data.slice(n, 2 * n))})
 
 
 # ------------------------------------------------------------------ UI: quiet, monochrome
@@ -2071,19 +2078,18 @@ func build_ui() -> void:
     var ev := VBoxContainer.new()
     ev.add_theme_constant_override("separation", 6)
     ui.eyes_frame.add_child(ev)
-    ev.add_child(caps("What its eyes see"))
+    ev.add_child(caps("What its brain sees: 721 facets per eye"))
     var eh := HBoxContainer.new()
     ev.add_child(eh)
-    var grey := ShaderMaterial.new()
-    grey.shader = Shader.new()
-    grey.shader.code = "shader_type canvas_item; void fragment() { float l = dot(texture(TEXTURE, UV).rgb, vec3(0.299, 0.587, 0.114)); COLOR = vec4(vec3(l), 1.0); }"
     ui.eye_views = []
-    for k in 2:
+    for k in 2:                                                # its facets, as its brain gets them
         var t := TextureRect.new()
         t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        t.custom_minimum_size = Vector2(160, 160)
+        t.custom_minimum_size = Vector2(180, 180)
         t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-        t.material = grey
+        t.material = ShaderMaterial.new()
+        t.material.shader = load("res://eye_hexmap.gdshader")
+        t.material.set_shader_parameter("eye", k)
         eh.add_child(t)
         ui.eye_views.append(t)
     ui.eyes_btn = button("close its eyes", func(): send({"cmd": "vision"}))
@@ -2509,8 +2515,7 @@ func toggle_pov() -> void:
             toggle_brain_mode()
         if ui.charts_panel.visible:
             toggle_charts()
-    for vp in pov_vps:
-        vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if pov else SubViewport.UPDATE_DISABLED
+    cube_live()
     ui.pov_view.visible = pov
 
 
@@ -2767,6 +2772,29 @@ func run_test(delta: float) -> void:
         show_panels()
     if "eyes" in OS.get_cmdline_user_args() and test_t - delta < 0.3 and test_t >= 0.3:
         ui.eyes_frame.visible = true
+    if "eyetune" in OS.get_cmdline_user_args():        # 40 s left alone, eyes open: a still view shouldn't make it jump
+        if test_t >= 2.0:                               # (tune FLY_EYE_GAIN with this)
+            tune.append(float(st.get("run", 0.0)))
+        if test_t - delta < 10.0 and test_t >= 10.0:
+            var f := facet_vp.get_texture().get_image()
+            f.convert(Image.FORMAT_L8)
+            var d := f.get_data()
+            var lo := 255
+            var hi := 0
+            for b in d:
+                lo = mini(lo, b)
+                hi = maxi(hi, b)
+            print("facets: %d bytes, brightness %d..%d" % [d.size(), lo, hi])
+            if test_shots.size() > 0:
+                get_viewport().get_texture().get_image().save_png(test_shots[0])
+        if test_t >= 42.0:
+            var m := 0.0
+            for r in tune:
+                m += r
+            print("eyetune: escape command mean %.1f Hz, max %.0f Hz over %d states, eyes %s, %.1fx slower than real time" % [
+                m / maxf(tune.size(), 1.0), tune.max() if tune.size() else 0.0, tune.size(), str(st.get("vision")), float(st["slow"])])
+            get_tree().quit()
+        return
     if "roomclip" in OS.get_cmdline_user_args():       # orbit the whole room, frames 0.1 s apart: check for flicker
         follow = false
         cam_yaw += delta * 0.25
@@ -2798,8 +2826,6 @@ func run_test(delta: float) -> void:
             send(s[1])
     if test_t - delta < 7.0 and test_t >= 7.0 and test_shots.size() > 0:
         get_viewport().get_texture().get_image().save_png(test_shots[0])
-        for k in eye_vps.size():
-            eye_vps[k].get_texture().get_image().save_png(test_shots[0].replace(".png", "_eye%d.png" % k))
     if test_t - delta < 10.3 and test_t >= 10.3 and test_shots.size() > 1:
         get_viewport().get_texture().get_image().save_png(test_shots[1])
     if test_t >= 11.0:

@@ -1,8 +1,13 @@
-"""The fly's eyes. Godot renders what each eye sees in the 3D arena; a connectome-constrained eye model
+"""The fly's eyes. Godot samples, facet by facet, what each compound eye sees in the 3D world; a connectome-constrained eye model
 (flyvis, Lappalainen et al. 2024, Nature) turns the pictures into the graded activity of every optic lobe
 cell type, column by column; the columnar output cells (Tm, T2/T3, T4/T5) then drive the matching FlyWire
 cells in the whole-brain spiking model, which carries the signal on to the visual projection neurons and the
 rest of the brain.
+
+Facets: Godot (eye_facets.gdshader) gives each of flyvis's 721 ommatidia per eye one blurred, blue-green weighted
+sample of the sphere round the head, 5.8 degrees apart (flyvis's ommatidium width), in flyvis's own hex order and
+frame (+u down, +v toward the back of the head). Each eye's centre looks 75 degrees out from straight ahead, so
+the field runs from ~12 degrees across the midline in front to ~160 degrees behind, as in the real fly.
 
 Why two models: the whole-brain model's spiking neurons cannot compute vision (eye cells use graded
 voltages and dis-inhibition: a silent cell at rest can't be switched on by removing inhibition), so light
@@ -13,7 +18,7 @@ Mapping: FlyWire's column assignment (Matsliah et al. 2024, data/ol_columns.csv)
 lobe cell in a column; the column map is laid out and oriented from wiring (column_layout). Left optic lobe
 cells have no published columns, so each takes the column of the mirror-image right cell of its type nearest
 to it. A cell fires in proportion to how far its flyvis counterpart rises above rest, scaled per type: only
-each type's strongest responses spike, up to MAX_HZ.
+each type's strongest responses spike, up to MAX_HZ (T4/T5: a denser code, see MOTION_QUIET).
 
     python vision.py     # self-check: eye -> brain, looming vs receding vs sweep, and cost per 50 ms
 """
@@ -58,13 +63,18 @@ DT = 1 / 50                 # flyvis integration step (s)
 MAX_HZ = 60.0               # a type's strongest responses (TOP percentile in calibration) fire at this rate
 QUIET, TOP = 99.85, 99.99   # responses below the QUIET percentile stay silent: the eye reports what stands out.
                             # ponytail: sparse on purpose, so eyes + brain keep up with real time on a laptop CPU
+# T4/T5 get a denser code. LPLC2, the looming detector, sums ~250 T4/T5 synapses from all four lobula plate layers
+# over its ~60 degree field and needs outward motion on several arms at once (Klapoetke et al. 2017): with the
+# top 0.15% firing at 60 Hz a loom gave it ~0.1 mV of its 7 mV threshold and no LPLC2 fired. T4/T5 answer only
+# to motion in one direction (Lappalainen et al. 2024), so firing their top 10% stays cheap (brain ~20 ms / 50 ms).
+MOTION_QUIET, MOTION_TOP, MOTION_HZ = 90, 99.5, 400.0     # calibration knobs: LPLC2 selectivity holds from 300 to 1000 Hz
 TRIALS = int(os.environ.get("TRIALS", 12))
 ADAPT = 0.99                # light adaptation (slow, ~5 s): running mean luminance is mapped to grey (0.5)
 torch.set_num_threads(2)    # more threads only fight the brain for the CPU
 torch.set_grad_enabled(False)
-EXTENT = 8                  # eye radius in columns: 217 ommatidia per eye (flyvis trained at 15 = 721; real ~750).
-                            # ponytail: the trained weights are per cell type, so a smaller eye runs them unchanged at
-                            # 3.5x less cost; each flyvis column then drives ~3.7 FlyWire columns. 15 if CPU allows
+EXTENT = 15                 # eye radius in columns: 721 ommatidia per eye, as flyvis was trained (real ~750), ~1 per
+                            # FlyWire column. ~33 ms per 50 ms on 2 threads; 8 (217) is 5x cheaper but sees only the
+                            # middle 90 degrees of each eye. godot/main.gd EYE_EXTENT must match
 
 
 def column_types():
@@ -193,38 +203,48 @@ class Eyes:
         keep = np.isin(brain.label[cells].astype(str), DRIVE)
         self.cells, self.units, self.eyes = cells[keep], units[keep], eyes[keep]
         self.types = sorted(set(str(brain.label[i]) for i in self.cells))
+        self.motion = np.isin(brain.label[self.cells].astype(str), SUB)              # T4/T5: sim.py gains them apart
         self.state0 = self.net.steady_state(1.0, DT, 2)
         self.rest = self.net.simulate(torch.full((2, 5, 1, self.eye.hexals), 0.5), DT,
                                       initial_state=self.state0)[:, -1].numpy()
-        self.lo, self.gain = self.calibrate(brain)
+        self.lo, self.gain, self.hz = self.calibrate(brain)
         self.reset()
 
     def reset(self):
         self.mean, self.clock, self.prev, self.state = None, 0.0, None, self.state0
 
     def calibrate(self, brain):
-        """Per-cell threshold and gain from each type's responses to a textured scene drifting past the eyes."""
+        """Per-cell threshold, gain and top rate from each type's responses to a textured scene drifting past the
+        eyes right, left, down and up: each T4/T5 subtype prefers one of the four, so all four are calibrated alike
+        (drifting one way only set T4b's threshold 4.5x T4d's)."""
         rng = np.random.default_rng(0)
-        tex = np.repeat(np.repeat(rng.random((16, 48)), 8, 0), 8, 1).astype(np.float32)
-        frames = [np.roll(tex, 3 * k, 1)[:, :128] for k in range(60)]
-        self.reset()
-        acts = []
-        for f in frames:
-            acts.append(self._run(np.stack([f, f]), 1))
-        a = np.stack(acts[10:])                                                     # frames x eyes x units
-        drive = (a - self.rest[None]).clip(0)[:, self.eyes, self.units]             # frames x cells
+        tex = np.repeat(np.repeat(rng.random((48, 48)), 8, 0), 8, 1).astype(np.float32)
+        drive = []
+        for axis, sign in ((1, 1), (1, -1), (0, 1), (0, -1)):
+            self.reset()
+            acts = [self._run(self.box(np.stack([f, f])), 1)
+                    for f in (np.roll(tex, sign * 3 * k, axis)[:128, :128] for k in range(60))]
+            drive.append((np.stack(acts[10:]) - self.rest[None]).clip(0)[:, self.eyes, self.units])   # frames x cells
+        drive = np.concatenate(drive)
         label = np.array([str(brain.label[i]) for i in self.cells])
-        lo, gain = np.zeros(len(self.cells)), np.zeros(len(self.cells))
+        lo, gain, hz = np.zeros(len(self.cells)), np.zeros(len(self.cells)), np.zeros(len(self.cells))
         for t in self.types:
             m = label == t
-            a, z = np.percentile(drive[:, m], [QUIET, TOP])
-            lo[m], gain[m] = a, MAX_HZ / max(z - a, 1e-4)
+            q, top, hz[m] = (MOTION_QUIET, MOTION_TOP, MOTION_HZ) if t in SUB else (QUIET, TOP, MAX_HZ)
+            a, z = np.percentile(drive[:, m], [q, top])
+            lo[m], gain[m] = a, hz[m] / max(z - a, 1e-4)
         self.reset()
-        return lo, gain
+        return lo, gain, hz
 
-    def _run(self, img, n):
-        """Feed pictures (2 x H x W) for n flyvis steps, easing in from the last picture. Mean activity per unit."""
-        hexals = self.eye(torch.tensor(img)[:, None])                                 # 2 x 1 x 1 x hexals
+    def box(self, img):
+        """Facets (2 x hexals) from two flat pictures (2 x H x W), for test scenes; the left one is mirrored so
+        both look out the same way."""
+        img = np.stack([img[0][:, ::-1], img[1]]).astype(np.float32)
+        return self.eye(torch.tensor(img)[:, None])[:, 0, 0].numpy()
+
+    def _run(self, facets, n):
+        """Feed facets (2 x hexals) for n flyvis steps, easing in from the last ones. Mean activity per unit."""
+        hexals = torch.tensor(facets, dtype=torch.float32)[:, None, None]             # 2 x 1 x 1 x hexals
         prev = hexals if self.prev is None else self.prev
         self.prev = hexals
         w = torch.arange(1, n + 1, dtype=torch.float32).view(1, n, 1, 1) / n
@@ -233,9 +253,10 @@ class Eyes:
         return torch.stack([s.nodes.activity for s in states], 1).mean(1).numpy()     # eyes x units
 
     def step(self, left, right, seconds):
-        """Two grey images (0..1, H x W) seen for `seconds`. Returns firing rates (Hz) for self.cells."""
-        img = np.stack([left[:, ::-1], right]).astype(np.float32)                    # left eye mirrored: both look out the same way
-        m = img.mean(axis=(1, 2), keepdims=True)
+        """Each eye's facet brightness (0..1, hexals, flyvis order) seen for `seconds`. Returns firing rates (Hz)
+        for self.cells."""
+        img = np.stack([left, right]).astype(np.float32)
+        m = img.mean(axis=1, keepdims=True)
         self.mean = m if self.mean is None else ADAPT * self.mean + (1 - ADAPT) * m
         img = np.clip(0.5 * img / np.maximum(self.mean, 1e-3), 0, 1)                 # adapted: mean -> 0.5
         self.clock += seconds
@@ -245,11 +266,16 @@ class Eyes:
             return None
         act = self._run(img, n)
         drive = (act - self.rest).clip(0)[self.eyes, self.units]
-        return np.clip(self.gain * (drive - self.lo), 0, MAX_HZ)
+        return np.clip(self.gain * (drive - self.lo), 0, self.hz)
 
 
 def self_check():
-    """A dark disc looming, receding, or a bar sweeping, in front of both eyes: which drives escape?"""
+    """A dark disc looming, receding, or a bar sweeping, in front of both eyes: which drives escape?
+
+    Fair test: every stimulus starts from 1 s of adapted grey and runs 1 s, then holds its last frame 0.3 s.
+    The loom is a real approach (half-angle atan(l/v / time to contact), l/v = 100 ms, half-angle 6 to 90 degrees);
+    the recede is the same frames backwards, its disc faded in over the grey second so it doesn't arrive as a
+    dimming flash; the bar crosses the eye in the same second."""
     import time
     from fastbrain import FastBrain
     b = FastBrain(seed=9, fix_smell=True, wiring='il3LN6')
@@ -260,55 +286,63 @@ def self_check():
     b.live_start(eyes.types + ['LPLC2'])
     slot = {int(t): k for k, t in enumerate(b.targets)}
     slots = np.array([slot[int(c)] for c in eyes.cells])
-    H = W = 64
+    H = W = 64                                    # upscaled to the eye's 31 columns: ~2.7 degrees per pixel
+    N, HOLD, LEAD = 20, 6, 20                     # 50 ms frames
     yy, xx = np.mgrid[0:H, 0:W]
-    c = (H - 1) / 2
+    disc = (yy - (H - 1) / 2) ** 2 + (xx - (W - 1) / 2) ** 2
+    r = [min(32.0, np.degrees(np.arctan2(0.1, (N - k) * 0.05)) / 2.7) for k in range(1, N + 1)]   # px
 
-    def frame(kind, k, n):
+    def frame(kind, k):
         f = np.full((H, W), 0.6, np.float32)
+        if k < 0:
+            if kind == 'recede':
+                f[disc < r[-1] ** 2] = 0.6 - 0.55 * (k + LEAD + 1) / LEAD
+            return f
+        k = min(k, N - 1)
         if kind == 'loom':
-            r = 2 + 28 * (k / (n - 1)) ** 3
-            f[(yy - c) ** 2 + (xx - c) ** 2 < r * r] = 0.05
+            f[disc < r[k] ** 2] = 0.05
         elif kind == 'recede':
-            r = 30 - 28 * (k / (n - 1)) ** (1 / 3)
-            f[(yy - c) ** 2 + (xx - c) ** 2 < r * r] = 0.05
+            f[disc < r[N - 1 - k] ** 2] = 0.05
         elif kind == 'sweep':
-            x0 = -8 + 80 * k / (n - 1)
+            x0 = -8 + 80 * k / (N - 1)
             f[:, (xx[0] > x0) & (xx[0] < x0 + 8)] = 0.05
         return f
 
-    out, seen = {}, {}
+    out, lplc2, seen = {}, {}, {}
     for kind in ('loom', 'recede', 'sweep'):
-        peaks, lp, opt = [], [], []
+        spikes, lp, opt = [], [], []
         t_eye = t_brain = 0.0
         for _ in range(TRIALS):
             b.rest()
             eyes.reset()
-            best = lpk = 0.0
-            for k in range(-20, 12):                              # 1 s looking at the first frame, then 12 x 50 ms
-                f = frame(kind, max(k, 0), 12)
+            n = lpk = 0
+            for k in range(-LEAD, N + HOLD):
+                f = frame(kind, k)
+                facets = eyes.box(np.stack([f, f]))               # Godot's job in the app: not timed
                 t1 = time.perf_counter()
-                hz = eyes.step(f, f, 0.05)
+                hz = eyes.step(*facets, 0.05)
                 t2 = time.perf_counter()
                 rates = np.zeros(len(b.targets))
                 if hz is not None:
                     rates[slots] = hz
-                r = b.run(500, rates) / 0.05
+                c = b.run(500, rates)
                 t_eye, t_brain = t_eye + t2 - t1, t_brain + time.perf_counter() - t2
                 if k >= 0:
-                    best = max(best, b.type_rate(r, 'DNp01'))
-                    lpk = max(lpk, r[b.groups['LPLC2']].mean())
-                    opt.append((r[eyes.cells] > 0).mean())
-            peaks.append(best)
+                    n += c[b.groups['DNp01']].sum()
+                    lpk = max(lpk, (c[b.groups['LPLC2']] > 0).sum())
+                    opt.append((c[eyes.cells] > 0).mean())
+            spikes.append(n)
             lp.append(lpk)
-        out[kind], seen[kind] = np.mean(peaks), np.mean(opt)
-        steps = TRIALS * 32
-        print(f'{kind:7s} escape neuron peak {out[kind]:5.0f} Hz ({np.count_nonzero(peaks)}/{TRIALS} fired), '
-              f'LPLC2 peak {np.mean(lp):5.1f} Hz, optic cells firing {100 * np.mean(opt):4.1f}%   '
+        out[kind], lplc2[kind], seen[kind] = np.mean(spikes), np.mean(lp), np.mean(opt)
+        steps = TRIALS * (LEAD + N + HOLD)
+        print(f'{kind:7s} escape neuron DNp01 {out[kind]:5.1f} spikes ({np.count_nonzero(spikes)}/{TRIALS} fired), '
+              f'LPLC2 firing at once {lplc2[kind]:5.1f} of {len(b.groups["LPLC2"])}, optic cells firing {100 * np.mean(opt):4.1f}%   '
               f'(eyes {t_eye / steps * 1000:.0f} ms, brain {t_brain / steps * 1000:.0f} ms per 50 ms)')
-    assert max(seen.values()) > 0.01 and min(seen.values()) > 0, 'the optic lobes should fire when the eyes see something'
-    print('looming drives the escape neuron hardest' if out['loom'] > max(out['recede'], out['sweep']) else
-          'not selective: receding or sweeping objects drive escape as much as looming ones')
+    # only the stimulus frames count now, not the 1 s of grey: ~0.5-1% of optic cells fire, so 0.1% is the floor
+    assert max(seen.values()) > 0.001 and min(seen.values()) > 0, 'the optic lobes should fire when the eyes see something'
+    assert lplc2['loom'] > max(lplc2['recede'], lplc2['sweep']), 'LPLC2 should prefer looming (Klapoetke et al. 2017)'
+    assert out['loom'] > max(out['recede'], out['sweep']), 'looming should drive the escape neuron hardest'
+    print('looming drives LPLC2 and the escape neuron hardest')
 
 
 if __name__ == '__main__':
