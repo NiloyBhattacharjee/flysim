@@ -63,14 +63,15 @@ rubbing its front legs together.
 The fly sees the room through its compound eyes. Six cameras on its head render the whole sphere around
 it, and each of the 721 facets of each eye takes one blurred sample of it, 5.8 degrees from the next. Each
 sample is weighted like its photoreceptors, which see blue-green and barely see red. Each eye's centre looks
-75 degrees out to the side, so an eye sees from just across the midline in front to about 160 degrees
-behind. This happens once every 50 ms of brain time. An eye model
+75 degrees out to the side, so at eye level an eye sees from straight ahead to 150 degrees round
+(up to 160 above and below). This happens once every 50 ms of brain time. An eye model
 ([flyvis](https://github.com/TuragaLab/flyvis), Lappalainen et al. 2024) built on the optic lobe
 connectome turns the facets into the activity of every optic lobe cell type. Its output cells (Tm,
 T2/T3 and the T4/T5 motion detectors, 26,000 of them) then drive the matching FlyWire neurons, column
 by column. From there, the whole-brain model carries the signal on. Press **V** to see all round its head, or **I** to see each eye's facets exactly as its brain gets them,
 and B to watch the optic lobes light up when something moves. **Close its eyes** in that panel to stop
-it: the eyes cost about 1.5x in speed.
+it: the eye model takes ~35-55 ms per 50 ms on two CPU threads, beside the brain (with them open, the
+game kept real time on the test laptop).
 
 ### Brain mode (B)
 

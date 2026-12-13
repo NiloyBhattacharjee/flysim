@@ -100,6 +100,7 @@ var stim_buttons := {}
 var fly_cam: Camera3D
 var facet_vp: SubViewport # what its brain gets: one pixel per facet, row 0 left eye, row 1 right (eye_facets.gdshader)
 const EYE_EXTENT := 15    # vision.py EXTENT: 721 facets per eye
+var cube_frame := 0       # the frame the head cameras switched on: their first frames aren't rendered yet
 var brain_pos := PackedVector3Array()
 var sel_neuron := -1
 var drug_buttons := {}
@@ -1655,6 +1656,7 @@ func build_eyes() -> void:
 func cube_live() -> void:
     # the six head cameras render while you watch through its eyes (V) or its brain sees through them
     var live: bool = pov or st.get("vision", false)
+    cube_frame = Engine.get_process_frames()
     for vp in pov_vps:
         vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
 
@@ -1676,8 +1678,8 @@ func update_eyes() -> void:
 func send_eyes() -> void:
     # one picture per eye for each 50 ms brain step, whatever the frame rate, so a slow brain doesn't see
     # bigger jumps between pictures than its own time allows
-    if not st.get("vision", false):
-        return
+    if not st.get("vision", false) or Engine.get_process_frames() - cube_frame < 3:
+        return                                                 # a black first look would throw its light adaptation off
     var img: Image = facet_vp.get_texture().get_image()
     img.convert(Image.FORMAT_L8)                               # grey already: one byte per facet
     var data := img.get_data()

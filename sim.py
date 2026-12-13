@@ -232,6 +232,10 @@ class Sim:
             sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
             if all(len(f) == self.eyes.eye.hexals for f in sight):
                 self.sight = sight
+            elif not getattr(self, 'eye_warned', False):
+                self.eye_warned = True
+                print(f'eyes: {len(sight[0])} facets from the game, the eye model has {self.eyes.eye.hexals}: '
+                      'godot/main.gd EYE_EXTENT and vision.py EXTENT must match', flush=True)
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
             self.eye_hz, self.eye_gain = None, EYE_WARM                 # re-opened eyes warm up, then fade in: no startle flash
