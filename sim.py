@@ -127,9 +127,13 @@ REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'des
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
 
-# How strongly what its eyes see drives the brain. The eye model was tuned on the dim arena; the lit, high-contrast
-# bedroom at full strength drives its escape neuron from a still view. Calibration knob: raise it for jumpier eyes.
+# How strongly what its eyes see drives the brain. Calibration knob: raise it for jumpier eyes. Retuned for the
+# 721-facet eyes (godot test eyetune, 40 s left alone in the bedroom): 0.3 never jumped (escape command peak
+# 20-40 Hz, 2 runs); 0.6 and 1.0 jumped within ~5 s from what it saw while walking.
 EYE_GAIN = float(os.environ.get('FLY_EYE_GAIN', 0.3))
+# Newly opened eyes start adapted to plain grey, so their first look at the room is a flash to them (it fired the
+# escape neuron ~0.7 s in): they see for 1 s (20 steps of +0.02) before they drive the brain.
+EYE_WARM = -0.4
 
 
 class Sim:
@@ -230,7 +234,7 @@ class Sim:
                 self.sight = sight
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
-            self.eye_hz, self.eye_gain = None, 0.0                      # re-opened eyes fade in: no startle flash
+            self.eye_hz, self.eye_gain = None, EYE_WARM                 # re-opened eyes warm up, then fade in: no startle flash
             self.note_event('Eyes open: the optic lobes see the arena.' if self.vision else
                             'Eyes closed: no light reaches the optic lobes.')
         elif cmd == 'scene' and name in SCENE_NOTE:
@@ -385,7 +389,8 @@ class Sim:
         # while it is in the air, and fade back in over ~0.75 s after landing (switching the whole visual field on
         # at once startles it like a flash)
         own_motion = w.flight is not None
-        self.eye_gain = max(0.0, min(EYE_GAIN, getattr(self, 'eye_gain', 0.0) + (-0.25 if own_motion else 0.02)))
+        g = getattr(self, 'eye_gain', EYE_WARM) + (-0.25 if own_motion else 0.02)
+        self.eye_gain = min(EYE_GAIN, g if g < 0 and not own_motion else max(0.0, g))   # below 0: still warming up
         extra = ((self.eye_slots, self.eye_hz * self.eye_gain)
                  if self.vision and self.eye_hz is not None and self.eye_gain > 0 else None)
         rates = b.live_step(senses, CHUNK_MS, *teach, extra=extra)
