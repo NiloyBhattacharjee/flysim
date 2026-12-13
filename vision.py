@@ -208,6 +208,13 @@ class Eyes:
         self.rest = self.net.simulate(torch.full((2, 5, 1, self.eye.hexals), 0.5), DT,
                                       initial_state=self.state0)[:, -1].numpy()
         self.lo, self.gain, self.hz = self.calibrate(brain)
+        # the I panel's map: per facet, its most active motion detector (T4/T5, each type's units are in facet order)
+        ftype = np.array([t.decode() if isinstance(t, bytes) else str(t) for t in self.net.connectome.nodes.type[:]])
+        label = brain.label[self.cells].astype(str)
+        self.flow_units = np.stack([np.flatnonzero(ftype == t) for t in SUB])                  # 8 x hexals
+        first = [np.flatnonzero(label == t)[0] for t in SUB]
+        self.flow_lo, self.flow_gain = self.lo[first, None], (self.gain / self.hz)[first, None]
+        self.flow = None
         self.reset()
 
     def reset(self):
@@ -265,6 +272,8 @@ class Eyes:
         if n == 0:
             return None
         act = self._run(img, n)
+        f = (act - self.rest).clip(0)[:, self.flow_units]                                       # eyes x 8 x hexals
+        self.flow = (255 * np.clip(self.flow_gain * (f - self.flow_lo), 0, 1).max(1)).astype(np.uint8)
         drive = (act - self.rest).clip(0)[self.eyes, self.units]
         return np.clip(self.gain * (drive - self.lo), 0, self.hz)
 

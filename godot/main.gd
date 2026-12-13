@@ -101,6 +101,7 @@ var fly_cam: Camera3D
 var facet_vp: SubViewport # what its brain gets: one pixel per facet, row 0 left eye, row 1 right (eye_facets.gdshader)
 const EYE_EXTENT := 15    # vision.py EXTENT: 721 facets per eye
 var cube_frame := 0       # the frame the head cameras switched on: their first frames aren't rendered yet
+var flow_tex: ImageTexture  # its motion detectors per facet, from the server (eye_hexmap.gdshader overlays it)
 var brain_pos := PackedVector3Array()
 var sel_neuron := -1
 var drug_buttons := {}
@@ -119,7 +120,7 @@ const TOP_BAR := 84
 # the views, one at a time, switched from the top bar or by key: [name, tab label, how to move around in it]
 const VIEWS := [["fly", "Fly  F", "right-drag orbit   ·   wheel zoom   ·   arrows move the fly   ·   space pause   ·   H hide panels"],
     ["room", "Room  R", "right-drag orbit   ·   pick a tool under Place, then click a surface   ·   H hide panels"],
-    ["eyes", "Eyes  V", "its compound eyes opened flat: ~780 facets each, centre is ahead, black wedge is behind it   ·   H hide panels"],
+    ["eyes", "Eyes  V", "its compound eyes opened flat: ~780 facets each, centre is ahead, black wedge is behind it   ·   X as we'd see it   ·   H hide panels"],
     ["free", "Free  G", "WASD move   ·   Q / E down, up   ·   Shift fast   ·   right-drag look   ·   H hide panels"],
     ["brain", "Brain  B", "click a neuron to inspect it   ·   right-drag turn   ·   wheel zoom"],
     ["charts", "Charts  C", "every signal it sends and feels, live"]]
@@ -1153,6 +1154,7 @@ func on_state(m: Dictionary) -> void:
     if (m.get("vision", false) == true) != saw:
         cube_live()
     send_eyes()
+    show_flow(m.get("eye_flow"))
     if m.get("vision") == null:
         ui.eyes_btn.text = "no eye model on the server"
     else:
@@ -1482,6 +1484,9 @@ func _unhandled_input(event: InputEvent) -> void:
             show_panels()
         elif event.keycode == KEY_I:
             ui.eyes_frame.visible = not ui.eyes_frame.visible
+        elif event.keycode == KEY_X and pov:                    # its facets <-> the clear panorama they sample
+            var m: ShaderMaterial = ui.pov_view.material
+            m.set_shader_parameter("clear", not m.get_shader_parameter("clear"))
         elif event.keycode == KEY_SPACE:
             send({"cmd": "action", "name": "pause"})
 
@@ -1658,6 +1663,7 @@ func cube_live() -> void:
     var live: bool = pov or st.get("vision", false)
     cube_frame = Engine.get_process_frames()
     for vp in pov_vps:
+        vp.size = Vector2i(512, 512) if pov else Vector2i(160, 160)   # sharp for you to watch; its brain needs ~6 px a facet
         vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
 
 
@@ -1673,6 +1679,23 @@ func update_eyes() -> void:
     var faces := cube_faces()
     for k in 6:
         pov_cams[k].global_transform = head * Transform3D(faces[k], Vector3.ZERO)
+
+
+func show_flow(b64) -> void:
+    if not b64 is String:                                       # eyes closed: no orange left frozen on the panel
+        if flow_tex != null:
+            for t in ui.eye_views:
+                t.material.set_shader_parameter("has_flow", false)
+            flow_tex = null
+        return
+    var img := Image.create_from_data(facet_vp.size.x, 2, false, Image.FORMAT_L8, Marshalls.base64_to_raw(b64))
+    if flow_tex == null:
+        flow_tex = ImageTexture.create_from_image(img)
+        for t in ui.eye_views:
+            t.material.set_shader_parameter("flow", flow_tex)
+            t.material.set_shader_parameter("has_flow", true)
+    else:
+        flow_tex.update(img)
 
 
 func send_eyes() -> void:
@@ -2072,7 +2095,7 @@ func build_ui() -> void:
     # what its eyes see (I): the two pictures sent to its optic lobes, in grey like the brain gets them
     ui.eyes_frame = glass_panel()
     ui.eyes_frame.add_theme_stylebox_override("panel", flat("#0c0c10f2", LINE, 4, 10))
-    ui.eyes_frame.position = Vector2(274, 520)
+    ui.eyes_frame.position = Vector2(284, 106)                 # top of the middle: clear of the bottom bar
     ui.eyes_frame.visible = false
     root.add_child(ui.eyes_frame)
     var ev := VBoxContainer.new()
@@ -2085,13 +2108,14 @@ func build_ui() -> void:
     for k in 2:                                                # its facets, as its brain gets them
         var t := TextureRect.new()
         t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        t.custom_minimum_size = Vector2(180, 180)
+        t.custom_minimum_size = Vector2(220, 220)
         t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         t.material = ShaderMaterial.new()
         t.material.shader = load("res://eye_hexmap.gdshader")
         t.material.set_shader_parameter("eye", k)
         eh.add_child(t)
         ui.eye_views.append(t)
+    ev.add_child(label("left eye  ·  right eye      grey: light on each facet   orange: its motion detectors firing", DIM, 12))
     ui.eyes_btn = button("close its eyes", func(): send({"cmd": "vision"}))
     ev.add_child(ui.eyes_btn)
     # centre: status and a quiet mission notice
@@ -2770,6 +2794,7 @@ func run_test(delta: float) -> void:
         set_view("eyes")
         panels_hidden = "nopanels" in OS.get_cmdline_user_args()
         show_panels()
+        ui.pov_view.material.set_shader_parameter("clear", "clear" in OS.get_cmdline_user_args())
     if "eyes" in OS.get_cmdline_user_args() and test_t - delta < 0.3 and test_t >= 0.3:
         ui.eyes_frame.visible = true
     if "eyetune" in OS.get_cmdline_user_args():        # 40 s left alone, eyes open: a still view shouldn't make it jump

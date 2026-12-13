@@ -242,7 +242,7 @@ class Sim:
                       'godot/main.gd EYE_EXTENT and vision.py EXTENT must match', flush=True)
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
-            self.eye_hz, self.eye_gain = None, EYE_WARM                 # re-opened eyes warm up, then fade in: no startle flash
+            self.eye_hz, self.eye_gain, self.eyes.flow = None, EYE_WARM, None                 # re-opened eyes warm up, then fade in: no startle flash
             self.note_event('Eyes open: the optic lobes see the arena.' if self.vision else
                             'Eyes closed: no light reaches the optic lobes.')
         elif cmd == 'scene' and name in SCENE_NOTE:
@@ -443,6 +443,8 @@ class Sim:
             'escaped': w.escaped, 'mouth': w.mouth_blocked, 'walking': w.walking, 'speed': SPEEDS[self.speed][0],
             'shadow': -1.0 if w.shadow is None else round(w.loom(), 2), 'keep': w.keep_scaring,
             'vision': self.vision if self.eyes else None,
+            'eye_flow': (base64.b64encode(self.eyes.flow.tobytes()).decode()      # its motion detectors, per facet
+                         if self.eyes and self.vision and self.eyes.flow is not None else None),
             'eat': round(eat), 'run': round(run), 'joy': round(self.joy, 3), 'hurt': round(self.hurt, 3),
             'frus': round(w.frustration, 3), 'gave_up': bool(w.gave_up),
             'values': {k: round(x, 3) for k, x in self.values.items()}, 'teach': list(teach),
