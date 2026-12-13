@@ -198,10 +198,17 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install brian2 "numpy<2.3" pandas pyarrow joblib rich textual numba
 winget install GodotEngine.GodotEngine          # once, for the 3D game
 .venv\Scripts\python -m pip install flyvis       # optional, its eyes (pulls in PyTorch)
-.venv\Scriptslyvis download-pretrained
+.venv\Scripts\flyvis download-pretrained
 ```
 
-Without flyvis the game runs as before, with the fly blind. `FLYBRAIN_EYES=0` turns the eyes off.
+Without flyvis the game runs as before, with the fly blind. Environment knobs:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FLYBRAIN_EYES=0` | on | turns the eyes off |
+| `FLY_EYE_GAIN` | 0.3 | how strongly its brightness and form channels (Tm, T2/T3) drive the brain; higher makes it jumpier |
+| `FLY_MOTION_GAIN` | 1.0 | the same for its motion detectors (T4/T5); below ~0.6 looming stops standing out |
+| `FLYBRAIN_PORT` | 47800 | the brain server's port (the game takes `-- port=N`), to run a second copy |
 
 Loading the connectome takes about a minute. Brian2 2.9 breaks with NumPy 2.4, hence the pin.
 
@@ -232,6 +239,11 @@ The game has a test mode that plays itself and saves screenshots
 `heatlamp`, `male`, `charts`, `freecam`). `-- test brainclip shot=FOLDER` saves 10 frames a second
 of the brain alone, which is how the GIF above was made; `-- test chartclip shot=FOLDER` does the same for chart mode.
 
+For the eyes: `eyes` opens the facet panel, `eyesbrain` is Brain mode with the panel open (the
+screenshot above), `pov` the Eyes view (add `nopanels` to hide the panels and `clear` for the clear
+panorama), and `eyetune` leaves the fly alone in the bedroom for 40 s and prints its escape command,
+for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
+
 </details>
 
 ## How it works
@@ -241,7 +253,7 @@ of the brain alone, which is how the GIF above was made; `-- test chartclip shot
  (who connects to whom)      LIF neurons      world,      50 ms of brain          3D arena, fly,
                               in numba         feelings,   time per message         brain, UI
                                    ▲           missions                                  │
-                                   └── vision.py: flyvis eye model <── what each eye sees ┘
+                                   └── vision.py: flyvis eye model <── 721 facets per eye ┘
 ```
 
 - **The neuron model** is the leaky integrate-and-fire model of
@@ -259,7 +271,12 @@ of the brain alone, which is how the GIF above was made; `-- test chartclip shot
   flyvis computes the optic lobe with graded neurons trained to see motion, and its output cells drive the
   FlyWire ones. FlyWire's column map ([Matsliah et al. 2024](https://www.nature.com/articles/s41586-024-07981-1))
   places each right optic lobe cell on the eye. Left cells take the column of their mirror-image twin.
-  `python vision.py` tests it.
+  Godot does the optics: `godot/eye_facets.gdshader` samples the six head cameras once per facet, in
+  flyvis's own hex order, and sends 2 x 721 brightness bytes every 50 ms. Each cell type is calibrated
+  on a texture drifting in four directions: most types fire only their strongest responses, while the
+  motion detectors (T4/T5) fire a dense code, because the looming detectors need many at once.
+  `python vision.py` tests it: a looming disc must drive the looming detectors and the escape neuron
+  harder than the same disc receding or a bar sweeping past.
 - **The body is animated, not simulated.** The connectome is the brain only, so walking, eating and
   jumping are triggered by the brain's real command neurons: MN9 (eat), the giant fiber DNp01
   (escape), MDN (backward), DNp09 (forward) and DNa02 (steer). The legs and wings are animation on
@@ -337,6 +354,7 @@ barely changes where it walks yet.
 | `valence.py` | Builds the pleasure and pain neuron groups |
 | `mind.py` | Its mind: arousal, broadcast, perturbational complexity, confidence scores |
 | `vision.py`, `data/ol_columns.csv` | Its eyes: flyvis optic lobe model, mapped onto FlyWire's columns |
+| `godot/eye_facets.gdshader`, `eye_hexmap.gdshader`, `compound_eye.gdshader` | Its facets as its brain gets them, the I panel's hex map, the Eyes view |
 | `model.py`, `example.ipynb`, `figures.ipynb` | The original model and paper notebooks |
 
 ## Built on
