@@ -173,6 +173,29 @@ JO-C/E cell of one antenna at 150 Hz, and only the ipsilateral DNb05 picks up a 
 WPN (Suver et al. 2019), so the top JO targets stand in for them. In real flies wind direction is passed on through the
 wedge (Suver et al. 2019); here that relay stays silent, so there is nothing to steer with.
 
+**Cold mornings** (the firing is wiring, its effect on sleep is a labelled link). In real flies, cold-sensing
+projection neurons make GABA synapses onto the clock neurons DN1a and keep them quiet, heat PNs excite them, and quiet
+DN1a means more sleep in the morning (Alpert et al. 2020 Curr Biol; Jin et al. 2021). FlyWire has the same wiring:
+VP2+_adPN (+266 synapses) and VP2_adPN (+142) onto DN1a, and the GABA cold PN VP3+_vPN (-202). The room has a
+temperature (*Room warmer / Room colder* on the Act page, `{"cmd": "room", "c": degrees}`, 10-35 C, shown by the clock).
+25 C is neutral and drives nothing, as before; warmer drives both antennae's heat receptors (TRN_VP2), colder their cold
+receptors (TRN_VP3a/b), at full strength 10 degrees away. Measured (`experiments/cold_sleep.py`, 8 seeds, 1 s each;
+DN1a left / right, Hz, +- sd across seeds ~1-3):
+
+| | none | heat | heat + cold | cold | 35 C room | 35 C room + cold spot under it | 15 C room |
+|---|---|---|---|---|---|---|---|
+| DN1a | 0 / 0 | 35 / 16 | 5 / 0.6 | 0 / 0 | 35 / 16 | 18 / 4 | 0 / 0 |
+| VP3+_vPN (cold PN) | 0 | 0 | 76 | 90 | 0 | 44 | 89 |
+
+Cold cuts warm DN1a by 89% (heat + cold) and by 57% with the cold spot at half strength. DN1a is silent at rest, so cold
+alone can't make it quieter than a neutral room: cold matters only against warmth. DN1a's left side fires about twice its
+right. DN1a's real outputs are largely peptides, not in the connectome, so the step to sleep is a rule: from 06:00 to
+12:00 DN1a's smoothed firing outweighs up to 30% of sleep need (full at 20 Hz). A warm morning keeps a sleepy fly up and
+wakes it sooner; a cold spot or a cold room takes that away. In the game (`python sim.py`), a 35 C room drives DN1a at
+~22 Hz and a cold spot under the fly brings it to ~13, and at 105% sleep need a warm fly stays awake where a neutral one
+falls asleep. Asleep, its senses reach the brain at 30%, so warmth wakes it only weakly. The brain needed no new input
+for this (a steady bias current was considered: heat gives DN1a a baseline through the wiring instead).
+
 ### Chart mode (C)
 
 ![Chart mode, live: the fly is given sugar, scared, then courted by a male, while every chart updates](docs/chart-mode.gif)
@@ -183,7 +206,7 @@ Press **C** to track everything at once while you watch the fly act. On the left
 on the fly and its live brain. On the right:
 
 - **Commands to its body**: the eat, escape, backward, forward, steering and heat/humidity
-  command neurons, last 10 s.
+  command neurons, and the clock neurons DN1a, last 10 s.
 - **Feelings**: pleasure, pain, frustration, hunger and sleep need, last 60 s.
 - **Regions firing**: the share of each brain region's cells firing right now.
 - **Senses**: its taste, touch, shadow, smell and temperature receptors, last 10 s.
@@ -193,7 +216,7 @@ on the fly and its live brain. On the right:
 
 | | |
 |---|---|
-| **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. |
+| **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. A warm room keeps it up in the morning through its clock neurons DN1a, and cold takes that away (see *Cold mornings*). |
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
@@ -358,6 +381,8 @@ What is added on top, and labelled as such in the game:
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
   The real sleep-drive (ER5, the R2 ring neurons) and clock neurons (s-LNv, l-LNv, LNd) are driven by
   sleep need and time of day so you can see them, but in this model they barely affect anything else.
+  One link is added on purpose: the clock neurons DN1a fire for warmth and fall silent with cold through the wiring,
+  and in the morning their firing counts as a wake vote (a rule; Alpert et al. 2020, see *Cold mornings*).
 - **The male** is scripted. Only her response is the brain: his song drives her hearing organ at about
   360 Hz and her escape neuron to about 60 Hz. Her courtship-decision neurons (pC1, vpoEN) never respond.
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
