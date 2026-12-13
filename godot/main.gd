@@ -1682,7 +1682,11 @@ func update_eyes() -> void:
 
 
 func show_flow(b64) -> void:
-    if not b64 is String:
+    if not b64 is String:                                       # eyes closed: no orange left frozen on the panel
+        if flow_tex != null:
+            for t in ui.eye_views:
+                t.material.set_shader_parameter("has_flow", false)
+            flow_tex = null
         return
     var img := Image.create_from_data(facet_vp.size.x, 2, false, Image.FORMAT_L8, Marshalls.base64_to_raw(b64))
     if flow_tex == null:
