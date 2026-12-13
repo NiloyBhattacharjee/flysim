@@ -407,8 +407,8 @@ What is added on top, and labelled as such in the game:
   50 ms steps (jumps); standing still: 0. The veer comes from the motion channels alone (with them off: L-R ~0),
   the jumps from the brightness/form channels alone (with those off: none). Lowering MOTION_GAIN to 0.6, the lowest
   tested that still lets a loom beat a receding disc, leaves +29 Hz. The head (DNp15, below) leans ~+8 deg right in
-  this scene whether it walks or stands (right DNp15 ~60 Hz, left ~0; open loop); in `python vision.py`'s still drum
-  it stays at 0. Nothing is added to hide the veer: shutting the eyes while walking would also blind its looming
+  this scene whether it walks or stands (right DNp15 ~60 Hz, left ~0; open loop); in `python vision.py`'s still room,
+  eyes on the head, it parks at ~+7 (grey: 0). Nothing is added to hide the veer: shutting the eyes while walking would also blind its looming
   escape, and the efference copy real flies use cancels the view of their own turns (HS/VS in flight saccades, Kim
   et al. 2015, 2017; in flight, Fenk et al. 2021), not of walking straight ahead. Walking raises HS gain (Chiappe
   et al. 2010) and adds a signal of the fly's own turning (Fujiwara et al. 2017); neither cancels straight-ahead
@@ -425,8 +425,8 @@ What is added on top, and labelled as such in the game:
   not because the test shows it: the loop gain is ~0.3-0.45, under 1. A still scene should leave the head centred,
   but HS to DNp15 is lopsided like DNa02: standing still in the walk scene (a checker floor 1 mm below, striped
   wall; any floor contrast 0.1-0.4) fires the right DNp15 ~40-60 Hz and the left 0 (the right HSE fires harder too), driven
-  by the motion channels, and the head parks at about +7 deg (vision.py, eyes on the head; ~+8 open loop in
-  `experiments/optomotor.py walk`). A still drum gives 0/0. Nothing is subtracted to hide it.
+  by the motion channels, and the head parks at about +7 to +9 deg (vision.py, eyes on the head; ~+8 open loop in
+  `experiments/optomotor.py walk`). A still drum gives 0/0 (`experiments/optomotor.py`). Nothing is subtracted to hide it.
   `-- test head` in Godot switches each DNp15 on in turn. The proboscis stays on the body.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
