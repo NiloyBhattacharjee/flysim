@@ -279,7 +279,7 @@ about 900 MB of RAM. Tapping works, but the keyboard shortcuts and right-drag do
 
 The game has a test mode that plays itself and saves screenshots
 (`python play3d.py -- test brainmode shot=a.png shot=b.png shot=brain.png`; other modes:
-`heatlamp`, `male`, `charts`, `freecam`). `-- test brainclip shot=FOLDER` saves 10 frames a second
+`heatlamp`, `male`, `charts`, `freecam`, `head`). `-- test brainclip shot=FOLDER` saves 10 frames a second
 of the brain alone, which is how the GIF above was made; `-- test chartclip shot=FOLDER` does the same for chart mode.
 
 For the eyes: `eyes` opens the facet panel, `eyesbrain` is Brain mode with the panel open (the
@@ -393,6 +393,13 @@ What is added on top, and labelled as such in the game:
   synapses, which may be incomplete tracing. (Until this test
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
+  **The head does follow the drum.** DNp15 takes its own side's HS input to the neck motor centre (Suver et al. 2016),
+  and switching on one side's HS cells turns the head toward that side (Haikala et al. 2013), so the head turns
+  toward the DNp15 that fires harder: with the drum. sim.py integrates the right-minus-left difference into head yaw
+  (0.15 deg/s per Hz, 1 s leak back to centre, clamped at +-15 deg; these are game choices, not measured). The game's
+  eye cameras ride the head, so the loop is closed as in a real fly: in `python vision.py` a 60 deg/s drum turns the
+  head to +15 deg clockwise and -14 deg counter-clockwise within ~1.5 s, without ringing. `-- test head` in Godot
+  switches each DNp15 on in turn. The proboscis stays on the body.
 
   The same lopsidedness meets its own walking, since the eyes stay open while it walks (sim.py shuts them only in
   flight). Walking forward makes front-to-back flow on both eyes, which a symmetric brain would cancel; here the

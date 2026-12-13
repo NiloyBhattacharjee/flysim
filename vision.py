@@ -75,6 +75,31 @@ torch.set_grad_enabled(False)
 EXTENT = 15                 # eye radius in columns: 721 ommatidia per eye, as flyvis was trained (real ~750), ~1 per
                             # FlyWire column. ~33 ms per 50 ms on 2 threads; 8 (217) is 5x cheaper but sees only the
                             # middle 90 degrees of each eye. godot/main.gd EYE_EXTENT must match
+FACET, CENTRE = 5.8, 75.0   # degrees between facets, and from straight ahead to each eye's centre (eye_facets.gdshader)
+
+
+def facet_dirs(left, front=1):
+    """Unit view direction per facet (hexals x 7 blur samples x 3; Godot axes: +x right, +y up, -z ahead), exactly as
+    godot/eye_facets.gdshader samples them. front=-1 replays the old, mirrored frame (experiments/optomotor.py)."""
+    n, uv = EXTENT, []
+    for u in range(-n, n + 1):
+        for v in range(max(-n, -n - u), min(n, n - u) + 1):
+            uv.append((u, v))
+    uv = np.array(uv, float)
+    c = FACET * np.stack([-front * 0.8660254 * uv[:, 1], -(uv[:, 0] + 0.5 * uv[:, 1])], 1)
+    a = np.arange(7) * np.pi / 3
+    off = 0.4 * FACET * np.stack([np.cos(a), np.sin(a)], 1)
+    off[0] = 0
+    deg = c[:, None] + off[None]
+    r = np.radians(np.linalg.norm(deg, axis=-1))
+    w = deg / np.maximum(np.linalg.norm(deg, axis=-1, keepdims=True), 1e-9) * np.sin(r)[..., None]
+    d = np.stack([w[..., 0], w[..., 1], -np.cos(r)], -1)
+    A = np.radians(CENTRE)
+    d = np.stack([d[..., 0] * np.cos(A) - d[..., 2] * np.sin(A), d[..., 1], d[..., 0] * np.sin(A) + d[..., 2] * np.cos(A)], -1)
+    if left:
+        d[..., 0] *= -1
+    return d
+
 
 
 def column_types():
@@ -359,6 +384,36 @@ def self_check():
     assert lplc2['loom'] > max(lplc2['recede'], lplc2['sweep']), 'LPLC2 should prefer looming (Klapoetke et al. 2017)'
     assert out['loom'] > max(out['recede'], out['sweep']), 'looming should drive the escape neuron hardest'
     print('looming drives LPLC2 and the escape neuron hardest')
+    head_check(b, eyes)
+
+
+def head_check(b, eyes, speed=60.0, secs=2.0):
+    """A striped drum (30 degree period) turns round its head clockwise, then counter-clockwise, through the game's
+    own step (sim.Sim). The eyes sit on the head, as the game's cameras do, so the loop is closed: as the head follows
+    the drum the stripes slip less. The head must follow the drum each way, and not ring."""
+    import random
+    from sim import Sim
+    random.seed(1)
+    s = Sim(b, eyes)
+    az = [np.degrees(np.arctan2(d[..., 0], -d[..., 2])) for d in (facet_dirs(True), facet_dirs(False))]
+    drum = 0.0                                    # the drum's angle, deg clockwise
+    for sign in (0, 1, -1):
+        yaws = []
+        for _ in range(round((1.5 if sign == 0 else secs) / 0.05)):   # 1.5 s still: the eyes warm up and fade in
+            drum += sign * speed * 0.05
+            head = getattr(s, 'head', 0.0)        # each facet looks out at its azimuth plus the head's yaw
+            s.sight = [(0.5 + 0.4 * np.sign(np.sin(2 * np.pi * (a + head - drum) / 30))).mean(1) for a in az]
+            s.world.flight = None                 # in the air its eyes are shut (efference copy): keep it down
+            st = s.step()
+            yaws.append(st['head_yaw'])
+        c = dict(st['cmds'])
+        print(f'drum {["still", "clockwise", "counter-clockwise"][sign]}: head {yaws[-1]:+.1f} deg (path '
+              + ' '.join(f'{y:+.0f}' for y in yaws[::5]) + f'), DNp15 L {c["head left (DNp15 L)"]} R {c["head right (DNp15 R)"]} Hz')
+        if sign:
+            y = sign * np.array(yaws)
+            assert y[-10:].min() > 3, ('the head should follow the drum', sign, yaws)
+            assert y[len(y) // 2:].min() > 0, ('the head rang (crossed back) while the drum turned', sign, yaws)
+    print('the head follows the drum both ways (DNp15, gaze stabilisation)')
 
 
 if __name__ == '__main__':

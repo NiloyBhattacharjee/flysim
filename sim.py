@@ -79,6 +79,8 @@ STIM = [  # key, label, neuron types (or prefix*), what it is
     ('dnp09', 'Forward walking (DNp09)', ['DNp09'], 'decisions'),
     ('dna02_l', 'Steering, left DNa02', ['DNa02@left'], 'decisions'),
     ('dna02_r', 'Steering, right DNa02', ['DNa02@right'], 'decisions'),
+    ('dnp15_l', 'Head turn, left DNp15 (DNHS1)', ['DNp15@left'], 'decisions'),
+    ('dnp15_r', 'Head turn, right DNp15 (DNHS1)', ['DNp15@right'], 'decisions'),
     ('cb0216', 'Feeding latch (CB0216 pair)', ['CB0216'], 'feeding latch'),
     ('cb4149', 'Latch set: mouth touch (CB4149)', ['CB4149'], 'feeding latch'),
     ('dng98', 'Latch reset (DNg98, GABA)', ['DNg98'], 'feeding latch'),
@@ -123,7 +125,8 @@ EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most 
 # what its brain is telling its body: descending and motor neurons read out every step
 COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
-            ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)')]
+            ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
+            ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -138,6 +141,20 @@ MOTION_GAIN = float(os.environ.get('FLY_MOTION_GAIN', 1.0))
 # Newly opened eyes start adapted to plain grey, so their first look at the room is a flash to them (it fired the
 # escape neuron ~0.7 s in): they see for 1 s (15 steps of +1/15) before they drive the brain, then fade in.
 EYE_WARM = -1.0
+# Head yaw (gaze stabilisation). DNp15 (DNHS1) takes its ipsilateral HS cells' input to the neck motor centre (Suver et
+# al. 2016); HS cells are excited by front-to-back motion on their own eye, and switching on the HS cells of one side
+# turns the head toward that side (Haikala et al. 2013). So the head turns toward the side whose DNp15 fires harder:
+# a clockwise drum fires the right one (experiments/optomotor.py) and the head follows the drum clockwise.
+# DNp15 codes slip speed, so its difference sets head SPEED (deg/s per Hz), with a slow leak back to centre and a clamp.
+# Calibration knobs: in the closed loop (the eyes turn with the head) gain x delay must stay low or the head rings;
+# 0.15 deg/s per Hz is about 0.3 deg/s per deg/s of slip (DNp15 ~2 Hz per deg/s), well under 1.
+HEAD_GAIN, HEAD_LEAK, HEAD_MAX = 0.15, 1.0, 15.0           # deg/s per Hz, s, deg (flies yaw the head roughly +-15 deg)
+
+
+def head_step(yaw, left_hz, right_hz, dt=CHUNK_MS / 1000):
+    """Head yaw (deg, + = to its right, clockwise from above) after dt s of DNp15 left/right firing."""
+    yaw += dt * (HEAD_GAIN * (right_hz - left_hz) - yaw / HEAD_LEAK)
+    return max(-HEAD_MAX, min(HEAD_MAX, yaw))
 
 
 class Sim:
@@ -428,6 +445,7 @@ class Sim:
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
         self.latch_on = cmds['latch'] >= LATCH_HZ
+        self.head = head_step(getattr(self, 'head', 0.0), cmds['head_l'], cmds['head_r'])
         self.track_spread(rates)
         self.song = w.singing()                                          # before she can jump away from it
         events = w.react(eat, run, sense['touch'], self.hurt, self.values,
@@ -468,6 +486,7 @@ class Sim:
             'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
+            'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
@@ -870,6 +889,14 @@ def self_check():
     assert st['wind'] == [0, 1.0]
     s.command({'cmd': 'wind', 'speed': 0})
     assert s.world.wind is None and not s.world.wind_levels()
+    for k, sign in (('dnp15_r', 1), ('dnp15_l', -1)):                # switching on one DNp15 turns its head that way
+        s.head = 0.0
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+        for _ in range(10):
+            st = s.step()
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+        assert sign * st['head_yaw'] > 3, (k, st['head_yaw'], st['cmds'])
+        print(f'{k} on: head yaw {st["head_yaw"]:+.1f} deg')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
