@@ -35,8 +35,8 @@ var follow := true       # F toggles between following the fly and the whole are
 var free_cam := false    # G: free roam camera (WASD move, Q/E down/up, Shift fast, right-drag look)
 var pov := false         # V: first person, through its eyes
 var eye_env: Environment
-var pov_vp: SubViewport
-var pov_cam: Camera3D
+var pov_vps := []         # V: six 90-degree cameras round its head, the cube compound_eye.gdshader samples
+var pov_cams := []
 var look_yaw := 0.0
 var look_pitch := 0.0
 var arena: Node3D
@@ -120,7 +120,7 @@ const TOP_BAR := 84
 # the views, one at a time, switched from the top bar or by key: [name, tab label, how to move around in it]
 const VIEWS := [["fly", "Fly  F", "right-drag orbit   ·   wheel zoom   ·   arrows move the fly   ·   space pause   ·   H hide panels"],
     ["room", "Room  R", "right-drag orbit   ·   pick a tool under Place, then click a surface   ·   H hide panels"],
-    ["eyes", "Eyes  V", "through its eyes, in grey as its brain gets it   ·   H hide panels"],
+    ["eyes", "Eyes  V", "its compound eyes opened flat: ~780 facets each, centre is ahead, black wedge is behind it   ·   H hide panels"],
     ["free", "Free  G", "WASD move   ·   Q / E down, up   ·   Shift fast   ·   right-drag look   ·   H hide panels"],
     ["brain", "Brain  B", "click a neuron to inspect it   ·   right-drag turn   ·   wheel zoom"],
     ["charts", "Charts  C", "every signal it sends and feels, live"]]
@@ -512,7 +512,7 @@ func build_room(s: float) -> void:
     world_env.fog_enabled = false
     eye_env.fog_enabled = false                         # its eyes see the room as it is (the haze was for the empty arena)
     eye_env.ambient_light_energy = 0.6
-    for c in eye_cams + [pov_cam]:                      # near planes a little out: the room is 3000 units deep and the
+    for c in eye_cams + pov_cams:                      # near planes a little out: the room is 3000 units deep and the
         c.near = 0.1                                    # depth buffer spreads its precision from near to far
         c.far = 6000.0
     cam.near = 0.5
@@ -1355,8 +1355,12 @@ func animate(delta: float) -> void:
             shadow_disc.scale = Vector3(r, 1, r)
             shadow_disc.material_override.albedo_color.a = 0.25 + 0.45 * loom
             bird.position = Vector3(fly.position.x - 2.0 + 2.0 * loom, 10.0 - 8.0 * loom, fly.position.z)
-    if pov:                                            # first person: from its head, looking where it faces
-        pov_cam.global_transform = (fly.global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.36, 0.38, 0.0))).orthonormalized()
+    if pov:                                            # through its eyes: the cube of cameras sits on its head
+        var head := (fly.global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.36, 0.38, 0.0))).orthonormalized()
+        var faces := cube_faces()
+        for k in 6:
+            pov_cams[k].global_transform = head * Transform3D(faces[k], Vector3.ZERO)
+        ui.pov_view.material.set_shader_parameter("size", ui.pov_view.size)
     if free_cam:                                     # free roam: fly the camera anywhere
         var move := Vector3.ZERO
         var fwd := Vector3(-sin(look_yaw), 0.0, -cos(look_yaw))     # walk across the ground, like most games
@@ -1610,19 +1614,25 @@ func build_eyes() -> void:
     env.fog_light_color = Color("#8e8e94")
     env.ambient_light_energy = 1.1
     eye_env = env
-    pov_vp = SubViewport.new()                                 # first person (V): same eyes, one wide forward view
-    pov_vp.world_3d = get_viewport().world_3d
-    pov_vp.msaa_3d = Viewport.MSAA_4X
-    pov_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-    add_child(pov_vp)
-    pov_cam = Camera3D.new()
-    pov_cam.fov = 75.0
-    pov_cam.near = 0.02
-    pov_cam.environment = env
-    pov_cam.cull_mask = 1
-    pov_vp.add_child(pov_cam)
-    pov_cam.current = true
-    ui.pov_view.texture = pov_vp.get_texture()
+    var eye_mat := ShaderMaterial.new()                       # V: the whole sphere round its head, seen facet by facet
+    eye_mat.shader = load("res://compound_eye.gdshader")
+    for k in 6:
+        var vp := SubViewport.new()
+        vp.size = Vector2i(160, 160)                           # ~16 facets across a face: plenty for 7 samples each
+        vp.world_3d = get_viewport().world_3d
+        vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+        add_child(vp)
+        var cam := Camera3D.new()
+        cam.fov = 90.0
+        cam.near = 0.02
+        cam.environment = env
+        cam.cull_mask = 1
+        vp.add_child(cam)
+        cam.current = true
+        pov_vps.append(vp)
+        pov_cams.append(cam)
+        eye_mat.set_shader_parameter("f%d" % k, vp.get_texture())
+    ui.pov_view.material = eye_mat
     for n in fly.find_children("*", "VisualInstance3D", true, false):
         n.layers = 2
     for k in 2:
@@ -1642,6 +1652,12 @@ func build_eyes() -> void:
         eye_vps.append(vp)
         eye_cams.append(cam)
         ui.eye_views[k].texture = vp.get_texture()
+
+
+func cube_faces() -> Array:
+    # the six cube cameras from its head (camera looks -z): front, right, back, left, up, down; the shader's LOOK/RIGHT/UP match
+    return [Basis.IDENTITY, Basis(Vector3.UP, -PI / 2), Basis(Vector3.UP, PI), Basis(Vector3.UP, PI / 2),
+        Basis(Vector3.RIGHT, PI / 2), Basis(Vector3.RIGHT, -PI / 2)]
 
 
 func update_eyes() -> void:
@@ -1739,10 +1755,9 @@ func build_ui() -> void:
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(root)
     # first person (V): its view fills the screen behind the panels (the texture comes from build_eyes)
-    ui.pov_view = TextureRect.new()
+    ui.pov_view = ColorRect.new()
     ui.pov_view.set_anchors_preset(Control.PRESET_FULL_RECT)
     ui.pov_view.offset_top = TOP_BAR
-    ui.pov_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     ui.pov_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
     ui.pov_view.visible = false
     root.add_child(ui.pov_view)
@@ -2062,7 +2077,6 @@ func build_ui() -> void:
     var grey := ShaderMaterial.new()
     grey.shader = Shader.new()
     grey.shader.code = "shader_type canvas_item; void fragment() { float l = dot(texture(TEXTURE, UV).rgb, vec3(0.299, 0.587, 0.114)); COLOR = vec4(vec3(l), 1.0); }"
-    ui.pov_view.material = grey
     ui.eye_views = []
     for k in 2:
         var t := TextureRect.new()
@@ -2487,7 +2501,7 @@ func set_active(b: Button, active: bool) -> void:
 
 
 func toggle_pov() -> void:
-    # what it sees: the lit lab its eyes get, in grey (brightness is all its eyes send the brain), without its own body
+    # what it sees: the lit lab its eyes get, facet by facet, without its own body
     pov = not pov
     if pov:
         free_cam = false
@@ -2495,8 +2509,8 @@ func toggle_pov() -> void:
             toggle_brain_mode()
         if ui.charts_panel.visible:
             toggle_charts()
-    pov_vp.size = Vector2i(get_viewport().get_visible_rect().size) - Vector2i(0, TOP_BAR)   # the same shape as where it is shown
-    pov_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if pov else SubViewport.UPDATE_DISABLED
+    for vp in pov_vps:
+        vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if pov else SubViewport.UPDATE_DISABLED
     ui.pov_view.visible = pov
 
 
@@ -2749,6 +2763,8 @@ func run_test(delta: float) -> void:
         return
     if "pov" in OS.get_cmdline_user_args() and test_t - delta < 0.3 and test_t >= 0.3:
         set_view("eyes")
+        panels_hidden = "nopanels" in OS.get_cmdline_user_args()
+        show_panels()
     if "eyes" in OS.get_cmdline_user_args() and test_t - delta < 0.3 and test_t >= 0.3:
         ui.eyes_frame.visible = true
     if "roomclip" in OS.get_cmdline_user_args():       # orbit the whole room, frames 0.1 s apart: check for flicker
