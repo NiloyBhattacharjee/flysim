@@ -13,6 +13,12 @@ on the left. A real fly turns WITH it (to the right), so the right DNa02 should 
 Then the eye-swap check: a bright disc seen by one eye only must excite that side's optic lobe.
 
     set PYTHONPATH=. && .venv\Scripts\python experiments\optomotor.py 8 60      (seeds, deg/s; about 10 minutes)
+
+With a third argument `walk`, it walks forward instead, at the game's three speeds and standing still: does the
+symmetric front-to-back flow of its own walking make it veer (DNa02 L-R) or jump (DNp01)? FLOOR_C sets the floor's
+contrast (default 0.4, a worst case; the game's floor is ~0.1). Results: Readme, the optomotor bullet.
+
+    set PYTHONPATH=. && set FLOOR_C=0.1 && .venv\Scripts\python experiments\optomotor.py 8 60 walk
 """
 import os, sys, time
 import numpy as np
@@ -24,6 +30,7 @@ from sim import EYE_GAIN, MOTION_GAIN
 
 SEEDS = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 60.0
+WALK = len(sys.argv) > 3 and sys.argv[3] == 'walk'      # walking forward instead of a turning drum (see `if WALK`)
 PERIOD, LEAD, SECS = 30.0, 20, 3.0         # deg/s, deg, 50 ms frames of grey, s of motion
 FACET, CENTRE = 5.8, 75.0
 # flyvis's +v points to the FRONT of the eye: T4a, which (with T5a) feeds HS among the tangential cells, prefers -v,
@@ -80,19 +87,20 @@ w = np.where(eyes.motion, MOTION_GAIN, EYE_GAIN)
 sc = super_classes(b.ids)
 
 
-def eye_hz(frames):
-    """flyvis -> per-cell drive (Hz), one array per 50 ms frame (after LEAD frames of grey)."""
+def eye_hz(frames, lead=None):
+    """flyvis -> per-cell drive (Hz), one array per 50 ms frame (after LEAD frames of `lead`, default grey)."""
     eyes.reset()
-    grey = [np.full(len(AZ[0]), 0.5)] * 2
-    out = [eyes.step(*grey, 0.05) for _ in range(LEAD)]
+    lead = lead or [np.full(len(AZ[0]), 0.5)] * 2
+    out = [eyes.step(*lead, 0.05) for _ in range(LEAD)]
     return out + [eyes.step(*f, 0.05) for f in frames]
 
 
-def brain(hz, seed):
-    """Mean rate (Hz) of every neuron over the stimulus frames, from rest."""
+def brain(hz, seed, pick=None):
+    """Mean rate (Hz) of every neuron over the stimulus frames, from rest; with pick (neuron indices), also those
+    neurons' rate in each 50 ms stimulus frame (frames x pick), what the game's thresholds see."""
     _seed(seed)
     b.rest()
-    tot = np.zeros(b.n)
+    tot, per = np.zeros(b.n), []
     for k, h in enumerate(hz):
         r = np.zeros(len(b.targets))
         if h is not None:
@@ -100,7 +108,10 @@ def brain(hz, seed):
         c = b.run(500, r)
         if k >= LEAD:
             tot += c
-    return tot / ((len(hz) - LEAD) * 0.05)
+            if pick is not None:
+                per.append(c[pick] / 0.05)
+    mean = tot / ((len(hz) - LEAD) * 0.05)
+    return mean if pick is None else (mean, np.array(per))
 
 
 SIDE = lambda t, s: (lambda ix: ix[b.side[ix] == s])(b.groups.get(t, np.array([], int)))
@@ -108,6 +119,74 @@ READ = (vision.SUB + ['HSE', 'HSN', 'HSS', 'H2', 'H1', 'LPT04_HST'] + [f'VS{i}' 
         + ['DNp15', 'DNa02', 'DNa01', 'DNa03', 'DNa04', 'DNb01', 'DNb06', 'DNp03', 'DNp20', 'DNp22', 'DNp26', 'DNg02_a'])
 READ = [t for t in READ if t in b.groups]
 t0 = time.time()
+
+if WALK:
+    # Walking forward through a textured world: a checkered floor (CHECK mm squares) EYE_H mm below the eyes and a wall
+    # of 30 degree stripes WALL mm round where it starts. Each facet sample is ray-traced as the fly moves ahead (-z),
+    # so the flow is translation's own: front-to-back on both eyes, zero straight ahead, fastest to the side and below.
+    # Floor contrast fades once a square is smaller than a facet (the game's mipmaps do the same).
+    EYE_H, CHECK, WALL = 1.0, 2.0, 50.0                     # mm; the game's eye cameras sit 0.38 x 1.35 cells = 1 mm up
+    FLOOR_C = float(os.environ.get('FLOOR_C', 0.4))         # floor contrast; the game's oak grain is ~0.05-0.2
+
+    def walk(t, v):
+        out = []
+        for d in DIRS:
+            pz = -v * t
+            dx, dy, dz = d[..., 0], d[..., 1], d[..., 2]
+            a, bb, cc = dx ** 2 + dz ** 2, 2 * pz * dz, pz ** 2 - WALL ** 2
+            s_w = (-bb + np.sqrt(bb ** 2 - 4 * a * cc)) / (2 * a)
+            s_f = np.where(dy < -1e-6, EYE_H / np.maximum(-dy, 1e-6), np.inf)
+            s = np.minimum(s_w, s_f)
+            x, z = s * dx, pz + s * dz
+            fade = np.clip(CHECK / (s * np.radians(FACET)), 0, 1)
+            floor = 0.5 + FLOOR_C * fade * np.sign(np.sin(np.pi * x / CHECK) * np.sin(np.pi * z / CHECK))
+            wall = 0.5 + 0.4 * np.sign(np.sin(2 * np.pi * np.degrees(np.arctan2(x, -z)) / PERIOD))
+            out.append(np.where(s_f < s_w, floor, wall).mean(1))
+        return out
+
+    # the game's walking speeds: one 2 mm cell per step at 0.3 / 0.12 / 0.05 s (lab.py SPEEDS), the body gliding at
+    # up to 16 cells/s (main.gd drive_rig), so 6.7, 16.7 and 32 mm/s; 0 is the same scene standing still
+    SPEEDS_MM = [0.0, 6.7, 16.7, 32.0]
+    nf = round(SECS / 0.05)
+    pick = {f'{t} {s[0]}': SIDE(t, s) for t in ('T4a', 'T4b', 'HSE', 'HSN', 'HSS', 'H2', 'DNa02') for s in ('left', 'right')}
+    pick.update({t: b.groups[t] for t in ('DNp01', 'DNp09', 'MDN')})
+    cols = np.concatenate(list(pick.values()))
+    at = np.cumsum([0] + [len(v) for v in pick.values()])
+    res = {}
+    for v in SPEEDS_MM:
+        hz = eye_hz([walk(k * 0.05, v) for k in range(nf)], lead=walk(0, 0))
+        per = np.array([brain(hz, 100 + s, cols)[1] for s in range(SEEDS)])       # seeds x frames x cells
+        # per readout: seeds x frames; sides are means over cells, DNp01/DNp09/MDN the busiest cell (brain.type_rate)
+        res[v] = {k: (per[..., at[i]:at[i + 1]].max(-1) if ' ' not in k else per[..., at[i]:at[i + 1]].mean(-1))
+                  for i, k in enumerate(pick)}
+    print(f'{SEEDS} seeds, {SECS:.0f} s walking forward: floor {CHECK:.0f} mm checks {EYE_H:.0f} mm below, '
+          f'{PERIOD:.0f} deg stripes on a wall {WALL:.0f} mm round  [{time.time() - t0:.0f} s]')
+    print(f'{"Hz, mean over 3 s and seeds":30s}' + ''.join(f'{v:>9.1f}' for v in SPEEDS_MM) + '   mm/s')
+    for k in pick:
+        print(f'{k:30s}' + ''.join(f'{res[v][k].mean():9.1f}' for v in SPEEDS_MM))
+    from lab import TURN_HZ, TURN_GAIN, ESCAPE_HZ, CMD_HZ
+
+    def turns(lr):
+        """45 degree turns lab.World.react would make from one seed's DNa02 L-R frames (+ left)."""
+        acc, n = 0.0, 0
+        for x in lr:
+            if abs(x) < TURN_HZ:
+                acc = 0.0
+                continue
+            acc += x * TURN_GAIN
+            if abs(acc) >= 1:
+                n += 1 if acc > 0 else -1
+                acc -= 1 if acc > 0 else -1
+        return n
+    print(f'MOTION_GAIN {MOTION_GAIN}, EYE_GAIN {EYE_GAIN}, floor contrast {FLOOR_C}')
+    for v in SPEEDS_MM:
+        lr = res[v]['DNa02 l'] - res[v]['DNa02 r']                                  # seeds x frames, what lab.py turns on
+        print(f'{v:5.1f} mm/s: DNa02 L-R {lr.mean():+6.1f} +- {lr.mean(1).std(ddof=1):4.1f} (sd over seeds), '
+              f'frames |L-R| >= {TURN_HZ} {np.mean(np.abs(lr) >= TURN_HZ):5.1%}, 45 deg turns per 3 s '
+              f'{np.mean([turns(x) for x in lr]):+.2f} (+ left); DNp01 max {res[v]["DNp01"].max():4.0f} Hz, '
+              f'frames >= {ESCAPE_HZ} (jumps) {np.mean(res[v]["DNp01"] >= ESCAPE_HZ):5.1%}; frames >= {CMD_HZ}: '
+              f'DNp09 {np.mean(res[v]["DNp09"] >= CMD_HZ):5.1%}, MDN {np.mean(res[v]["MDN"] >= CMD_HZ):5.1%}')
+    sys.exit()
 nf = round(SECS / 0.05)
 hz = {name: eye_hz([grating(k * 0.05, s) for k in range(nf)]) for name, s in (('cw', 1), ('ccw', -1), ('still', 0))}
 res = {name: np.array([brain(h, 100 + s) for s in range(SEEDS)]) for name, h in hz.items()}   # seeds x neurons
