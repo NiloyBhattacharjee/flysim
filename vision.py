@@ -338,6 +338,7 @@ def self_check():
         print(f'{kind:7s} escape neuron DNp01 {out[kind]:5.1f} spikes ({np.count_nonzero(spikes)}/{TRIALS} fired), '
               f'LPLC2 firing at once {lplc2[kind]:5.1f} of {len(b.groups["LPLC2"])}, optic cells firing {100 * np.mean(opt):4.1f}%   '
               f'(eyes {t_eye / steps * 1000:.0f} ms, brain {t_brain / steps * 1000:.0f} ms per 50 ms)')
+    # only the stimulus frames count now, not the 1 s of grey: ~0.5-1% of optic cells fire, so 0.1% is the floor
     assert max(seen.values()) > 0.001 and min(seen.values()) > 0, 'the optic lobes should fire when the eyes see something'
     assert lplc2['loom'] > max(lplc2['recede'], lplc2['sweep']), 'LPLC2 should prefer looming (Klapoetke et al. 2017)'
     assert out['loom'] > max(out['recede'], out['sweep']), 'looming should drive the escape neuron hardest'
