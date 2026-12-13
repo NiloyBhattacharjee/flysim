@@ -5,6 +5,7 @@ walks. Uses the same world rules as the terminal Lab (lab.World) and the same br
 """
 import csv
 import os
+import random
 import base64
 import time
 from collections import deque
@@ -657,6 +658,7 @@ class Sim:
 def self_check():
     """Run a few seconds of the real brain: sugar -> eat -> 'feed' mission."""
     from fastbrain import FastBrain
+    random.seed(1)                       # the lab world rolls stdlib dice (take-offs, turns, spots): same run every time
     b = FastBrain(seed=3, fix_smell=True, wiring='il3LN6')
     b.enable_learning(ODOR_ORNS, rate=0.15)
     s = Sim(b)
