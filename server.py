@@ -44,7 +44,11 @@ def serve(conn, sim, init):
             *lines, buf = buf.split(b'\n')
             for line in lines:
                 if line.strip():
-                    reply = sim.command(json.loads(line))
+                    try:
+                        reply = sim.command(json.loads(line))
+                    except (ValueError, TypeError, KeyError) as e:   # a malformed command must not kill the brain
+                        print('bad command ignored:', line[:200], repr(e))
+                        continue
                     if reply:
                         send(conn, reply)
         if sim.paused:

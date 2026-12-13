@@ -2219,7 +2219,7 @@ func draw_charts() -> void:
         sparkline(c, Rect2(col2 + 90, y, half - 150, fh - 8), feel_hist[k], FEEL_N, 1.0, Color(FEEL[k][2]))
         chart_text(c, Vector2(w, y + 20), "%d%%" % int(round(now * 100)), INK, 11, true)
     # bottom left: share of each region's cells firing (smoothed), scale fits the busiest region
-    var by := 230.0
+    var by := 26.0 + cmd_hist.size() * rh + 12.0          # below however many command rows there are
     var top := 0.01
     for r in range(region_rate.size()):
         top = maxf(top, region_rate[r])
