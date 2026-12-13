@@ -829,6 +829,7 @@ const LEG_REST := [Vector3(0.36, 0.0, 0.23), Vector3(0.04, 0.0, 0.36), Vector3(-
 const FEMUR := [0.16, 0.17, 0.19]
 const TIBIA := [0.15, 0.16, 0.19]
 const TARSUS := 0.17
+const NECK := Vector3(0.2, 0.35, 0.0)   # where the head turns on the thorax (rig frame)
 const SWING_T := 0.075        # seconds a foot spends in the air per step
 const WING_OUTLINE := [Vector2(0, 0), Vector2(-0.05, 0.05), Vector2(-0.15, 0.09), Vector2(-0.3, 0.11), Vector2(-0.45, 0.11),
     Vector2(-0.56, 0.09), Vector2(-0.62, 0.045), Vector2(-0.635, 0.0), Vector2(-0.62, -0.05), Vector2(-0.55, -0.1),
@@ -874,22 +875,26 @@ func build_rig(is_male: bool) -> Dictionary:
         var b := mesh_node(cyl(0.001, 0.0025, 1.0), bristle)
         root.add_child(b)
         place_seg(b, Vector3(bx, 0.49, bz), Vector3(bx - 0.07, 0.52, bz * 1.3))
+    var neck := Node3D.new()                                 # the head, eyes and antennae yaw together on the neck
+    neck.position = NECK
+    root.add_child(neck)
+    r.neck = neck
     var head := mesh_node(sphere(0.12), shell)
     head.scale = Vector3(0.8, 0.9, 1.15)
-    head.position = Vector3(0.28, 0.35, 0)
-    root.add_child(head)
+    head.position = Vector3(0.28, 0.35, 0) - NECK
+    neck.add_child(head)
     var eye_m := mat("#8a1616", 0.9, 0.0)                   # red compound eyes, velvety
     for side in [-1, 1]:
         var eye := mesh_node(sphere(0.08), eye_m)
         eye.scale = Vector3(0.85, 1.1, 0.6)
-        eye.position = Vector3(0.29, 0.37, 0.07 * side)
-        root.add_child(eye)
+        eye.position = Vector3(0.29, 0.37, 0.07 * side) - NECK
+        neck.add_child(eye)
         var ant := mesh_node(cyl(0.008, 0.012, 1.0), shell2)
-        root.add_child(ant)
-        place_seg(ant, Vector3(0.37, 0.4, 0.03 * side), Vector3(0.41, 0.45, 0.05 * side))
+        neck.add_child(ant)
+        place_seg(ant, Vector3(0.37, 0.4, 0.03 * side) - NECK, Vector3(0.41, 0.45, 0.05 * side) - NECK)
         var arista := mesh_node(cyl(0.002, 0.003, 1.0), bristle)   # the feathery arista
-        root.add_child(arista)
-        place_seg(arista, Vector3(0.41, 0.45, 0.05 * side), Vector3(0.48, 0.52, 0.1 * side))
+        neck.add_child(arista)
+        place_seg(arista, Vector3(0.41, 0.45, 0.05 * side) - NECK, Vector3(0.48, 0.52, 0.1 * side) - NECK)
     # abdomen: shell segments with dark bands; a male's tail end is solid black
     var segs := [[-0.17, 0.155], [-0.29, 0.15], [-0.4, 0.13], [-0.5, 0.105], [-0.58, 0.075]]
     if is_male:
@@ -1327,6 +1332,10 @@ func animate(delta: float) -> void:
                   -float(air[3]) if flying else -atan2(dir.y, dir.x), lift, groom, delta, flying)
         pose_wings(fly_rig, "flap" if flutter else "rest", delta)
         pose_prob(fly_rig, st["eating"] or st["probing"], delta)
+        # head yaw from DNp15 (sim.py head_step; + = to its right). The rig's +y turns its nose left, hence the minus.
+        # ~100 ms smoothing between the 50 ms brain steps
+        var neck: Node3D = fly_rig.neck
+        neck.rotation.y = lerpf(neck.rotation.y, -deg_to_rad(float(st.get("head_yaw", 0.0))), clampf(delta * 10.0, 0.0, 1.0))
         fly_rig.blob.visible = hop <= 0.0 and not fly_rig.catch
         var hh := float(st["clock"])                        # lights fade at dusk and come up at dawn
         var light := clampf(minf(hh - 5.5, 20.5 - hh), 0.0, 1.0)
@@ -1674,8 +1683,11 @@ func cube_faces() -> Array:
 
 
 func update_eyes() -> void:
-    # the cube of cameras sits on its head, front face looking where it faces (+x of the fly, +z its right)
-    var head := (fly.global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.36, 0.38, 0.0))).orthonormalized()
+    # the cube of cameras sits on its head, front face looking where it faces (+x of the fly, +z its right). It turns
+    # with the head, as real eyes do: following the world's motion cuts the slip its eyes see (gaze stabilisation).
+    # The loop is stable: sim.py HEAD_GAIN keeps gain x delay well under 1 (vision.py head_check runs it closed)
+    var neck: Node3D = fly_rig.neck
+    var head := (neck.global_transform * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0.36, 0.38, 0.0) - NECK)).orthonormalized()
     var faces := cube_faces()
     for k in 6:
         pov_cams[k].global_transform = head * Transform3D(faces[k], Vector3.ZERO)
@@ -2712,6 +2724,18 @@ func run_test(delta: float) -> void:
         if test_t >= 1.2 and f != int((test_t - delta - 1.2) / 0.1) and test_shots.size() > 0:
             ui.big_brain.texture.get_image().save_png("%s/f%03d.png" % [test_shots[0], f])
         if test_t >= 13.0:
+            get_tree().quit()
+        return
+    if "head" in OS.get_cmdline_user_args():        # one DNp15 on, then the other: the head turns right, then left
+        cam_dist = 6.0
+        for s in [[1.5, "dnp15_r"], [4.5, "dnp15_r"], [4.5, "dnp15_l"], [7.5, "dnp15_l"]]:
+            if test_t - delta < s[0] and test_t >= s[0]:
+                print("%.1f s  head %+.1f deg (server %+.1f), %s" % [test_t, -rad_to_deg(fly_rig.neck.rotation.y),
+                    float(st.get("head_yaw", 0.0)), s[1]])
+                send({"cmd": "stim", "name": s[1], "mode": "on"})   # a second "on" turns it off
+        if test_t - delta < 4.4 and test_t >= 4.4 and test_shots.size() > 0:
+            get_viewport().get_texture().get_image().save_png(test_shots[0])
+        if test_t >= 8.0:
             get_tree().quit()
         return
     if "flyclip" in OS.get_cmdline_user_args():     # close-up frames of the fly walking to sugar, eating, then escaping
