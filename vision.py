@@ -18,7 +18,7 @@ Mapping: FlyWire's column assignment (Matsliah et al. 2024, data/ol_columns.csv)
 lobe cell in a column; the column map is laid out and oriented from wiring (column_layout). Left optic lobe
 cells have no published columns, so each takes the column of the mirror-image right cell of its type nearest
 to it. A cell fires in proportion to how far its flyvis counterpart rises above rest, scaled per type: only
-each type's strongest responses spike, up to MAX_HZ.
+each type's strongest responses spike, up to MAX_HZ (T4/T5: a denser code, see MOTION_QUIET).
 
     python vision.py     # self-check: eye -> brain, looming vs receding vs sweep, and cost per 50 ms
 """
@@ -63,6 +63,11 @@ DT = 1 / 50                 # flyvis integration step (s)
 MAX_HZ = 60.0               # a type's strongest responses (TOP percentile in calibration) fire at this rate
 QUIET, TOP = 99.85, 99.99   # responses below the QUIET percentile stay silent: the eye reports what stands out.
                             # ponytail: sparse on purpose, so eyes + brain keep up with real time on a laptop CPU
+# T4/T5 get a denser code. LPLC2, the looming detector, sums ~250 T4/T5 synapses from all four lobula plate layers
+# over its ~60 degree field and needs outward motion on several arms at once (Klapoetke et al. 2017): with the
+# top 0.15% firing at 60 Hz a loom gave it ~0.1 mV of its 7 mV threshold and no LPLC2 fired. T4/T5 answer only
+# to motion in one direction (Lappalainen et al. 2024), so firing their top 10% stays cheap (brain ~20 ms / 50 ms).
+MOTION_QUIET, MOTION_TOP, MOTION_HZ = 90, 99.5, 400.0     # calibration knobs: LPLC2 selectivity holds from 300 to 1000 Hz
 TRIALS = int(os.environ.get("TRIALS", 12))
 ADAPT = 0.99                # light adaptation (slow, ~5 s): running mean luminance is mapped to grey (0.5)
 torch.set_num_threads(2)    # more threads only fight the brain for the CPU
@@ -201,31 +206,34 @@ class Eyes:
         self.state0 = self.net.steady_state(1.0, DT, 2)
         self.rest = self.net.simulate(torch.full((2, 5, 1, self.eye.hexals), 0.5), DT,
                                       initial_state=self.state0)[:, -1].numpy()
-        self.lo, self.gain = self.calibrate(brain)
+        self.lo, self.gain, self.hz = self.calibrate(brain)
         self.reset()
 
     def reset(self):
         self.mean, self.clock, self.prev, self.state = None, 0.0, None, self.state0
 
     def calibrate(self, brain):
-        """Per-cell threshold and gain from each type's responses to a textured scene drifting past the eyes."""
+        """Per-cell threshold, gain and top rate from each type's responses to a textured scene drifting past the
+        eyes right, left, down and up: each T4/T5 subtype prefers one of the four, so all four are calibrated alike
+        (drifting one way only set T4b's threshold 4.5x T4d's)."""
         rng = np.random.default_rng(0)
-        tex = np.repeat(np.repeat(rng.random((16, 48)), 8, 0), 8, 1).astype(np.float32)
-        frames = [np.roll(tex, 3 * k, 1)[:, :128] for k in range(60)]
-        self.reset()
-        acts = []
-        for f in frames:
-            acts.append(self._run(self.box(np.stack([f, f])), 1))
-        a = np.stack(acts[10:])                                                     # frames x eyes x units
-        drive = (a - self.rest[None]).clip(0)[:, self.eyes, self.units]             # frames x cells
+        tex = np.repeat(np.repeat(rng.random((48, 48)), 8, 0), 8, 1).astype(np.float32)
+        drive = []
+        for axis, sign in ((1, 1), (1, -1), (0, 1), (0, -1)):
+            self.reset()
+            acts = [self._run(self.box(np.stack([f, f])), 1)
+                    for f in (np.roll(tex, sign * 3 * k, axis)[:128, :128] for k in range(60))]
+            drive.append((np.stack(acts[10:]) - self.rest[None]).clip(0)[:, self.eyes, self.units])   # frames x cells
+        drive = np.concatenate(drive)
         label = np.array([str(brain.label[i]) for i in self.cells])
-        lo, gain = np.zeros(len(self.cells)), np.zeros(len(self.cells))
+        lo, gain, hz = np.zeros(len(self.cells)), np.zeros(len(self.cells)), np.zeros(len(self.cells))
         for t in self.types:
             m = label == t
-            a, z = np.percentile(drive[:, m], [QUIET, TOP])
-            lo[m], gain[m] = a, MAX_HZ / max(z - a, 1e-4)
+            q, top, hz[m] = (MOTION_QUIET, MOTION_TOP, MOTION_HZ) if t in SUB else (QUIET, TOP, MAX_HZ)
+            a, z = np.percentile(drive[:, m], [q, top])
+            lo[m], gain[m] = a, hz[m] / max(z - a, 1e-4)
         self.reset()
-        return lo, gain
+        return lo, gain, hz
 
     def box(self, img):
         """Facets (2 x hexals) from two flat pictures (2 x H x W), for test scenes; the left one is mirrored so
@@ -257,7 +265,7 @@ class Eyes:
             return None
         act = self._run(img, n)
         drive = (act - self.rest).clip(0)[self.eyes, self.units]
-        return np.clip(self.gain * (drive - self.lo), 0, MAX_HZ)
+        return np.clip(self.gain * (drive - self.lo), 0, self.hz)
 
 
 def self_check():
@@ -330,8 +338,9 @@ def self_check():
               f'LPLC2 firing at once {lplc2[kind]:5.1f} of {len(b.groups["LPLC2"])}, optic cells firing {100 * np.mean(opt):4.1f}%   '
               f'(eyes {t_eye / steps * 1000:.0f} ms, brain {t_brain / steps * 1000:.0f} ms per 50 ms)')
     assert max(seen.values()) > 0.001 and min(seen.values()) > 0, 'the optic lobes should fire when the eyes see something'
-    print('looming drives the escape neuron hardest' if out['loom'] > max(out['recede'], out['sweep']) else
-          'not selective: receding or sweeping objects drive escape as much as looming ones')
+    assert lplc2['loom'] > max(lplc2['recede'], lplc2['sweep']), 'LPLC2 should prefer looming (Klapoetke et al. 2017)'
+    assert out['loom'] > max(out['recede'], out['sweep']), 'looming should drive the escape neuron hardest'
+    print('looming drives LPLC2 and the escape neuron hardest')
 
 
 if __name__ == '__main__':
