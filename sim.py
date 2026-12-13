@@ -224,9 +224,10 @@ class Sim:
                 w.keep_awake = not w.keep_awake
             elif name == 'pause':
                 self.paused = not self.paused
-        elif cmd == 'eyes' and self.eyes:                              # one picture per eye, 8-bit grey
-            h, wd = int(c['h']), int(c['w'])
-            self.sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8).reshape(h, wd) / 255.0 for k in ('l', 'r')]
+        elif cmd == 'eyes' and self.eyes:                              # each facet's brightness per eye, 8-bit, flyvis order
+            sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
+            if all(len(f) == self.eyes.eye.hexals for f in sight):
+                self.sight = sight
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
             self.eye_hz, self.eye_gain = None, 0.0                      # re-opened eyes fade in: no startle flash

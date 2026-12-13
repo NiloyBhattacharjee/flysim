@@ -1,8 +1,13 @@
-"""The fly's eyes. Godot renders what each eye sees in the 3D arena; a connectome-constrained eye model
+"""The fly's eyes. Godot samples, facet by facet, what each compound eye sees in the 3D world; a connectome-constrained eye model
 (flyvis, Lappalainen et al. 2024, Nature) turns the pictures into the graded activity of every optic lobe
 cell type, column by column; the columnar output cells (Tm, T2/T3, T4/T5) then drive the matching FlyWire
 cells in the whole-brain spiking model, which carries the signal on to the visual projection neurons and the
 rest of the brain.
+
+Facets: Godot (eye_facets.gdshader) gives each of flyvis's 721 ommatidia per eye one blurred, blue-green weighted
+sample of the sphere round the head, 5.8 degrees apart (flyvis's ommatidium width), in flyvis's own hex order and
+frame (+u down, +v toward the back of the head). Each eye's centre looks 75 degrees out from straight ahead, so
+the field runs from ~12 degrees across the midline in front to ~160 degrees behind, as in the real fly.
 
 Why two models: the whole-brain model's spiking neurons cannot compute vision (eye cells use graded
 voltages and dis-inhibition: a silent cell at rest can't be switched on by removing inhibition), so light
@@ -62,9 +67,9 @@ TRIALS = int(os.environ.get("TRIALS", 12))
 ADAPT = 0.99                # light adaptation (slow, ~5 s): running mean luminance is mapped to grey (0.5)
 torch.set_num_threads(2)    # more threads only fight the brain for the CPU
 torch.set_grad_enabled(False)
-EXTENT = 8                  # eye radius in columns: 217 ommatidia per eye (flyvis trained at 15 = 721; real ~750).
-                            # ponytail: the trained weights are per cell type, so a smaller eye runs them unchanged at
-                            # 3.5x less cost; each flyvis column then drives ~3.7 FlyWire columns. 15 if CPU allows
+EXTENT = 15                 # eye radius in columns: 721 ommatidia per eye, as flyvis was trained (real ~750), ~1 per
+                            # FlyWire column. ~33 ms per 50 ms on 2 threads; 8 (217) is 5x cheaper but sees only the
+                            # middle 90 degrees of each eye. godot/main.gd EYE_EXTENT must match
 
 
 def column_types():
@@ -210,7 +215,7 @@ class Eyes:
         self.reset()
         acts = []
         for f in frames:
-            acts.append(self._run(np.stack([f, f]), 1))
+            acts.append(self._run(self.box(np.stack([f, f])), 1))
         a = np.stack(acts[10:])                                                     # frames x eyes x units
         drive = (a - self.rest[None]).clip(0)[:, self.eyes, self.units]             # frames x cells
         label = np.array([str(brain.label[i]) for i in self.cells])
@@ -222,9 +227,15 @@ class Eyes:
         self.reset()
         return lo, gain
 
-    def _run(self, img, n):
-        """Feed pictures (2 x H x W) for n flyvis steps, easing in from the last picture. Mean activity per unit."""
-        hexals = self.eye(torch.tensor(img)[:, None])                                 # 2 x 1 x 1 x hexals
+    def box(self, img):
+        """Facets (2 x hexals) from two flat pictures (2 x H x W), for test scenes; the left one is mirrored so
+        both look out the same way."""
+        img = np.stack([img[0][:, ::-1], img[1]]).astype(np.float32)
+        return self.eye(torch.tensor(img)[:, None])[:, 0, 0].numpy()
+
+    def _run(self, facets, n):
+        """Feed facets (2 x hexals) for n flyvis steps, easing in from the last ones. Mean activity per unit."""
+        hexals = torch.tensor(facets, dtype=torch.float32)[:, None, None]             # 2 x 1 x 1 x hexals
         prev = hexals if self.prev is None else self.prev
         self.prev = hexals
         w = torch.arange(1, n + 1, dtype=torch.float32).view(1, n, 1, 1) / n
@@ -233,9 +244,10 @@ class Eyes:
         return torch.stack([s.nodes.activity for s in states], 1).mean(1).numpy()     # eyes x units
 
     def step(self, left, right, seconds):
-        """Two grey images (0..1, H x W) seen for `seconds`. Returns firing rates (Hz) for self.cells."""
-        img = np.stack([left[:, ::-1], right]).astype(np.float32)                    # left eye mirrored: both look out the same way
-        m = img.mean(axis=(1, 2), keepdims=True)
+        """Each eye's facet brightness (0..1, hexals, flyvis order) seen for `seconds`. Returns firing rates (Hz)
+        for self.cells."""
+        img = np.stack([left, right]).astype(np.float32)
+        m = img.mean(axis=1, keepdims=True)
         self.mean = m if self.mean is None else ADAPT * self.mean + (1 - ADAPT) * m
         img = np.clip(0.5 * img / np.maximum(self.mean, 1e-3), 0, 1)                 # adapted: mean -> 0.5
         self.clock += seconds
@@ -288,7 +300,7 @@ def self_check():
             for k in range(-20, 12):                              # 1 s looking at the first frame, then 12 x 50 ms
                 f = frame(kind, max(k, 0), 12)
                 t1 = time.perf_counter()
-                hz = eyes.step(f, f, 0.05)
+                hz = eyes.step(*eyes.box(np.stack([f, f])), 0.05)
                 t2 = time.perf_counter()
                 rates = np.zeros(len(b.targets))
                 if hz is not None:
