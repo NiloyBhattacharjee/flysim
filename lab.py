@@ -69,6 +69,17 @@ STIM_HZ = 150
 # heat lamps and cold spots: felt by the antenna's temperature receptors, more on the side facing them
 TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b']}
 TEMP_RANGE = 4.0                                                      # fall-off in cells
+# wind (a model, off by default): each antenna's arista is deflected by the air and its Johnston's organ JO-C / JO-E
+# neurons sense the sustained deflection, C when the arista is pushed forward, E when pushed back (Yorozu et al.
+# 2009). Our rule: each arista's backward push = speed x cos(wind angle - 45 deg toward its own side), since each
+# antenna is moved most by wind from its own front quarter (Suver et al. 2019). Wind from the front pushes both back
+# (both E); wind from the left pushes the left back (E) and the right forward (C); from behind, both forward (C).
+# Nothing steers by wind (experiments/wind_steer.py, 20 trials a condition): JO-E drives its own side's second-order
+# cells (CB1231b, AMMC028, CB0478 ...) clean and sign-correct, +65 to +145 Hz left-minus-right for wind from the left
+# vs the right, and the ipsilateral DNb05 a little (~8 Hz), but DNa02 and DNa01 stay at 0 Hz, even with one antenna's
+# JO-C/E all at 150 Hz, and JO-C reaches almost nothing. So wind is felt, not followed; there is no upwind turning.
+WIND_TYPES = {'C': ['JO-CA1', 'JO-CA2', 'JO-CL', 'JO-CM'],
+              'E': ['JO-ED1', 'JO-ED2_a', 'JO-ED2_b', 'JO-ED2_c', 'JO-EV1', 'JO-EV2', 'JO-EV3', 'JO-EV4', 'JO-EV5', 'JO-EV6']}
 # sleep (an added layer: the wiring alone does not produce sleep). A day lasts 4 minutes.
 CLOCK_PER_CHUNK = 24 / (240 * 20)                                     # hours per 50 ms
 SLEEP_RISE, SLEEP_FALL = 1 / 3200, 1 / 1600       # need builds over 16 h awake, clears over 8 h asleep
@@ -110,6 +121,7 @@ class World:
         self.glass, self.rocks = set(), set()
         self.temps = {}            # (x, y) -> 'heat' | 'cold'
         self.smells = {}           # (x, y) -> odor: a smell source with no taste (a vinegar drop)
+        self.wind = None           # (direction it blows from, map radians like DIRS; speed 0..1), or None
         self.male = None          # {'pos': (x, y), 'heading': k} while a male courts her
         self.fly = (self.w // 2, self.h // 2)
         self.level = 0             # 0 = the floor, k = self.surfaces[k - 1]
@@ -256,6 +268,9 @@ class World:
         for kind, (left, right) in self.temp_levels().items():
             for t in TEMP_TYPES[kind]:
                 rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
+        for zone, (left, right) in self.wind_levels().items():
+            for t in WIND_TYPES[zone]:
+                rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
         song = self.singing()
         if song:
             for t in SONG:
@@ -282,6 +297,16 @@ class World:
             old = out.get(kind, (0.0, 0.0))
             out[kind] = (max(old[0], left), max(old[1], right))
         return {k: v for k, v in out.items() if max(v) >= 0.05}
+
+    def wind_levels(self):
+        """JO-C and JO-E drive (left, right antenna), 0..1, from the wind relative to its head (see WIND_TYPES)."""
+        if not self.wind or not self.wind[1]:
+            return {}
+        frm, speed = self.wind
+        hx, hy = DIRS[self.heading]
+        rel = math.atan2(hy, hx) - frm                                  # + = from its left, on a y-down map
+        push = [speed * math.cos(rel - side * math.pi / 4) for side in (1, -1)]     # backward push, left / right
+        return {'E': tuple(max(0.0, x) for x in push), 'C': tuple(max(0.0, -x) for x in push)}
 
     def odor_spots(self, odor):
         """Every source of one smell: food, smell drops, and the male (he gives off cVA)."""
@@ -1308,6 +1333,16 @@ def check():
     assert w.teaching() == (1.0, 0.0), 'tasting sugar = reward signal'
     w.scene('learn')
     assert not w.blocked(*w.fly)
+    w.reset()
+    assert w.wind_levels() == {} and not any(t.startswith('JO-') for t in w.senses()), 'no wind by default'
+    w.heading = 0                                                    # facing +x; its left is -y
+    w.wind = (-math.pi / 2, 1.0)                                     # blowing from -y: from its left
+    wl, sn = w.wind_levels(), w.senses()
+    assert wl['E'][0] > 0.7 and wl['E'][1] == 0 and wl['C'][1] > 0.7 and wl['C'][0] == 0, wl
+    assert sn['JO-EV1@left'] > 100 and sn['JO-CL@right'] > 100 and sn['JO-EV1@right'] == 0, sn
+    w.wind = (0.0, 1.0)                                              # from the front: both pushed back alike
+    wl = w.wind_levels()
+    assert abs(wl['E'][0] - wl['E'][1]) < 1e-9 and wl['E'][0] > 0.7 and max(wl['C']) == 0, wl
     print('lab world OK')
 
 
