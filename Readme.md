@@ -321,7 +321,8 @@ What is added on top, and labelled as such in the game:
   same under all three settings (`python sim.py` checks them).
 - **The feeding latch** is straight from the wiring (philshiu/Drosophila_brain_model#12): CB0216's two
   cells excite each other through about 455 synapses each way, and nothing in the model tires them, so
-  once on it stays on. Real neurons adapt. With spike-frequency adaptation (`FastBrain(fatigue_mv=...)`)
+  once on it stays on. Only CB4149 switches it on: eating sugar alone never does (CB0216 stays at 0 Hz), so a feeding fly
+  stops when it is full or the dish is empty. Real neurons adapt. With spike-frequency adaptation (`FastBrain(fatigue_mv=...)`)
   the latch still holds for 5 s at up to 1 mV per spike, and can't be set at all from 1.5 mV. The game
   runs without adaptation, as in the published model.
 - **Learning.** Dopamine-gated depression at Kenyon cell to output neuron synapses. The teaching signal is
