@@ -396,10 +396,17 @@ What is added on top, and labelled as such in the game:
   **The head does follow the drum.** DNp15 takes its own side's HS input to the neck motor centre (Suver et al. 2016),
   and switching on one side's HS cells turns the head toward that side (Haikala et al. 2013), so the head turns
   toward the DNp15 that fires harder: with the drum. sim.py integrates the right-minus-left difference into head yaw
-  (0.15 deg/s per Hz, 1 s leak back to centre, clamped at +-15 deg; these are game choices, not measured). The game's
-  eye cameras ride the head, so the loop is closed as in a real fly: in `python vision.py` a 60 deg/s drum turns the
-  head to +15 deg clockwise and -14 deg counter-clockwise within ~1.5 s, without ringing. `-- test head` in Godot
-  switches each DNp15 on in turn. The proboscis stays on the body.
+  (0.15 deg/s per Hz, a 1 s leak back to centre, clamped at +-15 deg). The gain and the 1 s leak are game choices:
+  real heads settle in tens to hundreds of ms. The game's eye cameras ride the head, so the loop is closed as in a
+  real fly. In `python vision.py` (a 60 deg/s drum) the head reaches the +15 deg clamp about 1 s into a clockwise
+  turn and then stops reducing slip; real flies saturate too, then saccade back, which this head doesn't. Turning
+  counter-clockwise it starts from +15 and reaches -14 deg at 2 s. It can't ring because of the clamp and the leak,
+  not because the test shows it: the loop gain is ~0.3-0.45, under 1. A still scene should leave the head centred,
+  but HS to DNp15 is lopsided like DNa02: standing still in the walk scene (a checker floor 1 mm below, striped
+  wall; any floor contrast 0.1-0.4) fires the right DNp15 ~40-60 Hz and the left 0 (the right HSE fires harder too), driven
+  by the motion channels, and the head parks at about +7 deg (vision.py, eyes on the head; ~+8 open loop in
+  `experiments/optomotor.py walk`). A still drum gives 0/0. Nothing is subtracted to hide it.
+  `-- test head` in Godot switches each DNp15 on in turn. The proboscis stays on the body.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches

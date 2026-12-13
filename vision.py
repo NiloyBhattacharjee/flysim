@@ -387,34 +387,67 @@ def self_check():
     head_check(b, eyes)
 
 
-def head_check(b, eyes, speed=60.0, secs=2.0):
-    """A striped drum (30 degree period) turns round its head clockwise, then counter-clockwise, through the game's
-    own step (sim.Sim). The eyes sit on the head, as the game's cameras do, so the loop is closed: as the head follows
-    the drum the stripes slip less. The head must follow the drum each way, and not ring."""
+def head_check(b, eyes, speed=60.0, secs=2.0, still=4.5):
+    """Head yaw through the game's own step (sim.Sim), with the eyes riding the head as the game's cameras do, so the
+    loop is closed. First a still textured scene (a checker floor and a striped wall, contrast 0.4) for `still` s after
+    the eyes have faded in: the head should stay centred, but it doesn't. In this scene the right DNp15 fires ~40-60 Hz
+    and the left 0 (the right HSE fires harder too; T4/T5-driven, gone with the motion channels off), so the head parks
+    at about +7 deg. A still drum, and other still scenes (finer or coarser checks, a near wall), give 0 Hz: it
+    depends on the scene. HS to DNp15 is lopsided like DNa02 (README). Nothing is subtracted to hide it. Then a striped drum (30 degree period, contrast 0.8) turns clockwise, then
+    counter-clockwise: the head must follow it each way."""
     import random
-    from sim import Sim
+    from sim import Sim, HEAD_MAX
     random.seed(1)
     s = Sim(b, eyes)
-    az = [np.degrees(np.arctan2(d[..., 0], -d[..., 2])) for d in (facet_dirs(True), facet_dirs(False))]
-    drum = 0.0                                    # the drum's angle, deg clockwise
-    for sign in (0, 1, -1):
-        yaws = []
-        for _ in range(round((1.5 if sign == 0 else secs) / 0.05)):   # 1.5 s still: the eyes warm up and fade in
+    dirs = [facet_dirs(True), facet_dirs(False)]
+
+    def look(scene, drum):
+        """Both eyes' facets with the head turned s.head degrees (+ = right, clockwise from above)."""
+        h = np.radians(s.head)
+        out = []
+        for d in dirs:
+            x, y, z = d[..., 0] * np.cos(h) - d[..., 2] * np.sin(h), d[..., 1], d[..., 0] * np.sin(h) + d[..., 2] * np.cos(h)
+            az = np.degrees(np.arctan2(x, -z))
+            if scene == 'drum':
+                f = 0.5 + 0.4 * np.sign(np.sin(2 * np.pi * (az - drum) / 30))
+            elif scene == 'room':                 # experiments/optomotor.py's walk scene, standing: a floor of 2 mm checks
+                s_f = np.where(y < -1e-6, 1.0 / np.maximum(-y, 1e-6), np.inf)    # (0.5 +- 0.4) 1 mm below the eyes,
+                s_w = 300.0 / np.sqrt(x ** 2 + z ** 2)                           # a wall of 30 degree stripes 300 mm round
+                s_ = np.minimum(s_w, s_f)
+                fade = np.clip(2.0 / (s_ * np.radians(FACET)), 0, 1)             # checks smaller than a facet fade
+                floor = 0.5 + 0.4 * fade * np.sign(np.sin(np.pi * s_ * x / 2.0) * np.sin(np.pi * s_ * z / 2.0))
+                f = np.where(s_f < s_w, floor, 0.5 + 0.4 * np.sign(np.sin(2 * np.pi * az / 30)))
+            else:
+                f = np.full(x.shape, 0.5)
+            out.append(f.mean(1))
+        return out
+
+    def run(scene, secs, sign=0):
+        drum, yaws = 0.0, []
+        for _ in range(round(secs / 0.05)):
             drum += sign * speed * 0.05
-            head = getattr(s, 'head', 0.0)        # each facet looks out at its azimuth plus the head's yaw
-            s.sight = [(0.5 + 0.4 * np.sign(np.sin(2 * np.pi * (a + head - drum) / 30))).mean(1) for a in az]
+            s.sight = look(scene, drum)
             s.world.flight = None                 # in the air its eyes are shut (efference copy): keep it down
             st = s.step()
             yaws.append(st['head_yaw'])
         c = dict(st['cmds'])
-        print(f'drum {["still", "clockwise", "counter-clockwise"][sign]}: head {yaws[-1]:+.1f} deg (path '
-              + ' '.join(f'{y:+.0f}' for y in yaws[::5]) + f'), DNp15 L {c["head left (DNp15 L)"]} R {c["head right (DNp15 R)"]} Hz')
-        if sign:
-            y = sign * np.array(yaws)
-            assert y[-10:].min() > 3, ('the head should follow the drum', sign, yaws)
-            assert y[len(y) // 2:].min() > 0, ('the head rang (crossed back) while the drum turned', sign, yaws)
-    print('the head follows the drum both ways (DNp15, gaze stabilisation)')
+        print(f'{scene} {["still", "clockwise", "counter-clockwise"][sign]}: head {yaws[-1]:+.1f} deg (path '
+              + ' '.join(f'{y:+.0f}' for y in yaws[::10]) + f'), DNp15 L {c["head left (DNp15 L)"]} R {c["head right (DNp15 R)"]} Hz')
+        return np.array(yaws)
 
+    run('grey', 1.5)                              # the eyes warm up and fade in (sim.EYE_WARM)
+    room = run('room', still)
+    # measured: +7.1 deg at 4.5 s, creeping toward ~9 (0.15 deg/s per Hz x ~60 Hz x 1 s leak). The bound only catches
+    # a runaway to the clamp; the offset itself is the model's, and is printed
+    assert np.abs(room).max() < 12, ('the head ran away in a still room', room)
+    hse = [s.rates[s.idx('HSE@' + k)].mean() for k in ('left', 'right')]
+    print(f'still room: HSE L {hse[0]:.0f} R {hse[1]:.0f} Hz (lopsided wiring, see README)')
+    offset, s.head = room[-1], 0.0                # the drum starts from a centred head
+    for sign in (1, -1):
+        y = sign * run('drum', secs, sign)
+        assert y[-10:].min() > 3, ('the head should follow the drum', sign, y)
+        assert np.abs(y).max() <= HEAD_MAX
+    print(f'the head follows the drum both ways (DNp15, gaze stabilisation); still room offset {offset:+.1f} deg')
 
 if __name__ == '__main__':
     self_check()
