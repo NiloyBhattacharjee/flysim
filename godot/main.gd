@@ -1881,6 +1881,9 @@ func build_ui() -> void:
     for a in actions:
         var nm: String = a[1]
         pages[0].add_child(button(a[0], func(): send({"cmd": "action", "name": nm})))
+    for d in [["Room warmer (+5 C)", 5.0], ["Room colder (-5 C)", -5.0]]:   # warmth drives its clock neurons DN1a, cold silences them
+        var dc: float = d[1]
+        pages[0].add_child(button(d[0], func(): send({"cmd": "room", "c": float(st.get("room", 25.0)) + dc})))
     for sc in [["Free roam", "roam"], ["Obstacle course", "obstacles"], ["Pain zone", "pain"], ["Constant threat", "threat"],
                ["Glass maze", "maze"], ["Mixed buffet", "feast"], ["Frustration test", "frustrate"], ["Learning test", "learn"]]:
         var name: String = sc[1]
@@ -2649,7 +2652,7 @@ func update_ui(m: Dictionary) -> void:
     ui.score.text = "%d" % int(m["score"])
     var slow := float(m["slow"])
     var hh := float(m["clock"])
-    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
+    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
     var eat := float(m["eat"])
     var run := float(m["run"])
     ui.bar_eat.value = clampf(eat / 1.5, 0, 100)
