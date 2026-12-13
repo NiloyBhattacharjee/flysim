@@ -147,7 +147,9 @@ EYE_WARM = -1.0
 # a clockwise drum fires the right one (experiments/optomotor.py) and the head follows the drum clockwise.
 # DNp15 codes slip speed, so its difference sets head SPEED (deg/s per Hz), with a slow leak back to centre and a clamp.
 # Calibration knobs: in the closed loop (the eyes turn with the head) gain x delay must stay low or the head rings;
-# 0.15 deg/s per Hz is about 0.3 deg/s per deg/s of slip (DNp15 ~2 Hz per deg/s), well under 1.
+# 0.15 deg/s per Hz is about 0.3-0.45 deg/s per deg/s of slip (DNp15 ~2-3 Hz per deg/s at 60 deg/s), under 1.
+# No baseline is subtracted: HS->DNp15 is lopsided like DNa02, and some still scenes fire the right DNp15 alone and
+# park the head at ~+7 deg (README, vision.head_check).
 HEAD_GAIN, HEAD_LEAK, HEAD_MAX = 0.15, 1.0, 15.0           # deg/s per Hz, s, deg (flies yaw the head roughly +-15 deg)
 
 
@@ -174,6 +176,7 @@ class Sim:
         self.cat[np.concatenate([brain.groups['MN9'], brain.groups['DNp01']])] = 12
         self.joy = self.hurt = 0.0
         self.latch_on = False
+        self.head = 0.0                                        # head yaw, deg (head_step)
         self.mind = Mind(brain)
         self.values, self.teach = {}, (0.0, 0.0)
         self.t, self.slow, self.speed, self.budget = 0.0, 1.0, 1, 0.0
@@ -445,7 +448,7 @@ class Sim:
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
         self.latch_on = cmds['latch'] >= LATCH_HZ
-        self.head = head_step(getattr(self, 'head', 0.0), cmds['head_l'], cmds['head_r'])
+        self.head = head_step(self.head, cmds['head_l'], cmds['head_r'])
         self.track_spread(rates)
         self.song = w.singing()                                          # before she can jump away from it
         events = w.react(eat, run, sense['touch'], self.hurt, self.values,
