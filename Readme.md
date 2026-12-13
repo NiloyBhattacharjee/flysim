@@ -68,7 +68,9 @@ sample is weighted like its photoreceptors, which see blue-green and barely see 
 ([flyvis](https://github.com/TuragaLab/flyvis), Lappalainen et al. 2024) built on the optic lobe
 connectome turns the facets into the activity of every optic lobe cell type. Its output cells (Tm,
 T2/T3 and the T4/T5 motion detectors, 26,000 of them) then drive the matching FlyWire neurons, column
-by column. From there, the whole-brain model carries the signal on. Press **V** to see all round its head (**X** switches to the same panorama as we would see it), or **I** to see
+by column. From there, the whole-brain model carries the signal on. Press **V** to see all round its head (**X** cycles: its facets in grey, as its motion vision gets them; in its own colours, shifted into ours, its green
+shown red, blue shown green and ultraviolet shown blue, with red, which it barely sees, dark; and the clear panorama as we
+would see it. The game renders no ultraviolet, so that channel is a guess), or **I** to see
 each eye's facets exactly as its brain gets them, orange where its motion detectors fire,
 and B to watch the optic lobes light up when something moves. **Close its eyes** in that panel to stop
 it: the eye model takes ~35-55 ms per 50 ms on two CPU threads, beside the brain (with them open, the
@@ -163,7 +165,7 @@ on the fly and its live brain. On the right:
 | **F R V G B C** | The views, also tabs in the top bar: Fly (follow it), Room (the whole bedroom), Eyes (all round its head, facet by facet, as its compound eyes see it), Free camera (WASD, Q/E, Shift), Brain mode, Chart mode. The key of the view you're in goes back to the fly. |
 | **H** | Hide the panels to see the 3D scene whole |
 | **I** | Each eye's 721 facets as its brain gets them, orange where its motion detectors fire (and close or open its eyes) |
-| **X** | In the Eyes view: its facets, or the clear panorama they sample |
+| **X** | In the Eyes view: its facets in grey, its facets in its own colours, or the clear panorama they sample |
 | Right-drag | Turn the camera (or the brain, in Brain mode) |
 | Wheel | Zoom |
 | Left-click | Place the selected tool, or inspect a neuron in Brain mode |
