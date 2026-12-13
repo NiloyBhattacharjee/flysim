@@ -292,7 +292,7 @@ def self_check():
     eyes = Eyes(b)
     print(f'eyes ready in {time.perf_counter() - t0:.0f} s: {len(eyes.cells)} cells of {len(eyes.types)} types '
           f'({(eyes.eyes == 0).sum()} left, {(eyes.eyes == 1).sum()} right)')
-    # Godot's facets put +v toward the front, so T4a (wired only to the HS cells, front-to-back like them) must
+    # Godot's facets put +v toward the front, so T4a (among tangential cells it feeds HS/VCH, front-to-back like them) must
     # prefer -v; with +v toward the back every eye was mirrored and turning motion drove the wrong side's HS cells
     nodes = eyes.net.connectome.nodes
     ftype = np.array([t.decode() if isinstance(t, bytes) else str(t) for t in nodes.type[:]])

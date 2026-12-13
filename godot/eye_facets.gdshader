@@ -55,8 +55,8 @@ void fragment() {
         if (idx < len) { uv = vec2(float(u), float(max(-n, -n - u) + idx)); break; }
         idx -= len;
     }
-    // +v toward the front, +u down; a regular hex lattice, facet degrees apart. flyvis's T4a, which FlyWire wires only
-    // to the HS cells, prefers -v, and T4a/HS prefer front-to-back motion (Maisak 2013): with +v back, every eye was
+    // +v toward the front, +u down; a regular hex lattice, facet degrees apart. flyvis's T4a, which among the tangential
+    // cells FlyWire wires to HS (and VCH), prefers -v, and T4a/HS prefer front-to-back motion (Maisak 2013): with +v back, every eye was
     // mirrored and turning motion drove the wrong side's HS cells (experiments/optomotor.py)
     vec2 c = facet * vec2(-0.8660254 * uv.y, -(uv.x + 0.5 * uv.y));
     // each facet takes in a ~5 degree patch (Gonzalez-Bellido et al. 2011), blurred: average seven samples across it

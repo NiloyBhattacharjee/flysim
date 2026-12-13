@@ -26,7 +26,7 @@ SEEDS = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 60.0
 PERIOD, LEAD, SECS = 30.0, 20, 3.0         # deg/s, deg, 50 ms frames of grey, s of motion
 FACET, CENTRE = 5.8, 75.0
-# flyvis's +v points to the FRONT of the eye: T4a, which FlyWire wires (with T5a) only to the HS cells, prefers -v,
+# flyvis's +v points to the FRONT of the eye: T4a, which (with T5a) feeds HS among the tangential cells, prefers -v,
 # and T4a and HS prefer front-to-back motion (Maisak et al. 2013, Hausen 1982). OLD_FRAME=1 replays the eyes as
 # the game had them before (+v toward the back: every eye mirrored front to back).
 FRONT = -1 if os.environ.get('OLD_FRAME') else 1

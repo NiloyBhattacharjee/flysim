@@ -362,7 +362,11 @@ What is added on top, and labelled as such in the game:
   steering is lopsided, like smell: DNa02's left-right difference has the right sign both ways, ~5 seed-sds from zero
   (sd ~2 Hz), but a drum turning left gives +57 Hz (+75 at 150 deg/s) and one turning right only -10 Hz
   (-12). The game turns at 60 Hz, so a fast leftward drum turns it left and a rightward one never turns it right.
-  DNa01 has the wrong sign for a leftward drum. Nothing is added to make up the missing half. (Until this test
+  DNa01 has the wrong sign for a leftward drum. Nothing is added to make up the missing half. The lopsidedness is
+  in the wiring data: the left HSS reaches the left DNa02 through PS013 and PS230,PLP242 with 20 and 18 synapses,
+  the right HSS the right DNa02 with 8 and 4 (signed two-step drive ~+6,300 vs ~+1,400), and during a rightward
+  turn the left H2 and right HSE inhibit the right DNa02. The left HSE also has about half the right one's output
+  synapses, which may be incomplete tracing. (Until this test
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
 
