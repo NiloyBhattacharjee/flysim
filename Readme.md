@@ -406,11 +406,12 @@ What is added on top, and labelled as such in the game:
 
 - **Backing away from what it sees (visual retreat), not there.** Real flies walk backward from something
   looming in front, through LC16 and the moonwalker neurons MDN (Wu et al. 2016, Sen et al. 2017). The wiring for
-  it is in the model: LC16 driven at 150 Hz gives MDN ~34 Hz (3 seeds), above the 30 Hz at which the game walks it
+  it is in the model: LC16 driven at 150 Hz gives MDN ~34 Hz (3 seeds, and DNa02 ~41 Hz), above the 30 Hz at which the game walks it
   backward. The eyes never get there (`experiments/retreat.py`, 3 seeds): a dark disc looming straight ahead, the
   same disc receding, or one looming at its side all leave LC16 and MDN at 0 Hz. The signal stops at Tm20, LC16's
   biggest input: flyvis's Tm20 rises at most 0.12 above rest for the loom, under half the 0.26 at which it starts
-  to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. LC16's next inputs (Tm37, Tm21,
+  to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. No contrast does better (black on white
+  0.14, a small dark spot 0.11): light adaptation takes the contrast away, so only calibration could change this. LC16's next inputs (Tm37, Tm21,
   Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
   Moonwalk, and the game's shadow, which has no direction, drives only LPLC2.
 

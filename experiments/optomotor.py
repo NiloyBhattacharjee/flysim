@@ -17,7 +17,7 @@ Then the eye-swap check: a bright disc seen by one eye only must excite that sid
 import os, sys, time
 import numpy as np
 import vision
-from vision import Eyes, EXTENT
+from vision import Eyes
 from fastbrain import FastBrain, _seed
 from brain import super_classes
 from sim import EYE_GAIN, MOTION_GAIN
@@ -25,7 +25,6 @@ from sim import EYE_GAIN, MOTION_GAIN
 SEEDS = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 SPEED = float(sys.argv[2]) if len(sys.argv) > 2 else 60.0
 PERIOD, LEAD, SECS = 30.0, 20, 3.0         # deg/s, deg, 50 ms frames of grey, s of motion
-CENTRE = vision.CENTRE
 # flyvis's +v points to the FRONT of the eye: T4a, which (with T5a) feeds HS among the tangential cells, prefers -v,
 # and T4a and HS prefer front-to-back motion (Maisak et al. 2013, Hausen 1982). OLD_FRAME=1 replays the eyes as
 # the game had them before (+v toward the back: every eye mirrored front to back).
@@ -44,7 +43,7 @@ def grating(t, sign):
 def disc(eye):
     """A bright 30 degree disc ahead of one eye's centre, the other eye grey."""
     f = [np.full(len(AZ[0]), 0.5), np.full(len(AZ[0]), 0.5)]
-    ctr = np.array([np.sin(np.radians(CENTRE)) * (-1 if eye == 0 else 1), 0, -np.cos(np.radians(CENTRE))])
+    ctr = np.array([np.sin(np.radians(vision.CENTRE)) * (-1 if eye == 0 else 1), 0, -np.cos(np.radians(vision.CENTRE))])
     f[eye] = np.where(DIRS[eye] @ ctr > np.cos(np.radians(15)), 0.9, 0.5).mean(1)
     return f
 

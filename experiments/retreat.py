@@ -10,10 +10,10 @@ Rates are means over the 1.3 s of stimulus. A positive control drives LC16 itsel
 
 Result (3 seeds): NEGATIVE. MDN 0 Hz for every stimulus; LC16 at 150 Hz gives MDN ~34 Hz, so the wiring from LC16 on
 is there and the gap is in the eye. It stops at Tm20, LC16's biggest input (+12,655 synapses): flyvis's Tm20
-depolarises at most ~0.12 above rest to a dark loom (front or eye centre; 0.09 bright), under half the 0.257 that
+depolarises at most ~0.12 above rest to a dark loom (front or eye centre; 0.09 bright: one-off probes, not run here), under half the 0.257 that
 calibration (vision.Eyes.calibrate, top 0.15% of a drifting texture) asks before it spikes, so no Tm20 fires, LC16
 gets ~0 input and none of the 151 fire. Its next inputs (Tm37, Tm21, Tm5f, Tm36) are not in flyvis at all, and its
-summed input during the loom is ~0 (-3 mV/s net, +1 excitatory), so it is not being inhibited either. Calibration is left as it is.
+summed input during the loom is ~0 (-3 mV/s net, +1 excitatory, from a one-off probe), so it is not being inhibited either. Calibration is left as it is.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\retreat.py 3      (seeds; about 5 minutes)
 """
