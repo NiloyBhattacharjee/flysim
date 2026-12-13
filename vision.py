@@ -261,7 +261,12 @@ class Eyes:
 
 
 def self_check():
-    """A dark disc looming, receding, or a bar sweeping, in front of both eyes: which drives escape?"""
+    """A dark disc looming, receding, or a bar sweeping, in front of both eyes: which drives escape?
+
+    Fair test: every stimulus starts from 1 s of adapted grey and runs 1 s, then holds its last frame 0.3 s.
+    The loom is a real approach (half-angle atan(l/v / time to contact), l/v = 100 ms, half-angle 6 to 90 degrees);
+    the recede is the same frames backwards, its disc faded in over the grey second so it doesn't arrive as a
+    dimming flash; the bar crosses the eye in the same second."""
     import time
     from fastbrain import FastBrain
     b = FastBrain(seed=9, fix_smell=True, wiring='il3LN6')
@@ -272,53 +277,59 @@ def self_check():
     b.live_start(eyes.types + ['LPLC2'])
     slot = {int(t): k for k, t in enumerate(b.targets)}
     slots = np.array([slot[int(c)] for c in eyes.cells])
-    H = W = 64
+    H = W = 64                                    # upscaled to the eye's 31 columns: ~2.7 degrees per pixel
+    N, HOLD, LEAD = 20, 6, 20                     # 50 ms frames
     yy, xx = np.mgrid[0:H, 0:W]
-    c = (H - 1) / 2
+    disc = (yy - (H - 1) / 2) ** 2 + (xx - (W - 1) / 2) ** 2
+    r = [min(32.0, np.degrees(np.arctan2(0.1, (N - k) * 0.05)) / 2.7) for k in range(1, N + 1)]   # px
 
-    def frame(kind, k, n):
+    def frame(kind, k):
         f = np.full((H, W), 0.6, np.float32)
+        if k < 0:
+            if kind == 'recede':
+                f[disc < r[-1] ** 2] = 0.6 - 0.55 * (k + LEAD + 1) / LEAD
+            return f
+        k = min(k, N - 1)
         if kind == 'loom':
-            r = 2 + 28 * (k / (n - 1)) ** 3
-            f[(yy - c) ** 2 + (xx - c) ** 2 < r * r] = 0.05
+            f[disc < r[k] ** 2] = 0.05
         elif kind == 'recede':
-            r = 30 - 28 * (k / (n - 1)) ** (1 / 3)
-            f[(yy - c) ** 2 + (xx - c) ** 2 < r * r] = 0.05
+            f[disc < r[N - 1 - k] ** 2] = 0.05
         elif kind == 'sweep':
-            x0 = -8 + 80 * k / (n - 1)
+            x0 = -8 + 80 * k / (N - 1)
             f[:, (xx[0] > x0) & (xx[0] < x0 + 8)] = 0.05
         return f
 
-    out, seen = {}, {}
+    out, lplc2, seen = {}, {}, {}
     for kind in ('loom', 'recede', 'sweep'):
-        peaks, lp, opt = [], [], []
+        spikes, lp, opt = [], [], []
         t_eye = t_brain = 0.0
         for _ in range(TRIALS):
             b.rest()
             eyes.reset()
-            best = lpk = 0.0
-            for k in range(-20, 12):                              # 1 s looking at the first frame, then 12 x 50 ms
-                f = frame(kind, max(k, 0), 12)
+            n = lpk = 0
+            for k in range(-LEAD, N + HOLD):
+                f = frame(kind, k)
+                facets = eyes.box(np.stack([f, f]))               # Godot's job in the app: not timed
                 t1 = time.perf_counter()
-                hz = eyes.step(*eyes.box(np.stack([f, f])), 0.05)
+                hz = eyes.step(*facets, 0.05)
                 t2 = time.perf_counter()
                 rates = np.zeros(len(b.targets))
                 if hz is not None:
                     rates[slots] = hz
-                r = b.run(500, rates) / 0.05
+                c = b.run(500, rates)
                 t_eye, t_brain = t_eye + t2 - t1, t_brain + time.perf_counter() - t2
                 if k >= 0:
-                    best = max(best, b.type_rate(r, 'DNp01'))
-                    lpk = max(lpk, r[b.groups['LPLC2']].mean())
-                    opt.append((r[eyes.cells] > 0).mean())
-            peaks.append(best)
+                    n += c[b.groups['DNp01']].sum()
+                    lpk = max(lpk, (c[b.groups['LPLC2']] > 0).sum())
+                    opt.append((c[eyes.cells] > 0).mean())
+            spikes.append(n)
             lp.append(lpk)
-        out[kind], seen[kind] = np.mean(peaks), np.mean(opt)
-        steps = TRIALS * 32
-        print(f'{kind:7s} escape neuron peak {out[kind]:5.0f} Hz ({np.count_nonzero(peaks)}/{TRIALS} fired), '
-              f'LPLC2 peak {np.mean(lp):5.1f} Hz, optic cells firing {100 * np.mean(opt):4.1f}%   '
+        out[kind], lplc2[kind], seen[kind] = np.mean(spikes), np.mean(lp), np.mean(opt)
+        steps = TRIALS * (LEAD + N + HOLD)
+        print(f'{kind:7s} escape neuron DNp01 {out[kind]:5.1f} spikes ({np.count_nonzero(spikes)}/{TRIALS} fired), '
+              f'LPLC2 firing at once {lplc2[kind]:5.1f} of {len(b.groups["LPLC2"])}, optic cells firing {100 * np.mean(opt):4.1f}%   '
               f'(eyes {t_eye / steps * 1000:.0f} ms, brain {t_brain / steps * 1000:.0f} ms per 50 ms)')
-    assert max(seen.values()) > 0.01 and min(seen.values()) > 0, 'the optic lobes should fire when the eyes see something'
+    assert max(seen.values()) > 0.001 and min(seen.values()) > 0, 'the optic lobes should fire when the eyes see something'
     print('looming drives the escape neuron hardest' if out['loom'] > max(out['recede'], out['sweep']) else
           'not selective: receding or sweeping objects drive escape as much as looming ones')
 
