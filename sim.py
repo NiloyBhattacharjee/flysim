@@ -16,13 +16,13 @@ import numpy as np
 import room
 import valence
 from mind import Mind
-from brain import super_classes, annotation
+from brain import super_classes, annotation, WATER
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES)
 import math
 from fastbrain import W_SYN
 
-SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': ['LB3a'], 'touch': TOUCH,
+SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': [WATER], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
           'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
           'sight': ['L1', 'L2', 'Mi1', 'Tm3', 'Tm1', 'Tm2', 'T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']}
@@ -465,7 +465,7 @@ class Sim:
             'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
-            'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
+            'hunger': round(w.hunger, 3), 'thirst': round(w.thirst, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
@@ -648,8 +648,10 @@ class Sim:
         if felt:
             out.append(f'It feels {" and ".join(felt)}: temperature receptors reach DNb05, but in this model nothing '
                        'leads from there to its legs.')
-        if tastes == ['water']:
-            out.append('Water reaches its taste neurons but nothing answers: this model has no thirst.')
+        if 'water' in tastes:
+            out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
+                       + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
+                          'At this thirst they stay below what its feeding neuron (MN9) needs, so it does not drink.'))
         if len(out) == 1:
             out.append(self.note)
         return ' '.join(out)
@@ -870,6 +872,15 @@ def self_check():
     assert st['wind'] == [0, 1.0]
     s.command({'cmd': 'wind', 'speed': 0})
     assert s.world.wind is None and not s.world.wind_levels()
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # a parched fly on water drinks, through the wiring
+    s.world.thirst = 1.0
+    s.command({'cmd': 'action', 'name': 'water'})
+    drank = 0
+    for _ in range(30):
+        st = s.step()
+        drank += st['eating']
+    assert drank and st['thirst'] < 1.0, ('thirsty fly did not drink', st['eat'], st['thirst'])
+    print(f'parched fly on water: drank {drank} of 30 steps, MN9 {st["eat"]} Hz, thirst now {st["thirst"]}')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

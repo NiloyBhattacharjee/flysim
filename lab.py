@@ -6,7 +6,7 @@ only, there is no leg circuitry), and its real brain decides when to override th
   RUN   escape neuron DNp01 (giant fiber) fires              -> it jumps away
   PAIN  its pain circuits light up (it stepped on bitter)    -> it turns away
   TOUCH its head-bristle touch neurons fire (it bumped into something) -> it backs off
-What it senses drives real sensory neurons: taste LB3c/LB1a-d/LB3d/LB3a, touch BM_*, looming LPLC2.
+What it senses drives real sensory neurons: taste LB3c/LB1a-d/LB3d, water (Shiu's 18 cells), touch BM_*, looming LPLC2.
 Pleasure/pain = neurons that respond only to good / only to bad things (see valence.py).
 Smell and heat are left out: in this model they set off a runaway in the antennal lobe.
 
@@ -29,6 +29,7 @@ from textual.widget import Widget
 from textual.widgets import Button, Footer, Static
 
 import valence
+from brain import WATER
 from brainmap import BrainMap, VOID, AMBER, BONE, DIM, BLOOD, PINK, RED, GREEN, YELLOW, RAINBOW
 
 BITTER = ['LB1a', 'LB1b', 'LB1c', 'LB1d']
@@ -49,14 +50,14 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 # (Gaudry et al. 2013) is already in the wiring, so the model adds no bias of its own.
 ANTENNA = 0.075
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
-SENSOR_TYPES = ['LB3c', 'LB3d', 'LB3a', 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
+SENSOR_TYPES = ['LB3c', 'LB3d', WATER, 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
 FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'bitter': RED, 'water': BLUE}
 FOOD = {  # kind -> (taste neuron types, icon, floor colour)
     'sugar': (['LB3c'], '▓▓', '#4a2600'),
     'salt': (['LB3d'], '▓▓', '#3a3300'),
     'bitter': (BITTER, '▓▓', '#4a0018'),
-    'water': (['LB3a'], '≈≈', '#002a5a'),
+    'water': ([WATER], '≈≈', '#002a5a'),
 }
 CHUNK_MS = 50
 FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating)
@@ -90,6 +91,10 @@ MALE_SMELLS = ['ORN_DA1', 'ORN_VA1v']             # cVA, and male cuticle smells
 SONG_RANGE = 4
 # hunger: starved flies' sugar neurons respond more and their bitter neurons less (Inagaki et al. 2012, 2014)
 HUNGER_START, HUNGER_RISE, HUNGER_PER_BITE = 0.7, 0.0004, 0.005     # per 50 ms; 0 -> 1 in about 2 minutes
+# thirst (an added rule, like hunger): it scales the water cells' input, 45 Hz quenched to 255 Hz parched. Drinking
+# itself is wiring: Shiu's water cells reach MN9 only above ~190 Hz. Thirst also dims sugar (ISN logic, Jourjine et al.
+# 2016), a rule too: in this wiring the ISNs' 2-hop path to MN9 is -13 synapses and they slightly raise water's MN9.
+THIRST_START, THIRST_RISE, THIRST_PER_SIP = 0.3, HUNGER_RISE / 3, 0.01
 # descending command neurons that drive walking (Bidaye et al. 2014, 2020; Rayshubskiy et al. 2020)
 FLY_SPEED = 20                 # cells per 50 ms of flight: 0.8 m/s in the 2 mm-cell bedroom
 FLY_TURN = 1 / 600             # radians of course change per Hz of DNa02 left-right difference, per 50 ms
@@ -113,6 +118,7 @@ class World:
     def __init__(self, w=52, h=24):
         self.w, self.h = w, h
         self.hunger = HUNGER_START
+        self.thirst = THIRST_START
         self.clock, self.day = 8.0, 1    # hours; lights on 06:00-20:00
         self.pressure = 0.2              # sleep need 0..1.5 (over 1 = sleep-deprived)
         self.asleep = False
@@ -258,7 +264,8 @@ class World:
     def senses(self):
         rates = {}
         attention = 1 - ATTENTION_LOSS * self.frustration
-        gain = {'sugar': attention * (0.35 + 0.65 * self.hunger), 'bitter': 1.0 - 0.5 * self.hunger}
+        gain = {'sugar': attention * (0.35 + 0.65 * self.hunger) * (1 - 0.4 * self.thirst),
+                'bitter': 1.0 - 0.5 * self.hunger, 'water': attention * (0.3 + 1.4 * self.thirst)}
         for kind in self.contact():
             for t in FOOD[kind][0]:
                 rates[t] = STIM_HZ * gain.get(kind, attention)
@@ -395,6 +402,7 @@ class World:
         events = []
         cmd = cmd or {}
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
+        self.thirst = min(1.0, self.thirst + THIRST_RISE)
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
         if self.shadow is not None:
@@ -495,7 +503,10 @@ class World:
                 self.heading = DIRS.index((p[0] - self.fly[0], p[1] - self.fly[1]))
             self.items[p][1] -= 1
             self.eaten += 1
-            self.hunger = max(0.0, self.hunger - HUNGER_PER_BITE)
+            if self.items[p][0] == 'water':
+                self.thirst = max(0.0, self.thirst - THIRST_PER_SIP)
+            else:
+                self.hunger = max(0.0, self.hunger - HUNGER_PER_BITE)
             if self.items[p][1] <= 0:
                 del self.items[p]
                 events.append('finished')
@@ -936,7 +947,7 @@ class LabScreen(Screen):
         Binding('w', 'walk', 'Walk on/off'), Binding('f', 'speed', 'Speed'), Binding('space', 'pause', 'Pause'), Binding('ctrl+q', 'app.quit', 'Quit'),
     ]
     SENSES = [('sugar', ['LB3c'], AMBER), ('bitter', BITTER, RED), ('salt', ['LB3d'], YELLOW),
-              ('water', ['LB3a'], BLUE), ('touch', TOUCH, CYAN), ('shadow', ['LPLC2'], VOID),
+              ('water', [WATER], BLUE), ('touch', TOUCH, CYAN), ('shadow', ['LPLC2'], VOID),
               ('fruity', FRUITY, GREEN), ('musty', MUSTY, '#c8b84a')]
 
     def __init__(self, brain, map_xy):
@@ -1118,7 +1129,8 @@ class LabScreen(Screen):
         if self.hurt >= 0.2:
             lines.append(f'[{RED}]Its pain circuits are lit ({100 * self.hurt:.0f}%).[/]')
         if tastes == ['water']:
-            lines.append(f'[{DIM}]Water reaches its taste neurons but nothing downstream responds: this model has no thirst.[/]')
+            lines.append(f'[{DIM}]Thirst {100 * w.thirst:.0f}% sets how hard its water cells fire (an added rule); '
+                         'whether that reaches the feeding neuron is the wiring.[/]')
         if w.doing.startswith('avoiding the'):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means pain, so it turns away before touching anything.[/]')
         elif w.doing.startswith('following the'):
@@ -1233,7 +1245,7 @@ class LabScreen(Screen):
 def check():
     random.seed(1)
     w = World()
-    w.hunger = 1.0                                                   # starving: full sugar response
+    w.hunger, w.thirst = 1.0, 0.0                                    # starving, not thirsty: full sugar response
     assert w.give('sugar') and w.contact() == ['sugar'] and w.senses()['LB3c'] == STIM_HZ
     w.hunger = 0.0                                                   # full: sugar barely registers
     assert w.senses()['LB3c'] < 0.4 * STIM_HZ
@@ -1244,6 +1256,14 @@ def check():
     start = w.fly
     w.react(eat_hz=80, run_hz=0)
     assert not w.eating and w.fly == start, 'covered mouth: wants to eat, does not walk off'
+    w.reset()
+    w.give('water')
+    w.thirst = 1.0                                                   # parched: water at 1.7x, sugar dimmed
+    assert w.senses()[WATER] == 1.7 * STIM_HZ
+    hunger = w.hunger
+    w.react(eat_hz=80, run_hz=0)
+    assert w.eating and w.thirst < 1.0 and w.hunger > hunger, 'a sip quenches thirst, not hunger'
+    w.thirst = THIRST_START
     w.reset()
     for p in w.around():
         w.place(*p, 'rock')
