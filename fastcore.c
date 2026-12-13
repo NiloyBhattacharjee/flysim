@@ -46,7 +46,7 @@ int64_t fc_simulate(int64_t steps, int64_t step0, double *u, double *g, double *
                     double ainc, int64_t *last, const int64_t *rfc, int64_t *tupd, const int64_t *ptr, const int32_t *post,
                     const double *w, const double *gain, const int64_t *targets, int64_t ntargets, const double *p,
                     int64_t *A, int64_t na, uint8_t *active, int64_t *ring, int64_t n_neurons, int64_t *ring_len,
-                    int64_t *spk, int64_t *counts) {
+                    int64_t *spk, int64_t *counts, const double *bias) {
     for (int64_t s = 0; s < steps; s++) {
         int64_t n = step0 + s, slot = n % DELAY, ns = 0, m = 0;
         for (int64_t k = 0; k < na; k++) {                       /* step the neurons that could fire */
@@ -56,9 +56,10 @@ int64_t fc_simulate(int64_t steps, int64_t step0, double *u, double *g, double *
                 u[i] = u[i] * EM + gi * K - a[i] * ka;
                 g[i] = gi * EG;
                 a[i] *= ea;
+                if (bias[i] != 0.0) u[i] += bias[i] * (1.0 - EM);   /* steady current (set_bias): exact */
                 if (u[i] > V_TH) { spk[ns++] = i; A[m++] = i; continue; }
             }
-            if (u[i] + KMAX * (g[i] > 0.0 ? g[i] : 0.0) >= V_TH - 1e-6) A[m++] = i;
+            if (u[i] + KMAX * (g[i] > 0.0 ? g[i] : 0.0) >= V_TH - 1e-6 || bias[i] != 0.0) A[m++] = i;   /* biased: never sleep */
             else { active[i] = 0; tupd[i] = n + 1; }               /* can't fire without new input: sleep */
         }
         na = m;
