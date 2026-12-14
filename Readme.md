@@ -384,13 +384,14 @@ What is added on top, and labelled as such in the game:
   L-neurons and DNp28 fire at light-off (Hu, Reichert & Stark 1978; Simmons 2002); the model makes 262 of the 273
   receptors excitatory, so here dimming drives them, and DNp28 still fires at light-off, the real sign. The drive is an
   ocellus's darkening against its own ~1 s running mean, (mean - light) / (mean + 0.1), times 150 Hz; the 0.1 dark
-  floor is a calibration knob that lets a steady black view fade like any other. The rest is wiring
+  floor is a calibration knob that lets a steady black view fade like any other, at a cost: in dim scenes the
+  response follows contrast, not Weber's law (0.1 to 0 gives half drive). The rest is wiring
   (`experiments/ocelli.py`, 3 seeds, the game's facet bytes through `sim.Ocelli`). A shadow over its left dorsal field
   (grey 0.5 to 0.1; receptors L/R/median 81/1/36 Hz over the first second) gives DNp28 L 74-76 / R 0 Hz, over the
   right R 90 / L 0; dimming everything gives 75-78 / 91-92. The same darkness held for 5 s is adapted away (receptors
   3 Hz, DNp28 0), black held for 5 s nearly so (receptors 8 Hz, DNp28 L 0 / R 1-3), and grey gives 0. DNp28 moves
   nothing. DNp28 L makes 476 output synapses in the brain, all excitatory; DNp28 R makes 71, all inhibitory in the
-  model, though FlyWire's EASI-FISH transmitter (known_nt) for both is acetylcholine: the published model's sign for
+  model, though FlyWire's published transmitter (known_nt) for both is acetylcholine: the published model's sign for
   DNp28 R disagrees with it, and only the "all" wiring correction flips it (the game uses il3LN6). Neither lands directly
   on DNa02, DNp01, MDN, DNp09, DNp15 or MN9 (DNp28 L gives DNb01 16 synapses); weak two-step routes exist (e.g. DNp28 L
   +2 onto CB0415, which gives DNa02 +67), but all seven of those cells stay at 0 Hz in every condition. Its real targets
