@@ -415,6 +415,15 @@ What is added on top, and labelled as such in the game:
   Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
   Moonwalk, and the game's shadow, which has no direction, drives only LPLC2.
 
+- **Escape style (fast vs slow takeoff), not there.** Real flies take off with the giant fiber (DNp01) from fast
+  approaches and with other escape neurons (DNp02, DNp11, fed by LC4) from slow ones (von Reyn et al. 2014, 2017).
+  The wiring splits that way: LC4 driven at 150 Hz fires DNp02 and DNp11 at ~140 and ~115 Hz per cell
+  (`experiments/escape_mode.py`), LPLC2 does not. But the eyes don't reach LC4: a dark disc looming at the eye's
+  centre with l/v 10 ms or 80 ms (3 seeds) leaves LC4 at ~0 Hz and DNp02/DNp11 silent, so the giant fiber, fed by
+  LPLC2, fires first for both. LC4's inputs that the eyes drive (T2, Tm2, Tm3, Tm4, ~15,000 synapses) barely
+  spike: T2 and Tm3 never, Tm2 at most 1% of cells, Tm4 11% at 0.02 Hz, under their calibration thresholds. It has
+  one escape, the giant fiber's jump.
+
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
 its antennal mechanosensory centre side by side but not its steering neuron DNa02 (see *Wind* above). What it sees
