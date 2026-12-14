@@ -698,20 +698,22 @@ differences of 0.1-1 C between the antennae set the turn's direction (Simoes et 
 wiring half does this: one antenna's heat cells (TRN_VP2) drive the far side's DNa01, a steering neuron that predicts
 sustained low-gain turns toward its own side (Rayshubskiy et al. 2025, eLife 13:RP102230; there only DNa02 was
 activated on one side, and silencing DNa01 on both sides cut sideways speed but left rotation unchanged).
-`experiments/heat_turn.py` (seeds 4-6, 1 s, VP2 at 117 Hz, the most the game's lamp gives: square to the side, the
-next cell): right heat gives DNa01 L/R 10/0, 11/0, 10/0 Hz, cold or moist at 200 Hz 0/0, so it is heat-specific and the
-only stimulus here that steers away rather than toward. The path, by rate x synapses: VP2 -> VP2_adPN -> M_l2PN3t18 ->
-PVLP076 -> PVLP141 (all right) -> left DNa01 (+2,850), while PVLP141 also excites CB0677 (left), which inhibits the
-right DNa01 (-4,340). But it is lopsided: left heat at 117 Hz gives only 0/4, 0/2, 0/2, and the left lamp needs ~200 Hz
-(0/10, 0/6, 1/9), above the lamp's 150 Hz ceiling. Not because the left antenna has 3 VP2 cells and the right 4: the
-heated side's VP2_adPN and PVLP141 fire about equally (116-131 / 19-24 Hz left, 121-131 / 24-26 right), and matched
-drive does not even it out (left 156 Hz 0/7, 0/2, 1/5; right 88 Hz 8/0, 7/0, 6/0). Left heat also drives DNg74_a
-(+17/+22 Hz, mostly via DNp35 left), which inhibits the right DNa01 (-1,679 rate x synapses); right heat holds DNg74_a
-to +8/+4 Hz through CB0534 (right, about -4,900); and DNg74_a(left) -> DNa01(right) has 73 inhibitory synapses against
-46 in the mirror. Silencing DNg74_a (a lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives
-0/10, 2/12, 0/11, like right heat (11/0, 11/0, 10/0, unchanged). And it is weak: 10-11 Hz at 117 Hz (15-21 at 200), against the 60 Hz the game's DNa02 rule needs to
-turn. The prediction failed, below prediction rather than falsified, so the game does not read DNa01; a lamp is felt
-(DNb05, Mind) but not fled.
+`experiments/heat_turn.py` (16 seeds, 4-19, 1 s, the game's brain with DN1a's bias, VP2 at 117 Hz, the most the game's
+lamp gives: square to the side, the next cell): right heat gives far-minus-near DNa01 (L-R) 10.2 +- 1.9 Hz (L >= 6 and
+L-R >= 5 in 16/16), left heat (R-L) 5.4 +- 1.1 Hz (>= 3 in 16/16), cold or moist at 200 Hz |L-R| < 2 in 16/16, so it is
+heat-specific and the only stimulus here that steers away rather than toward. Without the bias (the published model)
+it is 10.8 +- 2.3 and 4.9 +- 2.1 Hz, left >= 3 in 14/16. The prediction passes, lopsided (~5 vs ~10 Hz); an earlier
+3-seed run (4-6, no bias: left 0/4, 0/2, 0/2) had called it a fail on unlucky seeds. The details below are seeds 4-6
+with the bias. The path, by rate x synapses: VP2 -> VP2_adPN -> M_l2PN3t18 -> PVLP076 -> PVLP141 (all right) -> left
+DNa01 (+2,584), while PVLP141 also excites CB0677 (left), which inhibits the right DNa01 (-3,780). The lopsidedness is
+not because the left antenna has 3 VP2 cells and the right 4: the heated side's VP2_adPN and PVLP141 fire about
+equally (118-130 / 18-21 Hz left, 122-134 / 20-25 right), and matched drive does not even it out (left 156 Hz 0/9,
+0/6, 2/8; right 88 Hz 8/0, 7/0, 7/0). Left heat also drives DNg74_a (+15/+19 Hz, mostly via DNp35 left), which
+inhibits the right DNa01 (-1,525 rate x synapses); right heat holds DNg74_a to +6/+4 Hz through CB0534 (right, about
+-5,300); and DNg74_a(left) -> DNa01(right) has 73 inhibitory synapses against 46 in the mirror. Silencing DNg74_a (a
+lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives 1/10, 1/9, 0/8, like right heat (12/0,
+12/0, 11/0). But it is weak: 5-10 Hz at 117 Hz (right 14-16 at 200), against the 60 Hz the game's DNa02 rule needs
+to turn, so the game does not read DNa01; a lamp is felt (DNb05, Mind) but not fled.
 
 **Escape direction** (tried and not used). Flies take off away from a looming stimulus (Card & Dickinson 2008, Curr
 Biol 18:1300, among others, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
