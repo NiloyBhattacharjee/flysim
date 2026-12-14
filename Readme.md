@@ -379,18 +379,26 @@ What is added on top, and labelled as such in the game:
   moist is an added rule.
 - **Ocelli.** The three ocelli on top of its head (Dorkenwald et al. 2024: 273 ocellar receptors, and DNp28, one per
   lateral ocellus) have no camera of their own: each lateral ocellus is the mean of its side's compound-eye facets more
-  than 30 degrees above the horizon, the median one the same of both eyes, ahead. The input is a rule: the model makes
-  262 of the 273 receptors excitatory, while real ocellar L-cells and DNp28 fire for dimming, so an ocellus's darkening
-  against its own ~1 s running mean (light adaptation) drives its receptors, at up to 150 Hz. The rest is wiring
+  than 30 degrees above the horizon, the median one the same of both eyes, ahead. The input is a rule, and a deliberate
+  double inversion: real ocellar receptors depolarise to light and inhibit the L-neurons with histamine, so the
+  L-neurons and DNp28 fire at light-off (Hu, Reichert & Stark 1978; Simmons 2002); the model makes 262 of the 273
+  receptors excitatory, so here dimming drives them, and DNp28 still fires at light-off, the real sign. The drive is an
+  ocellus's darkening against its own ~1 s running mean, (mean - light) / (mean + 0.1), times 150 Hz; the 0.1 dark
+  floor is a calibration knob that lets a steady black view fade like any other. The rest is wiring
   (`experiments/ocelli.py`, 3 seeds, the game's facet bytes through `sim.Ocelli`). A shadow over its left dorsal field
-  (grey 0.5 to 0.1; receptors L/R/median 103/2/44 Hz over the first second) gives DNp28 L 87-88 / R 0 Hz, over the
-  right R 103-105 / L 0; dimming everything gives 88-90 / 104-107; the same darkness held for 5 s is adapted away
-  (receptors 6 Hz, DNp28 0-1 Hz), and grey gives 0. DNp28 moves nothing: of its 429 synapses in the brain, none land on
-  DNa02, DNp01, MDN, DNp09, DNp15 or MN9 (its top partners are PS051, DNp53, DNp40, PS213, DNpe017; its real targets
-  are the neck, wing and haltere motor centres in the nerve cord, which the model lacks), and all six stay at 0 Hz. So
-  the game only shows it (two DNp28 readouts and a Mind line). In play the ocelli see the same facet stream as the
-  eyes, so they work only with the eyes open; walking under furniture dims them, but the scare shadow, a disc on the
-  floor below it, does not. Untested in Godot here. It costs ~12 us per 50 ms step.
+  (grey 0.5 to 0.1; receptors L/R/median 81/1/36 Hz over the first second) gives DNp28 L 74-76 / R 0 Hz, over the
+  right R 90 / L 0; dimming everything gives 75-78 / 91-92. The same darkness held for 5 s is adapted away (receptors
+  3 Hz, DNp28 0), black held for 5 s nearly so (receptors 8 Hz, DNp28 L 0 / R 1-3), and grey gives 0. DNp28 moves
+  nothing. DNp28 L makes 476 output synapses in the brain, all excitatory; DNp28 R makes 71, all inhibitory in the
+  model, though FlyWire's EASI-FISH transmitter (known_nt) for both is acetylcholine: the published model's sign for
+  DNp28 R disagrees with it, and only the "all" wiring correction flips it (the game uses il3LN6). Neither lands directly
+  on DNa02, DNp01, MDN, DNp09, DNp15 or MN9 (DNp28 L gives DNb01 16 synapses); weak two-step routes exist (e.g. DNp28 L
+  +2 onto CB0415, which gives DNa02 +67), but all seven of those cells stay at 0 Hz in every condition. Its real targets
+  are the neck, wing and haltere motor centres in the nerve cord, which the model lacks. So the game only shows it (two
+  DNp28 readouts and a Mind line). In play the ocelli see the same facet stream as the eyes, so they work only with the
+  eyes open; with them closed they adapt to the last picture, so reopening gives one transient. Walking under furniture
+  dims them, but the scare shadow, a disc on the floor below it, does not. Untested in Godot here. It costs ~10-20 us
+  per 50 ms step.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
