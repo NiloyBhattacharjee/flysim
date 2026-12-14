@@ -38,7 +38,7 @@ There are two ways to use it, both running the same brain:
 The fly walks on its own. Use the buttons on the left to give it sugar, salt, water or bitter
 poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
 courting male. Scenes set up the floor for you (obstacle course, pain zone, glass maze, learning
-test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps and cold spots.
+test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps, cold spots and moist or dry patches.
 
 The bottom bar shows what the brain is doing right now: its feeding neuron (EAT), its escape
 neuron (RUN), pleasure, pain, frustration, hunger, thirst and sleep need, followed by a plain-language
@@ -363,6 +363,15 @@ What is added on top, and labelled as such in the game:
   other side's water cells too halves MN9, because the other side's LB3a recruit inhibition. Thirst also dims
   sugar (x (1 - 0.4 x thirst)), after the ISN switch of Jourjine et al. 2016; that too is a rule, because in this
   wiring the ISNs reach MN9 at -13 synapses over two steps and slightly raise water's MN9 instead.
+- **Humidity.** Moist and dry patches are felt per antenna like heat: moist drives the moist cells (HRN_VP5,
+  Ir68a) at up to 250 Hz, dry the dry cells (HRN_VP4, Ir40a) at up to 150 Hz (Knecht et al. 2017); those rates are
+  a rule. The rest is wiring (`experiments/humidity.py`, 3 seeds, 1 s): moist on the left antenna gives DNb05
+  L 113-115 / R 0-1 Hz, on the right L 8-10 / R 116-117; moist on both gives DNp44 18-21 Hz, and adding dry air
+  silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN, VP4+_vPN) are GABAergic here (Marin
+  et al. 2020 did not give a sign). DNp44 is weak, and DNb05 is shared: heat drives it, and its biggest input is
+  visual (LPLC4), so in the "heat/humidity" readout heat and humidity are confounded. Nothing reaches the legs
+  (DNa02 stays at 0-4 Hz), so it does not seek or avoid damp air. Dry air does not reach thirst either (MN9, ISN and
+  BiT stay at 0 Hz); thirst rising twice as fast where dry outweighs moist is an added rule.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
