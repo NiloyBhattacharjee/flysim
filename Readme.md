@@ -519,8 +519,9 @@ What is added on top, and labelled as such in the game:
   ~122 Hz). So the wiring, as modelled, holds no bump, even when ExR6/GLNO are lifted (a manipulation); the game
   shows no heading. Missing that may matter: real EPGs fire on their own and the model's don't; the signs are the
   model's, from transmitter: ExR6's known transmitter (FlyWire) is glutamate, inhibitory only under the model's
-  glutamate-inhibits rule, and GLNO has none annotated, so its sign is a prediction; and the wedges here are
-  inferred, not annotated.
+  glutamate-inhibits rule (Delta7 too), and GLNO has none annotated, so its sign is a prediction; the model's
+  synapses are fast, with no slow (NMDA-like) currents or short-term plasticity, which may be what holds a real
+  bump for seconds; and the wedges here are inferred, not annotated.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
