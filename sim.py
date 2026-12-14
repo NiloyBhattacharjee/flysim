@@ -252,7 +252,10 @@ class Sim:
             w.scene(name)
             self.note = SCENE_NOTE[name]
         elif cmd == 'place':
-            w.place(int(c['x']), int(c['y']), c.get('kind', 'rock'), int(c.get('level', 0)))
+            kind, xyl = c.get('kind', 'rock'), [c.get('x'), c.get('y'), c.get('level', 0)]   # malformed: ignored
+            if (isinstance(kind, str) and all(isinstance(v, (int, float)) and math.isfinite(v) for v in xyl)
+                    and 0 <= int(xyl[2]) <= len(w.surfaces)):
+                w.place(int(xyl[0]), int(xyl[1]), kind, int(xyl[2]))
         elif cmd == 'wind':                                            # {dir: degrees it blows from on the map, speed 0..1}
             d = float(c.get('dir', 0.0))
             d = (d + 180) % 360 - 180 if math.isfinite(d) else 0.0            # NaN/Infinity pass json.loads and would crash a step
@@ -429,6 +432,7 @@ class Sim:
         self.hurt += 0.35 * (min(1.0, max(level('pain_bitter'), level('pain_threat'))) - self.hurt)
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
+        self.cmds = cmds
         self.latch_on = cmds['latch'] >= LATCH_HZ
         self.track_spread(rates)
         self.song = w.singing()                                          # before she can jump away from it
@@ -645,14 +649,16 @@ class Sim:
                        'rule: it scales how strongly its sugar neurons answer).')
         elif w.hunger > 0.9:
             out.append('It is starving: hunger makes its sugar neurons more sensitive and bitter ones less (an added rule).')
-        felt = [f'{kind}{" air" if kind in ("moist", "dry") else ""} on its {"left" if l > r + 0.05 else "right" if r > l + 0.05 else "both"} '
-                f'antenna{"e" if abs(l - r) <= 0.05 else ""}' for kind, (l, r) in w.temp_levels().items()]
+        air = w.temp_levels()
+        felt = [f'{kind}{" air" if kind in ("moist", "dry") else ""} '
+                + (f'on its {"left" if l > r else "right"} antenna' if abs(l - r) > 0.05 else 'on both antennae')
+                for kind, (l, r) in air.items()]
         if felt:
-            humid = {'moist', 'dry'} & set(w.temp_levels())
             out.append(f'It feels {" and ".join(felt)}: these antennal receptors reach DNb05'
-                       + (' (moist air also DNp44, which dry air silences)' if humid else '')
+                       + (', and moist air its DNp44' if 'moist' in air and self.cmds['humid'] > 0 else '')
                        + ', but in this model nothing leads from there to its legs.'
-                       + (' Where dry air outweighs moist, thirst rises twice as fast: an added rule, the wiring does not reach thirst.' if 'dry' in humid else ''))
+                       + (' The air is dry, so thirst rises twice as fast: an added rule, the wiring does not reach thirst.'
+                          if w.dry_air() else ''))
         if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
                        + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
@@ -721,12 +727,16 @@ def self_check():
     print(f'heat beside it: VP2 left {l:.0f} Hz, right {r:.0f} Hz;', dict(st['cmds'])['heat/humidity (DNb05)'], 'Hz DNb05')
     s.command({'cmd': 'scene', 'name': 'roam'})                       # a damp patch on its left: moist cells, its side only
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'moist'})
-    s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
+    for _ in range(10):
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
+        st = s.step()
     lv = s.world.temp_levels()['moist']
-    st = s.step()
-    l, r = (s.b.last_r[s.b.slices['HRN_VP5@' + k]].mean() for k in ('left', 'right'))
-    assert (l > r) == (lv[0] > lv[1]) and max(l, r) > 100 and 'moist air (DNp44)' in dict(st['cmds']), ('moist', l, r, lv)
-    print(f'damp patch beside it: VP5 driven at {l:.0f} Hz left, {r:.0f} Hz right')
+    l, r = (s.rates[s.idx('DNb05@' + k)].mean() for k in ('left', 'right'))
+    assert lv[0] > lv[1] and l > r + 20, ('moist DNb05 side', l, r, lv)   # held: the patch is on its left
+    print(f'damp patch beside it: DNb05 {l:.0f} Hz left, {r:.0f} Hz right; DNp44', dict(st['cmds'])['moist air (DNp44)'], 'Hz')
+    for bad in ({'kind': ['x'], 'x': 1, 'y': 1}, {'kind': 'rock', 'x': 'a', 'y': 1}, {'kind': 'rock', 'y': 1},
+                {'kind': 'rock', 'x': float('nan'), 'y': 1}, {'kind': 'sugar', 'x': 1, 'y': 1, 'level': 99}):
+        s.command(dict(bad, cmd='place'))                             # malformed place commands are ignored
     s.command({'cmd': 'scene', 'name': 'roam'})                       # a vinegar drop on its left: each antenna's
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'vinegar'})   # ORNs on their own
     s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
