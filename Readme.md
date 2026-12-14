@@ -629,7 +629,8 @@ heated side's VP2_adPN and PVLP141 fire about equally (116-131 / 19-24 Hz left, 
 drive does not even it out (left 156 Hz 0/7, 0/2, 1/5; right 88 Hz 8/0, 7/0, 6/0). Left heat also drives DNg74_a
 (+17/+22 Hz, mostly via DNp35 left), which inhibits the right DNa01 (-1,679 rate x synapses); right heat holds DNg74_a
 to +8/+4 Hz through CB0534 (right, about -4,900); and DNg74_a(left) -> DNa01(right) has 73 inhibitory synapses against
-46 in the mirror. And it is weak: 10-11 Hz at 117 Hz (15-21 at 200), against the 60 Hz the game's DNa02 rule needs to
+46 in the mirror. Silencing DNg74_a (a lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives
+0/10, 2/12, 0/11, like right heat (11/0, 11/0, 10/0, unchanged). And it is weak: 10-11 Hz at 117 Hz (15-21 at 200), against the 60 Hz the game's DNa02 rule needs to
 turn. The prediction failed, below prediction rather than falsified, so the game does not read DNa01; a lamp is felt
 (DNb05, Mind) but not fled.
 

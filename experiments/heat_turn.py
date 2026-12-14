@@ -97,3 +97,9 @@ for side in ('left', 'right'):
         top = np.argsort(-np.abs(c))[:3]
         print(f'{side} heat 117: DNg74_a({k[0]}) dHz {d[ix].mean():+.0f}  <- ' + ', '.join(f'{name(i)} {c[i]:+.0f}' for i in top) +
               '   -> DNa01 ' + ', '.join(f'{o[0]} {(W[ix][:, sel("DNa01", o)].sum(1).A1 * d[ix]).sum():+.0f}' for o in ('left', 'right')))
+
+# the lesion test: silence DNg74_a and the left/right difference should close (a lesioned brain, not the game's)
+b.silence(['DNg74_a'])
+show('DNg74_a off: left 117', {'TRN_VP2@left': 117})
+show('DNg74_a off: right 117', {'TRN_VP2@right': 117})
+b.silence(['DNg74_a'], False)
