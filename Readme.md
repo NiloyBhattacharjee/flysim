@@ -35,8 +35,8 @@ There are two ways to use it, both running the same brain:
 
 ![The 3D arena: the fly eating sugar between a heat lamp and a cold spot](docs/arena.png)
 
-The fly walks on its own. Use the buttons on the left to give it sugar, salt, brine (strong salt), water or
-bitter poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
+The fly walks on its own. Use the buttons on the left to give it sugar, salt, brine (strong salt), yeast,
+water or bitter poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
 courting male. Scenes set up the floor for you (obstacle course, pain zone, glass maze, learning
 test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps, cold spots and moist or dry patches.
 
@@ -444,14 +444,22 @@ What is added on top, and labelled as such in the game:
   claw_tpGRN (60 cells) and dorsal_tpGRN (11), at 40 + 40 x protein hunger Hz. Protein hunger rises over about 8 minutes
   and falls with each yeast bite (Protein meter and chart row); yeast counts as reward for the teaching rule; a 'taste
   pegs' row and a Mind line show it. `experiments/yeast.py` (3 seeds, 1 s from rest, MN9): weak sugar (LB3c 60) gives
-  22/12/21 Hz, with pegs 60 47/54/53 (2.1x, 4.5x, 2.5x: PASS, >= 1.8x predicted); pegs alone at 120 Hz 1/3/1 (cannot
-  start feeding, PASS), but at 60 Hz 25/16/16 (an inverted U, so pegs stay <= 80 Hz), and bitter 150 silences pegs 60
-  (0/0/0). No peg synapses on MN9 (2 hops). In the game yeast's sugar part alone gives 0/0/3, so the pegs decide: protein
-  hunger 0 gives 18/13/20 (hovers at FEED_HZ 20, it mostly tastes), 0.5 gives 33/35/33, 1 gives 40/32/45 (eats); weak
-  sugar at hunger 0 gives 7/4/20. LB3c 30 was picked from a sweep: at 60 the sated fly ate yeast as hard as the starved
-  one (35-47 vs 41-52). Limits: yeast's sugar part and the protein gain are rules (yeast's sensillar receptors aren't
-  labelled in v783, and nothing in the wiring carries amino-acid state); the gain is put on the pegs only; the mated-female state, which in real flies raises yeast eating downstream of
-  the GRNs, is not modelled.
+  22/12/21 Hz, with pegs 60 47/54/53 (2.1x, 4.5x, 2.5x: PASS, >= 1.8x predicted). That test is not specific to the
+  pegs: MN9 sums appetitive input near threshold, so LB3b 60 (2.1/3.6/2.5x), a bit more sugar (LB3c 75 alone,
+  2.1/3.1/2.1x) and peg-matched water (3.2/4.5/3.4x) pass it too, while non-appetitive TPMN1/2 60 (0.9/1.6/0.8x) and
+  LB2a-c 60 (1.1/1.7/1.0x) do not. The model also measures MN9's rate over 1 s, not burst length, so it cannot test
+  Steck's "sustain" role. Pegs alone: at 120 Hz 1/3/1 (PASS), but at 60 Hz 25/16/16, above FEED_HZ 20 in seed 1 (an
+  inverted U); at the game's own peg rates they stay below FEED_HZ (40 Hz 0/0/1, 80 Hz 9/10/9), so in play pegs alone
+  cannot start feeding. Bitter 150 silences pegs 60 (0/0/0). No peg synapses on MN9 (2 hops). In the game yeast's
+  sugar part alone gives 0/0/3, so the weak sugar signal and the pegs drive MN9 together, the pegs doing most of it:
+  protein hunger 0 gives 18/13/20 (hovers at FEED_HZ 20, it mostly tastes), 0.5 gives 33/35/33, 1 gives 40/32/45
+  (eats); weak sugar at hunger 0 gives 7/4/20. That is the reverse of Steck's division of labour (sensillar cells
+  start, pegs sustain), and Steck found that silencing the pegs left total yeast intake unchanged (the flies made
+  more bursts). LB3c 30 was picked from a sweep: at 60 the sated fly ate yeast as hard as the starved one (35-47 vs
+  41-52). Limits: yeast's sugar part and the protein gain are rules (yeast's sensillar receptors aren't labelled in
+  v783, and nothing in the wiring carries amino-acid state); yeast's LB3c part ignores sugar hunger (a rule); the gain
+  is put on the pegs only; the mated-female state, which in real flies raises yeast eating downstream of the GRNs, is
+  not modelled.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.

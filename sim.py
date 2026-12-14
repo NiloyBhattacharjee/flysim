@@ -28,7 +28,7 @@ SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': [
           'dry': TEMP_TYPES['dry'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
           'sight': ['L1', 'L2', 'Mi1', 'Tm3', 'Tm1', 'Tm2', 'T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']}
 MISSIONS = [  # id, title, how, points
-    ('feed', 'Feed the fly', 'Give it sugar and let it eat 10 bites.', 100),
+    ('feed', 'Feed the fly', 'Give it food and let it eat 10 bites.', 100),
     ('scare', 'Make it run', 'Scare it with a shadow until it jumps away.', 100),
     ('bliss', 'Pure pleasure', 'Get its pleasure circuits to 90%.', 150),
     ('veto', 'Bitter wins', 'Give it sugar and poison together: bitter cancels the urge to eat.', 150),
@@ -722,8 +722,8 @@ class Sim:
         if 'yeast' in tastes:
             pegs = self.rates[self.idx('claw_tpGRN')].mean()
             out.append(f'Protein hunger {100 * w.protein_hunger:.0f}% sets how hard its taste-peg cells fire on yeast (an added '
-                       f'rule after Steck et al. 2018; {pegs:.0f} Hz now). A weak sugar signal starts the meal; through the '
-                       'wiring the pegs ' + (f'keep its feeding neuron (MN9) going at {eat:.0f} Hz: it eats.' if eat >= FEED_HZ
+                       f'rule after Steck et al. 2018; {pegs:.0f} Hz now). Through the wiring a weak sugar signal and the pegs '
+                       'together ' + (f'drive its feeding neuron (MN9) to {eat:.0f} Hz: it eats.' if eat >= FEED_HZ
                                              else f'leave its feeding neuron (MN9) at {eat:.0f} Hz: it only tastes.'))
         if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
