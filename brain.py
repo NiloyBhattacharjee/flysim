@@ -25,6 +25,8 @@ WATER_IDS = [720575940612950568, 720575940631898285, 720575940606002609, 7205759
              720575940625861168, 720575940613996959, 720575940617857694, 720575940644965399, 720575940625203504,
              720575940630553415, 720575940635172191, 720575940634796536]
 WATER = 'water_GRN'
+# the ocellar photoreceptors have no cell_type: FlyWire's cell_sub_class 'ocellar', one group per ocellus (by side)
+OCELLI = {'left': 'ocellar_left', 'right': 'ocellar_right', 'center': 'ocellar_median'}
 
 
 class Atlas:
@@ -34,13 +36,15 @@ class Atlas:
         self.ids = pd.read_csv(COMP, index_col=0).index.to_numpy()
         self.n = len(self.ids)
         ann = pd.read_csv(ANN, sep='\t', dtype={'root_id': 'int64'}, low_memory=False,
-                          usecols=['root_id', 'cell_type', 'hemibrain_type', 'side'])
+                          usecols=['root_id', 'cell_type', 'hemibrain_type', 'side', 'cell_sub_class'])
         ann = ann.drop_duplicates('root_id').set_index('root_id').reindex(self.ids)
         label = ann.cell_type.fillna(ann.hemibrain_type).fillna('unlabeled').replace(RENAME)
         self.label = label.to_numpy()
         self.side = ann.side.fillna('').to_numpy()              # 'left' / 'right' / ''
         self.groups = {t: np.flatnonzero(self.label == t) for t in pd.unique(self.label) if t != 'unlabeled'}
         self.groups[WATER] = np.flatnonzero(np.isin(self.ids, WATER_IDS))
+        for side, g in OCELLI.items():
+            self.groups[g] = np.flatnonzero((ann.cell_sub_class == 'ocellar').to_numpy() & (self.side == side))
 
     def type_rate(self, rates, t):
         """Mean rate of the most active neuron of a type (Hz). Max, so one side firing counts."""

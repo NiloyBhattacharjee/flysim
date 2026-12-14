@@ -16,9 +16,9 @@ import numpy as np
 import room
 import valence
 from mind import Mind
-from brain import super_classes, annotation, WATER
+from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
-                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES)
+                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, STIM_HZ)
 import math
 from fastbrain import W_SYN
 
@@ -125,7 +125,8 @@ EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most 
 COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
-            ('humid', 'DNp44', 'moist air (DNp44)')]
+            ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
+            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -140,6 +141,30 @@ MOTION_GAIN = float(os.environ.get('FLY_MOTION_GAIN', 1.0))
 # Newly opened eyes start adapted to plain grey, so their first look at the room is a flash to them (it fired the
 # escape neuron ~0.7 s in): they see for 1 s (15 steps of +1/15) before they drive the brain, then fade in.
 EYE_WARM = -1.0
+OCELLUS_TAU = 1.0       # s: the ocelli's light adaptation (a rule): how fast a steady darkness stops counting
+
+
+class Ocelli:
+    """The three ocelli, from the eyes' facet stream (an approximation: Godot renders no ocellus of its own). Each lateral
+    ocellus sees what its side's compound eye sees more than 30 degrees above the horizon (facet_dirs: +y up), the
+    median one what both eyes see up there and ahead. A labelled transduction rule: the model makes 262 of the 273
+    ocellar receptors excitatory, while real ocellar L-cells and DNp28 fire for DIMMING, so an ocellus's darkening
+    against its ~1 s running mean (1 - light / mean) drives its receptors, at STIM_HZ when it goes black."""
+
+    def __init__(self):
+        from vision import facet_dirs
+        l, r = facet_dirs(True).mean(1), facet_dirs(False).mean(1)        # hexals x (x right, y up, z back)
+        up, no = lambda d: d[:, 1] > 0.5, np.zeros(len(l), bool)
+        ahead = lambda d: up(d) & (d[:, 2] < -0.3)
+        m = np.array([np.r_[up(l), no], np.r_[no, up(r)], np.r_[ahead(l), ahead(r)]], float)
+        self.w, self.hexals, self.mean = m / m.sum(1, keepdims=True), len(l), None   # OCELLI order: left, right, median
+
+    def step(self, sight, seconds):
+        """sight: each eye's facet brightness (0..1, flyvis order). Returns {ocellus group: Hz}."""
+        light = self.w @ np.concatenate(sight)
+        mean = light if self.mean is None else self.mean
+        self.mean = mean + (light - mean) * seconds / OCELLUS_TAU
+        return dict(zip(OCELLI.values(), STIM_HZ * np.clip(1 - light / np.maximum(mean, 1e-3), 0, 1)))
 
 
 class Sim:
@@ -147,6 +172,10 @@ class Sim:
         self.b, self.world = brain, room.world()
         self.eyes, self.sight, self.eye_job, self.eye_hz = eyes, None, None, None    # vision.Eyes: Godot sends what each eye sees
         self.vision = eyes is not None
+        try:
+            self.ocelli = Ocelli()
+        except ImportError:                                            # no flyvis: no eyes, so no facet stream either
+            self.ocelli = None
         self.pool = ThreadPoolExecutor(1)
         v = valence.load()
         self.val = v
@@ -192,6 +221,7 @@ class Sim:
                            'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
         brain.live_start(list(dict.fromkeys(SENSOR_TYPES + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+                                            + list(OCELLI.values())
                                             + (eyes.types if eyes else []))))
         if eyes:
             slot = {int(t): k for k, t in enumerate(brain.targets)}
@@ -235,9 +265,9 @@ class Sim:
                 w.keep_awake = not w.keep_awake
             elif name == 'pause':
                 self.paused = not self.paused
-        elif cmd == 'eyes' and self.eyes:                              # each facet's brightness per eye, 8-bit, flyvis order
+        elif cmd == 'eyes' and self.ocelli:                            # each facet's brightness per eye, 8-bit, flyvis order
             sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
-            if all(len(f) == self.eyes.eye.hexals for f in sight):
+            if all(len(f) == self.ocelli.hexals for f in sight):
                 self.sight = sight
             elif not getattr(self, 'eye_warned', False):
                 self.eye_warned = True
@@ -400,6 +430,8 @@ class Sim:
                     senses[t] = 150.0
                 elif mode == 'silenced':
                     senses.pop(t, None)
+        if self.ocelli and self.sight is not None:                         # the ocelli see in flight too
+            senses.update(self.ocelli.step(self.sight, CHUNK_MS / 1000))
         if self.eye_job is not None:                                       # last step's pictures, seen while the brain ran
             hz = self.eye_job.result()
             self.eye_hz = hz if hz is not None and self.vision else self.eye_hz
@@ -659,6 +691,12 @@ class Sim:
                        + ', but in this model nothing leads from there to its legs.'
                        + (' The air is dry, so thirst rises twice as fast: an added rule, the wiring does not reach thirst.'
                           if w.dry_air() else ''))
+        l, r = self.cmds['ocelli_l'], self.cmds['ocelli_r']
+        if l > 0 or r > 0:
+            out.append(('Its left ocellus' if l > 2 * r else 'Its right ocellus' if r > 2 * l else 'Its ocelli')
+                       + ' darkened (dimming drives the ocelli: an added rule). Through the wiring the ocellar receptors '
+                       f'drive DNp28 ({l:.0f} Hz left, {r:.0f} right), which in real flies helps right the head and body, '
+                       'but in this model it reaches none of the neurons that move it.')
         if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
                        + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
@@ -904,6 +942,16 @@ def self_check():
         drank += st['eating']
     assert drank and st['thirst'] < 1.0, ('thirsty fly did not drink', st['eat'], st['thirst'])
     print(f'parched fly on water: drank {drank} of 30 steps, MN9 {st["eat"]} Hz, thirst now {st["thirst"]}')
+    from vision import facet_dirs                                     # a shadow over its left dorsal field, as packets
+    packet = lambda dark: {'cmd': 'eyes', **{k: base64.b64encode(np.round(255 * np.where(
+        dark & (d[..., 1] > 0.3) & (d[..., 0] < 0), 0.1, 0.5).mean(1)).astype(np.uint8).tobytes()).decode()
+        for k, d in zip('lr', (facet_dirs(True), facet_dirs(False)))}}
+    for dark in (False, True):
+        s.command(packet(dark))
+        dnp28 = np.mean([[s.rates[s.idx('DNp28@' + k)].mean() for k in ('left', 'right')] for _ in range(10)
+                         if s.step()], 0)
+    assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
+    print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
