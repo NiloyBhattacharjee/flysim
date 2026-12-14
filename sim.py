@@ -126,7 +126,7 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
-            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter alarm (DNp42)')]
+            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter DN (DNp42)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -193,6 +193,7 @@ class Sim:
         self.cat[np.concatenate([brain.groups['MN9'], brain.groups['DNp01']])] = 12
         self.joy = self.hurt = 0.0
         self.latch_on = False
+        self.dnp42_ago = 99                     # steps since DNp42 last fired (keeps its Mind line from flickering)
         self.mind = Mind(brain)
         self.values, self.teach = {}, (0.0, 0.0)
         self.t, self.slow, self.speed, self.budget = 0.0, 1.0, 1, 0.0
@@ -473,6 +474,7 @@ class Sim:
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
         self.cmds = cmds
+        self.dnp42_ago = 0 if cmds['bitter_dn'] > 0 else self.dnp42_ago + 1
         self.latch_on = cmds['latch'] >= LATCH_HZ
         self.track_spread(rates)
         self.song = w.singing()                                          # before she can jump away from it
@@ -705,9 +707,9 @@ class Sim:
                        + ' darkened (dimming drives the ocelli: an added rule). Through the wiring the ocellar receptors '
                        f'drive DNp28 ({l:.0f} Hz left, {r:.0f} right), which in real flies helps right the head and body, '
                        'but in this model it reaches none of the neurons that move it.')
-        if 'bitter' in tastes and self.cmds['bitter_dn'] > 0:
-            out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz), a descending neuron sugar, salt and '
-                       'water never touch. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
+        if 'bitter' in tastes and self.dnp42_ago * CHUNK_MS <= 500:      # fired within the last ~0.5 s
+            out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
+                       'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
                        'so it moves nothing.')
         if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
@@ -720,7 +722,7 @@ class Sim:
 
 def self_check():
     """Run a few seconds of the real brain: sugar -> eat -> 'feed' mission."""
-    from fastbrain import FastBrain
+    from fastbrain import FastBrain, _seed
     random.seed(1)                       # the lab world rolls stdlib dice (take-offs, turns, spots): same run every time
     b = FastBrain(seed=3, fix_smell=True, wiring='il3LN6')
     b.enable_learning(ODOR_ORNS, rate=0.15)
@@ -928,7 +930,8 @@ def self_check():
     s.command({'cmd': 'drug', 'name': 'isoflurane'})
     for k in ('sugar_n', 'fruity_n'):
         s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
-    # last, so the earlier checks see the same run as before (some, e.g. the left-vs-right spread, have little margin)
+    # wind, water, ocelli and bitter come last, so the earlier checks see the same run as before (some, e.g. the
+    # left-vs-right spread, have little margin)
     s.command({'cmd': 'scene', 'name': 'roam'})                       # wind from its left bends each antenna its own
     s.command({'cmd': 'wind', 'dir': -90, 'speed': 1})                # way: left pushed back (JO-E), right forward (JO-C)
     for _ in range(4):
@@ -966,13 +969,17 @@ def self_check():
                          if s.step()], 0)
     assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
     print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
+    random.seed(1)                                                    # seeded here: not hostage to the checks before
+    _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.hunger = 0.0                                              # bitter at full strength (150 Hz) drives DNp42
     s.command({'cmd': 'action', 'name': 'bitter'})
+    dnp42 = 0.0
     for _ in range(3):                                                # it walks off after its taste pause (~4 steps)
         st = s.step()
-    assert s.cmds['bitter_dn'] >= 5 and 'DNp42' in st['why'], ('bitter DNp42', s.cmds['bitter_dn'])
-    print(f'bitter at full strength: DNp42 {s.cmds["bitter_dn"]:.0f} Hz')
+        dnp42 += s.cmds['bitter_dn'] / 3
+    assert dnp42 >= 5 and 'DNp42' in st['why'], ('bitter DNp42', dnp42)
+    print(f'bitter at full strength: DNp42 {dnp42:.0f} Hz (mean of 3 steps)')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

@@ -11,7 +11,7 @@ alone < 2 Hz; adding sugar does not reduce it. Falsified if any non-bitter taste
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\bitter_dn.py      (about a minute)
 """
 import numpy as np
-from fastbrain import FastBrain, _seed
+from fastbrain import FastBrain, _seed, W_SYN
 from lab import World, SENSOR_TYPES, BITTER, WATER, STIM_HZ
 
 SEEDS, MS, DNS = (1, 2, 3), 1000, ('DNp42', 'DNge067', 'DNpe007')
@@ -59,6 +59,16 @@ for name, rates in conds.items():
     print(f'{name:24s} in {hz:28s} DNp42 L/R {lr(0):17s} DNge067 {lr(2):17s} DNpe007 {lr(4):17s} '
           f'MN9 {" ".join(f"{v:.0f}" for v in a[:, 6]):11s} max MDN {a[:, 7].max():.0f} DNp09 {a[:, 8].max():.0f} '
           f'DNa02 {a[:, 9].max():.0f}')
+# why sugar dims DNp42 at game rates: synapse counts (signed) from the connectome
+syn = lambda pre, post: sum(int(round(b.w0[b.ptr[i]:b.ptr[i + 1]][np.isin(b.post[b.ptr[i]:b.ptr[i + 1]], b.groups[post])].sum()
+                                      / W_SYN)) for t in pre for i in b.groups[t])
+print(f'synapses: bitter GRNs -> AVLP445 {syn(BITTER, "AVLP445")}, AVLP445 -> DNp42 {syn(["AVLP445"], "DNp42")}; '
+      f'sugar (LB3c) -> CB0070 {syn(["LB3c"], "CB0070")}, CB0070 -> AVLP445 {syn(["CB0070"], "AVLP445")}; '
+      f'LB3c -> DNp42 {syn(["LB3c"], "DNp42")}')
+b.silence(['CB0070'])
+a = run(conds['game sugar+bitter'])
+b.silence(['CB0070'], on=False)
+print(f'game sugar+bitter, CB0070 silenced: DNp42 L/R {" ".join(f"{l:.0f}/{r:.0f}" for l, r in a[:, 0:2])}')
 p42 = lambda n: res[n][:, 0:2].max(1)                        # the faster DNp42 cell, per seed
 others = [n for n in res if any(k in n for k in ('sugar', 'salt', 'water')) and 'bitter' not in n]
 checks = [('bitter 150: DNp42 >= 20 Hz in 3 of 3 seeds', (p42('bitter 150') >= 20).all()),

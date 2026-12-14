@@ -400,16 +400,24 @@ What is added on top, and labelled as such in the game:
   eyes open; with them closed they adapt to the last picture, so reopening gives one transient. Walking under furniture
   dims them, but the scare shadow, a disc on the floor below it, does not. Untested in Godot here. It costs ~10-20 us
   per 50 ms step.
-- **Bitter recoil.** Bitter taste (LB1a-d) drives its own descending neurons, DNp42, DNge067 and DNpe007, which
-  sugar, salt and water never touch (Dhanasekar & Devineni 2023). This is wiring; the taste rates are the game's rule
-  (`experiments/bitter_dn.py`, 3 seeds, 1 s from rest). Bitter at 150 Hz on both sides gives DNp42 L 23-25 / R 30 Hz,
+- **Bitter recoil.** In this model's wiring, bitter taste (LB1a-d) drives three descending neurons, DNp42, DNge067
+  and DNpe007, which sugar, salt and water never drive. That is the model's own finding, not a published one: real
+  bitter neurons feed several second-order pathways (Deere et al. 2023, eLife), and a FlyWire taste-circuit study
+  (Walker, Pena-Garcia & Devineni 2025, Sci Rep) stresses inhibition across taste modalities but does not name these
+  DNs. The taste rates are the game's rule (`experiments/bitter_dn.py`, 3 seeds, 1 s from rest). Bitter at 150 Hz on both sides gives DNp42 L 23-25 / R 30 Hz,
   DNge067 41-44, DNpe007 L 34-36 / R 59-62; sugar, salt or water alone (in-game rates or 150 Hz) give all three 0, and
   adding sugar at 150 Hz does not dim it (DNp42 26-32). One side only: left bitter gives DNp42 L 10-12 / R 0, right
   L 0 / R 7-15. In play the prediction fails: bitter is felt at 150 x (1 - 0.5 x hunger) Hz, so at the starting hunger
   (0.7, 98 Hz) DNp42 fires only 1-6 Hz (DNge067 18-24, DNpe007 up to 43), at hunger 1 (75 Hz) 0-1, and only a full fly
   (hunger 0, 150 Hz) reaches 13-24. At game rates adding sugar drops DNp42 to 0-1 Hz while DNge067 rises to 27-29.
-  Bitter alone is also tasted only ~0.2 s before it walks off, so the "bitter alarm (DNp42)" readout flickers. MDN,
-  DNp09 and DNa02 stay 0 at 150 Hz (DNa02 up to 14 at game rates, far below TURN_HZ 60): the wiring makes no retreat.
+  That suppression is spread over 3+ hops: sugar GRNs have no 1- or 2-hop inhibitory path to DNp42 (LB3c -> DNp42 0
+  synapses); sugar (LB3c, 158 synapses) drives CB0070, which inhibits AVLP445 (-24), bitter's main relay to DNp42
+  (bitter GRNs -> AVLP445 133, AVLP445 -> DNp42 345), but silencing CB0070 only restores DNp42 to 1-2 Hz. Bitter at
+  150 Hz overrides it, in line with the cross-modal inhibition Walker et al. describe. The in-game "bitter DN (DNp42)"
+  row is the mean of its 2 cells over each 50 ms step, so at hunger 0.7 it reads mostly 0 with an occasional 10 or so;
+  bitter alone is also tasted only ~0.2 s before it walks off. The Mind line shows while bitter is tasted and DNp42
+  fired in the last ~0.5 s. MDN, DNp09 and DNa02 stay 0 at 150 Hz (DNa02 up to 14 with bitter alone at game rates,
+  33 with sugar and bitter, far below TURN_HZ 60): the wiring makes no retreat.
   What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
   row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
