@@ -130,7 +130,7 @@ Experiments that came out negative, so they aren't in the game: driving its puta
 works through neuromodulation the model lacks; and stimuli recruit its brain gradually, not in the
 all-or-none "ignition" that global workspace theory links to noticing something. A third: its compass
 (the central-complex ring attractor that holds a real fly's sense of heading) never fires from anything it
-senses here, and a bump driven into it vanishes within 40 ms, so the game shows no heading (see *Compass* below).
+senses here, and a bump driven into it vanishes within 60 ms, so the game shows no heading (see *Compass* below).
 
 **Smell steering** (tried and not used). Each antenna smells at its own spot, 0.15 mm either side of the
 midline, and drives its own side's receptor neurons (FlyWire labels them by antenna; their ~30-40% stronger
@@ -495,24 +495,32 @@ What is added on top, and labelled as such in the game:
   Tm4 to 44% of cells but T2/Tm3 still never, and LC4 the same; reverted.
   It has one escape, the giant fiber's jump.
 - **Compass (a heading bump), not there.** A real fly's EPG neurons hold a bump of activity at its heading in the
-  ellipsoid body, kept up by a loop through the PEN neurons (Seelig & Jayaraman 2015; a LIF model of the bridge holds
-  one, Kakaria & de Bivort 2017). FlyWire names no EB wedges, so `experiments/compass.py` (3 seeds, the game's brain)
-  takes them from the wiring: each EPG's synapses onto Delta7/PEN_a/PEN_b form a ring (graph Laplacian eigenvalues
-  0.07, 0.11, then 0.27), cut at its 8 widest gaps into 8 groups of 2-13 EPGs, a stand-in for wedges. It drives one
-  group at 150 Hz for 200 ms and asks how long, afterwards, that group stays the most active at >= 10 Hz. Prediction
-  (a priori): > 500 ms for an attractor, falsified under 100 ms. Falsified in all four conditions. Baseline: 0 ms
-  every seed, and PEN_a fires 0 Hz. PEN_a gets 2,868 excitatory EPG synapses, but ExR6 (-3,291) and GLNO (-4,102)
-  inhibit it and are driven by the same kick (ExR6 75-143 Hz): weighted by presynaptic rate, each PEN_a gets 2.7-4.0x
-  more inhibition than excitation, so EPG reaches it only through feedforward inhibition. Silencing ExR6 and GLNO
-  flips that to 0.07x, and PEN_a fires 83-98 Hz in the kick; but the activity spreads to 7 of the 8 groups within
-  100 ms and the whole ring then keeps firing for the full second (PEN_a ~110 Hz), so the bump is lost after 0-20 ms:
-  with ExR6/GLNO lifted the loop closes, but it runs away rather than holding a bump, and Delta7 (only -249 synapses
-  onto PEN_a; 15-19 Hz) doesn't confine it. A tonic bias of 5 mV on every EPG, PEN and Delta7 (chosen beforehand, 2 mV
-  under the 7 mV threshold; not in the published model, `FastBrain.set_bias`) changes little: bump 0-20 ms, PEN_a
-  0.5-0.8 Hz. Bias plus silencing: 0-40 ms, then the same ring-wide firing (PEN_a ~127 Hz). So the wiring, as modelled,
-  holds no bump, even when ExR6/GLNO are lifted (a manipulation); the game shows no heading. Missing that may matter:
-  real EPGs fire on their own and the model's don't, the published signs are fixed by transmitter, and the wedges here
-  are inferred, not annotated.
+  ellipsoid body (Seelig & Jayaraman 2015), kept up and moved by a loop through the PEN neurons (Green et al. 2017;
+  Turner-Evans et al. 2017; a LIF model of the bridge holds one, Kakaria & de Bivort 2017). FlyWire names no EB
+  wedges, so `experiments/compass.py` (3 seeds, the game's brain) takes them from the wiring: each EPG's synapses
+  onto Delta7/PEN_a/PEN_b form a ring (graph Laplacian eigenvalues 0.07, 0.11, then 0.27), opened at its widest gap
+  and split into 8 equal arcs (seven of 6 EPGs, one of 5), a stand-in for wedges. The arcs look topographic: in the
+  baseline kick PEN_b fires most in the kicked arc (83-100 Hz, the other arcs 9-63 Hz). It drives one arc at 150 Hz
+  for 200 ms (EPGs keep their refractory period) and asks how long, afterwards, that arc stays the most active at
+  >= 10 Hz. Prediction (a priori): > 500 ms for an attractor, falsified under 100 ms. Falsified in all four
+  conditions. Baseline: 0 ms every seed (the kicked EPGs drop to 1.7 Hz), and PEN_a fires 0 Hz. PEN_a gets 2,868
+  excitatory EPG synapses, but ExR6 (-3,291) and GLNO (-4,102) inhibit it. The kick drives ExR6 (2 cells, 6,002
+  synapses from EPGs; 123-150 Hz in the kick) far more than GLNO (309 EPG synapses; 14-26 Hz): weighted by
+  presynaptic rate, each PEN_a gets 2.5-2.8x more inhibition than excitation, so EPG reaches it only through
+  feedforward inhibition. PEN_a is not the only loop, though: PEN_b also excites EPGs (4,282 synapses, vs PEN_a's
+  5,399) and fires topographically in the baseline kick (above), yet the bump still dies, so an EPG-PEN loop already
+  runs at baseline and sustains nothing; ExR6 also inhibits EPGs directly (-3,374). Silencing ExR6 and GLNO flips
+  PEN_a's inhibition/excitation to 0.06-0.07x, and PEN_a fires 88-99 Hz in the kick; but within 100 ms of its end
+  all 8 arcs are at >= half the peak and the whole ring keeps firing for the full second (PEN_a 104-106 Hz), so the
+  bump is lost after 0-20 ms: with ExR6/GLNO lifted the activity runs away rather than holding a bump, and Delta7
+  (only -249 synapses onto PEN_a; 14-17 Hz) doesn't confine it. A tonic bias of 5 mV on every EPG, PEN and Delta7
+  (chosen beforehand, 2 mV under the 7 mV threshold; not in the published model, `FastBrain.set_bias`) changes
+  little: bump 20-60 ms, PEN_a 0.2-0.8 Hz. Bias plus silencing: 0-20 ms, then the same ring-wide firing (PEN_a
+  ~122 Hz). So the wiring, as modelled, holds no bump, even when ExR6/GLNO are lifted (a manipulation); the game
+  shows no heading. Missing that may matter: real EPGs fire on their own and the model's don't; the signs are the
+  model's, from transmitter: ExR6's known transmitter (FlyWire) is glutamate, inhibitory only under the model's
+  glutamate-inhibits rule, and GLNO has none annotated, so its sign is a prediction; and the wedges here are
+  inferred, not annotated.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
