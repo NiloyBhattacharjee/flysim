@@ -142,14 +142,19 @@ MOTION_GAIN = float(os.environ.get('FLY_MOTION_GAIN', 1.0))
 # escape neuron ~0.7 s in): they see for 1 s (15 steps of +1/15) before they drive the brain, then fade in.
 EYE_WARM = -1.0
 OCELLUS_TAU = 1.0       # s: the ocelli's light adaptation (a rule): how fast a steady darkness stops counting
+OCELLUS_FLOOR = 0.1     # dark floor (semi-saturation): dimming of a near-black view fades with it instead of reading as
+                        # total darkening forever (calibration knob, not measured)
 
 
 class Ocelli:
     """The three ocelli, from the eyes' facet stream (an approximation: Godot renders no ocellus of its own). Each lateral
     ocellus sees what its side's compound eye sees more than 30 degrees above the horizon (facet_dirs: +y up), the
-    median one what both eyes see up there and ahead. A labelled transduction rule: the model makes 262 of the 273
-    ocellar receptors excitatory, while real ocellar L-cells and DNp28 fire for DIMMING, so an ocellus's darkening
-    against its ~1 s running mean (1 - light / mean) drives its receptors, at STIM_HZ when it goes black."""
+    median one what both eyes see up there and ahead. A labelled transduction rule, a deliberate double inversion: real
+    ocellar receptors depolarise to light and inhibit the L-neurons with histamine, so the L-neurons and DNp28 fire at
+    light-off (Hu, Reichert & Stark 1978; Simmons 2002). The model makes 262 of the 273 receptors excitatory, so here
+    DIMMING drives them: an ocellus's darkening against its ~1 s running mean, (mean - light) / (mean + OCELLUS_FLOOR),
+    times STIM_HZ. Two inversions cancel, and DNp28 fires at light-off, the real sign.
+    """
 
     def __init__(self):
         from vision import facet_dirs
@@ -164,7 +169,7 @@ class Ocelli:
         light = self.w @ np.concatenate(sight)
         mean = light if self.mean is None else self.mean
         self.mean = mean + (light - mean) * seconds / OCELLUS_TAU
-        return dict(zip(OCELLI.values(), STIM_HZ * np.clip(1 - light / np.maximum(mean, 1e-3), 0, 1)))
+        return dict(zip(OCELLI.values(), STIM_HZ * np.clip((mean - light) / (mean + OCELLUS_FLOOR), 0, 1)))
 
 
 class Sim:
@@ -266,12 +271,15 @@ class Sim:
             elif name == 'pause':
                 self.paused = not self.paused
         elif cmd == 'eyes' and self.ocelli:                            # each facet's brightness per eye, 8-bit, flyvis order
-            sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
+            try:
+                sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
+            except (KeyError, TypeError, ValueError):                  # malformed packet (binascii.Error too): ignored
+                sight = [np.zeros(0)] * 2
             if all(len(f) == self.ocelli.hexals for f in sight):
                 self.sight = sight
             elif not getattr(self, 'eye_warned', False):
                 self.eye_warned = True
-                print(f'eyes: {len(sight[0])} facets from the game, the eye model has {self.eyes.eye.hexals}: '
+                print(f'eyes: {len(sight[0])} facets from the game, the eye model has {self.ocelli.hexals}: '
                       'godot/main.gd EYE_EXTENT and vision.py EXTENT must match', flush=True)
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
@@ -946,6 +954,8 @@ def self_check():
     packet = lambda dark: {'cmd': 'eyes', **{k: base64.b64encode(np.round(255 * np.where(
         dark & (d[..., 1] > 0.3) & (d[..., 0] < 0), 0.1, 0.5).mean(1)).astype(np.uint8).tobytes()).decode()
         for k, d in zip('lr', (facet_dirs(True), facet_dirs(False)))}}
+    s.command({'cmd': 'eyes', 'l': '!!'})                            # malformed packets are ignored
+    s.command({'cmd': 'eyes', 'l': 'AAAA', 'r': 'AAAA'})
     for dark in (False, True):
         s.command(packet(dark))
         dnp28 = np.mean([[s.rates[s.idx('DNp28@' + k)].mean() for k in ('left', 'right')] for _ in range(10)
