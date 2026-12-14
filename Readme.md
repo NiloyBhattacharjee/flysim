@@ -410,6 +410,20 @@ What is added on top, and labelled as such in the game:
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
 
+- **Arousal (octopamine sharpening motion vision), not there.** In real flies, HS cells answer motion more strongly
+  in flight, most at high speed, and octopamine cells are necessary and sufficient for it (Suver et al. 2012).
+  Octopamine acts on Mi1, Tm3 and Mi4, T4's inputs (Strother et al. 2018). `experiments/arousal.py` tests the most
+  faithful version flyvis allows (`vision.Eyes.set_arousal`): Mi1, Tm3 and Mi4's output synapses inside flyvis x1.5,
+  uniform over columns, a gain fixed before the test. Faster kinetics (Arenz et al. 2017) can't be expressed, because
+  flyvis already trained those cells' time constants down to its 20 ms step. With the drum of the optomotor test
+  (3 seeds) the T4/T5 drive rises 38-52%, but in both directions. HS preferred minus null goes 144 -> 150, 178 -> 165
+  and 216 -> 206 Hz at 30, 60 and 150 deg/s (+4%, -7%, -5%; the prediction was +30% or more), and direction
+  selectivity drops from ~0.96 to 0.86-0.93: the null direction rises from ~4 to ~14 Hz. DNa02's clockwise
+  difference even flips sign at 150 deg/s. So it is off and not wired into the game, where the eyes are shut out in
+  flight anyway (see the efference copy in `sim.py`). Wind at speed 1 does reach octopamine cells through the
+  wiring: from the left, the right OA-AL2b2 (the Mi1/Tm3 one) ~6 Hz and OA-VUMa1 ~6 Hz; from the front, OA-VUMa1 ~3 Hz. The
+  *Octopamine* drug is still the old whole-brain approximation.
+
 - **Backing away from what it sees (visual retreat), not there.** Real flies walk backward from something
   looming in front, through LC16 and the moonwalker neurons MDN (Wu et al. 2016, Sen et al. 2017). The wiring for
   it is in the model: LC16 driven at 150 Hz gives MDN ~34 Hz (3 seeds, and DNa02 ~41 Hz), above the 30 Hz at which the game walks it
