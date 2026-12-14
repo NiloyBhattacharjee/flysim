@@ -8,13 +8,15 @@ the fast loom (l/v 10 ms) is 6 then 11 degrees, then contact in one frame: the t
 Facets, flyvis and gains as retreat.py (same scene code, l/v as a parameter); DN spikes are read in 5 ms bins and
 times are ms from the contact frame's onset. Control: LC4 itself driven at 150 Hz (Poisson), eyes grey.
 
-Result (3 seeds): NEGATIVE, the eyes don't reach LC4. Both looms leave LC4 at ~0 Hz (1-3% of 104 ever spike) and
-DNp02/DNp11 silent, so DNp01 (fed by LPLC2, ~25-29% active) fires first in both: +65 ms fast, -75 to -85 ms slow.
-Driving LC4 at 150 Hz fires DNp01/DNp02/DNp11/DNp04 at ~290/365/305/467 spikes, so the wiring from LC4 on is there.
-Where it stops (one-off probe, not run here): LC4's inputs that vision drives are T2 +6103, Tm4 +3909, Tm2 +3412,
-Tm3 +1792 synapses (TmY3 +5357 is not driven). During either loom T2 and Tm3 never spike (thresholds 1.75, 0.74
-above rest), Tm2 0.1-1% ever, Tm4 ~11% ever at 0.02 Hz mean; only T5c (+597) fires (~2-3 Hz mean). LC4's summed
-input from the eyes is ~+25 mV/s. As with Tm20 in retreat.py, only calibration could change this; it is left as is.
+Result (3 seeds): UNTESTED, not falsified: the eyes don't reach LC4. Both looms leave LC4 at ~0 Hz (1-3% of 104 ever
+spike) and DNp02/DNp11 silent. DNp01 (fed by LPLC2, ~25-29% active) is the only one of the three that fires (+65 ms
+fast, -75 to -85 ms slow), so there is no order to compare. Driving LC4 at 150 Hz fires DNp02/DNp11 (~140/115 Hz per
+cell) and the giant fiber as well (~110 Hz), so the wiring from LC4 on is there. Grey alone: 0 spikes in LC4, LPLC2
+and all five DNs (one-off probe). Where it stops (one-off probe, not run here): LC4's inputs that vision drives are
+T2 22,193, Tm4 14,215, Tm2 12,407 and Tm3 6,516 synapses (FlyWire v783 totals over all 104 LC4; TmY3's 19,480 are
+not driven). During either loom T2 and Tm3 never spike (thresholds 1.75, 0.74 above rest), Tm2 0.1-1% ever, Tm4
+~11% ever at 0.02 Hz mean; only T5c (2,171 synapses) fires (~2-3 Hz mean). LC4's summed input from the eyes is
+~+25 mV/s. As with Tm20 in retreat.py, only calibration could change this; it is left as is.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\escape_mode.py 3      (seeds)
 """
@@ -72,9 +74,10 @@ def report(name, hz, drive=None):
             out.append(f'{t} {first[t, s]:+5.0f} ms/{c[:, b.groups[t]].sum():3d}')
         print(f'{name:16s} seed {s}: ' + ' '.join(f'{t} {rate[b.groups[t]].mean():5.1f} Hz {100 * (rate[b.groups[t]] > 0).mean():4.1f}%'
                                               for t in ('LC4', 'LPLC2')) + ' | ' + '  '.join(out))
-    # +1 GF fires before both DNp02 and DNp11, -1 one of them fires first (or alone), 0 none fire (silent = never)
-    return [np.sign(min(first['DNp02', s], first['DNp11', s]) - first['DNp01', s]) if first['DNp01', s] < np.inf
-            else -1 * (min(first['DNp02', s], first['DNp11', s]) < np.inf) for s in range(SEEDS)]
+    # +1 GF fires before both DNp02 and DNp11, -1 one of them fires first (GF later or silent), 0 neither fires:
+    # untested, the order needs both sides to fire (silent = never)
+    return [0 if min(first['DNp02', s], first['DNp11', s]) == np.inf else
+            1 if first['DNp01', s] < min(first['DNp02', s], first['DNp11', s]) else -1 for s in range(SEEDS)]
 
 
 b.live_start(eyes.types)
@@ -91,4 +94,7 @@ report('LC4 at 150 Hz', grey, (b.slices['LC4'], 150.0))
 
 print('\nprediction: DNp01 leads DNp02/DNp11 for the fast loom and lags (or is silent) for the slow loom')
 fast, slow = lead['fast l/v 10 ms'].count(1), lead['slow l/v 80 ms'].count(-1)
-print(f'{"PASS" if fast >= 2 and slow >= 2 else "FAIL"}  GF leads in {fast}/{SEEDS} fast seeds, lags in {slow}/{SEEDS} slow seeds')
+untested = sum(v.count(0) for v in lead.values())
+verdict = ('INCONCLUSIVE (LC4 not driven)' if untested > SEEDS else 'PASS' if fast >= 2 and slow >= 2 else 'FAIL')
+print(f'{verdict}  GF leads in {fast}/{SEEDS} fast seeds, lags in {slow}/{SEEDS} slow seeds, '
+      f'{untested}/{2 * SEEDS} runs with DNp02/DNp11 silent')
