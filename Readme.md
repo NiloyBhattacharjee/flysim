@@ -418,6 +418,8 @@ What is added on top, and labelled as such in the game:
   bitter alone is also tasted only ~0.2 s before it walks off. The Mind line shows while bitter is tasted and DNp42
   fired in the last ~0.5 s. MDN, DNp09 and DNa02 stay 0 at 150 Hz (DNa02 up to 14 with bitter alone at game rates,
   33 with sugar and bitter, far below TURN_HZ 60): the wiring makes no retreat.
+  What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
+  row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
 - **Salt both ways.** Real flies eat low salt and refuse high salt: low salt excites sweet GRNs (Gr64f, plus weak
   IR94e), high salt also excites bitter (Gr66a) and Ppk23-glut GRNs, the VGlut+ taste cells, and switching Ppk23-glut
   on cuts feeding in salt-fed flies (Jaeger et al. 2018, eLife 7:e37167,
@@ -435,8 +437,6 @@ What is added on top, and labelled as such in the game:
   glutamate; brine leaves out the bitter cells (20 Hz of bitter on top of low salt already gives MN9 0-2 Hz, so they
   would hide LB1e's part); salt deprivation, which in real flies removes Ppk23-glut's
   effect, is not modelled; and valence.py's pleasure circuits were built with LB3d as salt and are not rebuilt.
-  What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
-  row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
