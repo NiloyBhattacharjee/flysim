@@ -1289,6 +1289,9 @@ func make_thing(key: String, v: Array) -> Node3D:
         elif kind == "salt":
             n = mesh_node(box(Vector3(0.3, 0.3, 0.3)), mat("#c9c9cf", 0.6))
             n.position.y = 0.15
+        elif kind == "brine":                               # strong salt: a bigger, wet-looking crust
+            n = mesh_node(box(Vector3(0.5, 0.22, 0.5)), mat("#dfe6ea", 0.15, 0.0, 0.9))
+            n.position.y = 0.11
         elif kind == "bitter":
             n = mesh_node(sphere(0.26), mat("#050506", 0.08, 0.6))
             n.position.y = 0.26
@@ -1873,7 +1876,7 @@ func build_ui() -> void:
     lbox.add_child(sim_row)
     lbox.add_child(spacer(10))
     var pages := tabbed(lbox, ["Act", "Scenes", "Place"])
-    var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give water", "water"], ["Give bitter poison", "bitter"],
+    var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give brine (strong salt)", "brine"], ["Give water", "water"], ["Give bitter poison", "bitter"],
                     ["Scare once", "scare"], ["Keep scaring", "keep"], ["Cover its mouth", "mouth"], ["Glass in front of food", "glass"],
                     ["Take the food away", "take"], ["Forget what it learned", "forget"],
                     ["Bring in a male / send him away", "male"], ["Keep it awake on / off", "awake"]]
