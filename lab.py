@@ -69,11 +69,11 @@ ATTENTION_LOSS = 0.6                    # at 100% frustration its taste input is
 STIM_HZ = 150
 # heat lamps and cold spots: felt by the antenna's temperature receptors, more on the side facing them
 # and damp or dry patches, felt the same way by the hygroreceptors: moist (Ir68a, VP5) and dry (Ir40a, VP4) cells
-# (Knecht et al. 2017). Moist at 250 Hz at the source, dry at 150 (a rule, like wind's). Through the wiring moist air
-# drives its own side's DNb05 (shared with heat, and with vision) and weakly DNp44; dry air's GABA PNs (VP4_vPN)
-# silence DNp44 (experiments/humidity.py). Nothing reaches the legs or thirst; dry air raising thirst is a rule.
+# (Knecht et al. 2017), at STIM_HZ at the source like heat and cold (a rule, like wind's). Through the wiring moist air
+# drives its own side's DNb05 (~75 Hz beside a patch; dry only 15-35, and heat and vision drive it too). DNp44 barely
+# fires at game rates (0-5 Hz; ~20 needs VP5 at 250 Hz) and dry air's GABA PNs (VP4_vPN) silence it
+# (experiments/humidity.py). Nothing reaches thirst; dry air raising thirst is a rule (dry_air).
 TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b'], 'moist': ['HRN_VP5'], 'dry': ['HRN_VP4']}
-TEMP_HZ = {'moist': 250}                                              # the rest at STIM_HZ
 TEMP_RANGE = 4.0                                                      # fall-off in cells
 # wind (a model, off by default): each antenna's arista is deflected by the air and its Johnston's organ JO-C / JO-E
 # neurons sense the sustained deflection, C when the arista is pushed forward, E when pushed back (Yorozu et al.
@@ -286,8 +286,7 @@ class World:
                 rates[t + '@left'], rates[t + '@right'] = SMELL_HZ * left, SMELL_HZ * right
         for kind, (left, right) in self.temp_levels().items():
             for t in TEMP_TYPES[kind]:
-                hz = TEMP_HZ.get(kind, STIM_HZ)
-                rates[t + '@left'], rates[t + '@right'] = hz * left, hz * right
+                rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
         for zone, (left, right) in self.wind_levels().items():
             for t in WIND_TYPES[zone]:
                 rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
@@ -317,6 +316,11 @@ class World:
             old = out.get(kind, (0.0, 0.0))
             out[kind] = (max(old[0], left), max(old[1], right))
         return {k: v for k, v in out.items() if max(v) >= 0.05}
+
+    def dry_air(self):
+        """Dry air outweighs moist: thirst rises 2x (a rule; in the wiring dry air does not reach thirst)."""
+        air = self.temp_levels()
+        return max(air.get('dry', (0,))) > max(air.get('moist', (0,)))
 
     def wind_levels(self):
         """JO-C and JO-E drive (left, right antenna), 0..1, from the wind relative to its head (see WIND_TYPES)."""
@@ -410,8 +414,7 @@ class World:
         events = []
         cmd = cmd or {}
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
-        air = self.temp_levels()                                        # dry air: thirst rises 2x (a rule; no wiring)
-        self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if max(air.get('dry', (0,))) > max(air.get('moist', (0,))) else 1))
+        self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
         if self.shadow is not None:
