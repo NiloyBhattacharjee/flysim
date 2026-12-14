@@ -418,7 +418,8 @@ What is added on top, and labelled as such in the game:
   biggest input: flyvis's Tm20 rises at most 0.12 above rest for the loom, under half the 0.26 at which it starts
   to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. A looming-aware calibration
   (above, under *Its eyes*) lowered that to 0.17, still out of reach, and was reverted. No contrast does better (black on white
-  0.14, a small dark spot 0.11): light adaptation takes the contrast away, so only calibration could change this. LC16's next inputs (Tm37, Tm21,
+  0.14, a small dark spot 0.11): light adaptation takes the contrast away, and a
+  calibration that includes looms didn't help either (see *Its eyes*). LC16's next inputs (Tm37, Tm21,
   Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
   Moonwalk, and the game's shadow, which has no direction, drives only LPLC2.
 
