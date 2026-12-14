@@ -446,12 +446,12 @@ What is added on top, and labelled as such in the game:
   pegs' row and a Mind line show it. `experiments/yeast.py` (3 seeds, 1 s from rest, MN9): weak sugar (LB3c 60) gives
   22/12/21 Hz, with pegs 60 47/54/53 (2.1x, 4.5x, 2.5x: PASS, >= 1.8x predicted). That test is not specific to the
   pegs: MN9 sums appetitive input near threshold, so LB3b 60 (2.1/3.6/2.5x), a bit more sugar (LB3c 75 alone,
-  2.1/3.1/2.1x) and peg-matched water (3.2/4.5/3.4x) pass it too, while non-appetitive TPMN1/2 60 (0.9/1.6/0.8x) and
+  2.1/3.1/2.1x) and spike-count-matched water (237 Hz per cell) (3.2/4.5/3.4x) pass it too, while non-appetitive TPMN1/2 60 (0.9/1.6/0.8x) and
   LB2a-c 60 (1.1/1.7/1.0x) do not. The model also measures MN9's rate over 1 s, not burst length, so it cannot test
   Steck's "sustain" role. Pegs alone: at 120 Hz 1/3/1 (PASS), but at 60 Hz 25/16/16, above FEED_HZ 20 in seed 1 (an
   inverted U); at the game's own peg rates they stay below FEED_HZ (40 Hz 0/0/1, 80 Hz 9/10/9), so in play pegs alone
   cannot start feeding. Bitter 150 silences pegs 60 (0/0/0). No peg synapses on MN9 (2 hops). In the game yeast's
-  sugar part alone gives 0/0/3, so the weak sugar signal and the pegs drive MN9 together, the pegs doing most of it:
+  sugar part alone gives 0/0/3, so the weak sugar signal and the pegs drive MN9 together, neither alone reaches FEED_HZ (pegs 40 alone 0/0/1), and the pegs set how hard it eats:
   protein hunger 0 gives 18/13/20 (hovers at FEED_HZ 20, it mostly tastes), 0.5 gives 33/35/33, 1 gives 40/32/45
   (eats); weak sugar at hunger 0 gives 7/4/20. That is the reverse of Steck's division of labour (sensillar cells
   start, pegs sustain), and Steck found that silencing the pegs left total yeast intake unchanged (the flies made
