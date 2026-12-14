@@ -26,7 +26,7 @@ def build(b):
         return s
 
     # 'salt' here is LB3d (the old game salt; the game now uses LB3b). A rebuild with LB3b keeps 362 of 391 cells and
-    # moves the readouts by < 0.05 x sugar (salt 0.28, yeast 1.16, brine 0.09), so valence.npz is left as built.
+    # moves the readouts by at most 0.12 x sugar (salt 0.25->0.28, yeast 1.04->1.16, brine 0.10->0.09), so valence.npz is left as built.
     sugar, salt, bitter, threat = fired(['LB3c']), fired(['LB3d']), fired(BITTER), fired(['LPLC2'])
     good = (sugar | salt) - (bitter | threat) - sens
     pain_bitter = bitter - (sugar | salt) - sens
