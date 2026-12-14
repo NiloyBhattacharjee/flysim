@@ -1,6 +1,6 @@
 """Escape direction: does a shadow on one side drive the FAR side's steering neurons (DNa02, DNa01)?
 
-One eye's looming cells (LPLC2, 210 cells) at 75 Hz for 1 s from rest, fresh seeds 4-6, the game's brain. DNa02/DNa01
+One eye's looming cells (LPLC2, 210 cells) at 75 Hz for 1 s from rest, fresh seeds 4-6, the game's wiring without the DN1a bias sim.py adds. DNa02/DNa01
 L/R = max over each side's cell. Controls: both eyes at 75 Hz, and LC10a (object/courtship cells) on the left, which
 should steer the other way. Then a rate sweep, PVLP141 silencing (the top 2-hop link LPLC2 L -> DNa02 R), and the game
 check: the shadow's real drive (LPLC2 = 150 Hz x loom, loom ramping 1/8 -> 1 over 8 chunks of 50 ms, no rest between)

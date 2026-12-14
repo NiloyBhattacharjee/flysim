@@ -2,7 +2,7 @@
 
 TuBu01 is silent at rest; its driver MeTu2a (sky/polarisation medulla, fed by R7 and DmDRA1, which the game's eyes do
 not drive) is driven here directly. Conditions: MeTu2a 60 and 30 Hz, each with and without DN1pB at 150 Hz; DN1pA at
-150 Hz (control); nothing (grey: all silent). Seeds 1-3, 1 s each from rest, the game's brain. Population mean Hz.
+150 Hz (control); nothing (grey: all silent). Seeds 1-3, 1 s each from rest, the game's wiring without the DN1a bias sim.py adds. Population mean Hz.
 Prediction (journal, 2026-12-14 item 14): at MeTu2a 60, DN1pB cuts mean TuBu01 (pooled over all a and b cells) by
 >= 40% and ER4m by >= 30% in 3 of 3 seeds. Falsified if either cut is < 15%. Seeds 1-3 were the pilot's, so the
 verdict is taken on fresh seeds 4-6. 150 Hz is far above real DN1p rates (a few Hz), so a DN1pB rate sweep

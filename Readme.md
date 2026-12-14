@@ -636,7 +636,7 @@ What is added on top, and labelled as such in the game:
 - **Compass (a heading bump), not there.** A real fly's EPG neurons hold a bump of activity at its heading in the
   ellipsoid body (Seelig & Jayaraman 2015), kept up and moved by a loop through the PEN neurons (Green et al. 2017;
   Turner-Evans et al. 2017; a LIF model of the bridge holds one, Kakaria & de Bivort 2017). FlyWire names no EB
-  wedges, so `experiments/compass.py` (3 seeds, the game's brain) takes them from the wiring: each EPG's synapses
+  wedges, so `experiments/compass.py` (3 seeds, the game's wiring) takes them from the wiring: each EPG's synapses
   onto Delta7/PEN_a/PEN_b form a ring (graph Laplacian eigenvalues 0.07, 0.11, then 0.27), opened at its widest gap
   and split into 8 equal arcs (seven of 6 EPGs, one of 5), a stand-in for wedges. The arcs look topographic: in the
   baseline kick PEN_b fires most in the kicked arc (83-100 Hz, the other arcs 9-63 Hz). It drives one arc at 150 Hz
@@ -670,7 +670,7 @@ What is added on top, and labelled as such in the game:
   cells, known transmitter glutamate, CNMa, Dh31) -> TuBu01a -150, TuBu01b -309, TuBu07 -69 synapses (glutamate is
   inhibitory under the model's rule, GluCl in flies, consistent with the inhibition Lamaze reports); TuBu01 -> ER4m
   +2,684, ExR1 +711, ER5 +37; TuBu01 is driven by MeTu2a (+778 / +1,316) and is silent at rest.
-  `experiments/clock_ring.py` (1 s per run, the game's brain, about 25 s in all) drives MeTu2a directly. A direct
+  `experiments/clock_ring.py` (1 s per run, the game's wiring, about 25 s in all) drives MeTu2a directly. A direct
   inhibitory synapse cutting its target was near-guaranteed; the non-trivial parts are how the cut depends on DN1pB
   rate and MeTu2a drive, the TuTuB_b disinhibition path below, and the controls. Prediction: at MeTu2a 60 Hz, DN1pB at
   150 Hz cuts TuBu01 (mean over all TuBu01a+b cells) by >= 40% and ER4m by >= 30% in 3/3 seeds, falsified under 15%.
@@ -717,7 +717,7 @@ turn. The prediction failed, below prediction rather than falsified, so the game
 Biol 18:1300, among others, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
 and right descending neurons driven unequally by a side loom could vote for sideways moves; they tested only
 forward/back, and their candidates were LC4-driven DNs, not the steering DNs read here). This tests a turning proxy
-instead, which nobody has shown sets takeoff direction: `experiments/loom_side.py` (seeds 4-6, 1 s, the game's brain) drives
+instead, which nobody has shown sets takeoff direction: `experiments/loom_side.py` (seeds 4-6, 1 s, the game's wiring) drives
 one eye's LPLC2 at 75 Hz and the far side's steering neurons fire, the near ones stay silent: left eye DNa02 L/R 0/33,
 0/25, 0/32 (DNa01 0/33, 0/26, 0/33), right eye 33/0, 35/0, 35/0 (DNa01 17/0, 19/0, 19/0), both eyes 2/8, 2/6, 5/6. The
 object cells give the opposite sign: LC10a on the left gives DNa02 86/0, 86/0, 96/0, a turn toward, as unilateral LC10

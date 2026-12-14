@@ -3,7 +3,7 @@ salt and water leave silent?
 
 Game conditions take their input from lab.World.senses() after give() (the taste rates, hunger-scaled, are the game's
 rule; everything after them is wiring). Direct conditions drive the receptors at 150 Hz (STIM_HZ), one side or both.
-Seeds 1-3, 1 s each from rest, the game's brain. DNp42, DNge067, DNpe007 per side (L/R), MN9 = max cell; MDN, DNp09,
+Seeds 1-3, 1 s each from rest, the game's wiring without the DN1a bias sim.py adds (a rerun with it changed no verdict). DNp42, DNge067, DNpe007 per side (L/R), MN9 = max cell; MDN, DNp09,
 DNa02 = max over seeds.
 Prediction (journal, 2026-12-14 item 11): bitter at 150 Hz gives DNp42 >= 20 Hz in 3 of 3 seeds; sugar, salt or water
 alone < 2 Hz; adding sugar does not reduce it. Falsified if any non-bitter taste drives it above 5 Hz.

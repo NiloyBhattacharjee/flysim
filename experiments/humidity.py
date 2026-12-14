@@ -3,7 +3,7 @@
 Game conditions take their input from lab.World.senses() with patches placed around the fly (facing east, so the cell
 north of it is on its left): the receptor rates are the game's rule, everything after them is wiring. Two direct
 conditions drive the receptors at the journal pilot's dose (VP5 250 Hz, VP4 150 Hz) to test the wiring itself.
-Seeds 1-3, 1 s each from rest, the game's brain. DNb05 and DNp44 per side; DNa02, MN9, ISN, BiT = max over seeds.
+Seeds 1-3, 1 s each from rest, the game's wiring without the DN1a bias sim.py adds (a rerun with it changed no verdict). DNb05 and DNp44 per side; DNa02, MN9, ISN, BiT = max over seeds.
 Prediction (journal, 2026-12-14 item 9): moist on one antenna gives that side's DNb05 >= 60 Hz and the other < 20;
 moist gives DNp44 >= 10 Hz in 2 of 3 seeds; adding dry brings DNp44 under 3 Hz and under half of moist alone.
 

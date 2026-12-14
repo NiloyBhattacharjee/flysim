@@ -4,7 +4,7 @@ Input is the game's: scenes are rendered per facet with vision.facet_dirs (Godot
 sent as 8-bit bytes, and turned into ocellar receptor rates by sim.Ocelli, the rule sim.py runs on Godot's packets
 (dorsal facets stand in for each ocellus; dimming against a ~1 s running mean drives it, up to STIM_HZ). Everything
 after the receptors is wiring. Each run: 1 s of grey (0.5), then the condition; DNp28 L/R = mean over its first
-second (steady dark: over its 5th second). Seeds 1-3, the game's brain.
+second (steady dark: over its 5th second). Seeds 1-3, the game's wiring without the DN1a bias sim.py adds (a rerun with it changed no verdict).
 Prediction (journal, 2026-12-14 item 10, adapted): a shadow over one side's dorsal field gives that side's DNp28
 >= 30 Hz and the other < 5 Hz, both sides, means within 25% of each other; steady dark, steady black (0) and grey
 give DNp28 < 5 Hz.

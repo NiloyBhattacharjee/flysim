@@ -11,7 +11,8 @@ nothing, in 20 ms bins. The bump is "held" in a bin while the kicked wedge is th
 persistence = ms after the kick ends until the first bin where it is not. Width = wedges at >= half the peak EPG rate
 (last 100 ms of the kick / first 100 ms after it). Conditions: baseline; ExR6+GLNO silenced; a tonic bias of 5 mV
 (threshold 7 mV: chosen beforehand, 2 mV below threshold, so no cell fires on bias alone) on all EPG, PEN_a, PEN_b,
-Delta7; bias + silencing. The game's brain (fix_smell, il3LN6), seeds 1-3.
+Delta7; bias + silencing. The game's wiring (fix_smell, il3LN6) without the DN1a
+bias sim.py adds, seeds 1-3.
 Prediction (journal, 2026-12-14 item 5): an attractor holds the bump in place > 500 ms after the kick; falsified if it
 is gone within 100 ms.
 
