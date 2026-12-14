@@ -46,14 +46,14 @@ both = lambda types, hz=STIM_HZ: {t: hz for t in types}
 conds = {'game bitter (hunger .7)': game('bitter'), 'game bitter (hunger 0)': game('bitter', hunger=0),
          'game bitter (hunger 1)': game('bitter', hunger=1), 'game sugar': game('sugar'), 'game salt': game('salt'),
          'game water': game('water'), 'game sugar+bitter': game('sugar', 'bitter'),
-         'bitter 150': both(BITTER), 'sugar 150': both(['LB3c']), 'salt 150': both(['LB3d']),
+         'bitter 150': both(BITTER), 'sugar 150': both(['LB3c']), 'salt 150': both(['LB3b']),
          'water 150': both([WATER]), 'sugar+bitter 150': both(BITTER + ['LB3c']),
          'bitter L 150': both([t + '@left' for t in BITTER]), 'bitter R 150': both([t + '@right' for t in BITTER])}
 res = {}
 for name, rates in conds.items():
     res[name] = a = run(rates)
     hz = ' '.join(f'{k}={v:.0f}' for k, v in {'LB1': rates.get('LB1a', rates.get('LB1a@left', rates.get('LB1a@right', 0))),
-                                             'LB3c': rates.get('LB3c', 0), 'LB3d': rates.get('LB3d', 0),
+                                             'LB3c': rates.get('LB3c', 0), 'LB3b': rates.get('LB3b', 0),
                                              'W': rates.get(WATER, 0)}.items())
     lr = lambda i: ' '.join(f'{l:.0f}/{r:.0f}' for l, r in a[:, i:i + 2])
     print(f'{name:24s} in {hz:28s} DNp42 L/R {lr(0):17s} DNge067 {lr(2):17s} DNpe007 {lr(4):17s} '

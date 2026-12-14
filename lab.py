@@ -6,7 +6,7 @@ only, there is no leg circuitry), and its real brain decides when to override th
   RUN   escape neuron DNp01 (giant fiber) fires              -> it jumps away
   PAIN  its pain circuits light up (it stepped on bitter)    -> it turns away
   TOUCH its head-bristle touch neurons fire (it bumped into something) -> it backs off
-What it senses drives real sensory neurons: taste LB3c/LB1a-d/LB3d, water (Shiu's 18 cells), touch BM_*, looming LPLC2.
+What it senses drives real sensory neurons: taste LB3c/LB1a-d, salt LB3b (+ LB1e for brine), water (Shiu's 18 cells), touch BM_*, looming LPLC2.
 Pleasure/pain = neurons that respond only to good / only to bad things (see valence.py).
 Smell and heat are left out: in this model they set off a runaway in the antennal lobe.
 
@@ -50,12 +50,18 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 # (Gaudry et al. 2013) is already in the wiring, so the model adds no bias of its own.
 ANTENNA = 0.075
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
-SENSOR_TYPES = ['LB3c', 'LB3d', WATER, 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
+SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
-FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'bitter': RED, 'water': BLUE}
+FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'brine': '#ff8c1a', 'bitter': RED, 'water': BLUE}
 FOOD = {  # kind -> (taste neuron types, icon, floor colour)
     'sugar': (['LB3c'], '▓▓', '#4a2600'),
-    'salt': (['LB3d'], '▓▓', '#3a3300'),
+    # salt both ways (Jaeger et al. 2018 eLife 7:e37167): low salt excites sweet GRNs, high salt adds bitter and
+    # Ppk23-glut GRNs, which make it aversive. Weak salt: LB3b ('sugar/low_salt'). Brine adds LB1e, the only
+    # glutamatergic GRN class (our Ppk23-glut candidate). Bitter cells are left out of brine: LB1e alone vetoes it.
+    # LB3d is unused: v783 labels it 'high_salt/heavy_metal' but its wiring is MN9's strongest driver (label and
+    # wiring disagree).
+    'salt': (['LB3b'], '▓▓', '#3a3300'),
+    'brine': (['LB3b', 'LB1e'], '▓▓', '#3a1a00'),
     'bitter': (BITTER, '▓▓', '#4a0018'),
     'water': ([WATER], '≈≈', '#002a5a'),
 }
@@ -405,7 +411,8 @@ class World:
         reward (PAM) and punishment (PPL1) dopamine cells; in this model that path is too weak, so the
         signal is delivered directly."""
         tastes = self.contact()
-        return (1.0 if ('sugar' in tastes or 'salt' in tastes) else 0.0, 1.0 if 'bitter' in tastes else 0.0)
+        return (1.0 if ('sugar' in tastes or 'salt' in tastes) else 0.0,
+                1.0 if ('bitter' in tastes or 'brine' in tastes) else 0.0)
 
     # ---- decisions out
     def react(self, eat_hz, run_hz, touch_hz=0.0, pain=0.0, values=None, cmd=None):
@@ -926,7 +933,7 @@ def gauge(frac, colour, width=18):
 
 
 ACTIONS = [  # (id, label, css class)
-    ('sugar', 'Give it sugar', 'food'), ('salt', 'Give it salt', 'food'),
+    ('sugar', 'Give it sugar', 'food'), ('salt', 'Give it salt', 'food'), ('brine', 'Give it brine', 'danger'),
     ('water', 'Give it water', 'food'), ('bitter', 'Give it bitter poison', 'danger'),
     ('scare', 'Scare it once', 'danger'), ('keep', 'Keep scaring it', 'danger'),
     ('mouth', 'Cover its mouth', 'ctl'), ('glass', 'Glass in front of food', 'ctl'),
@@ -958,7 +965,7 @@ class LabScreen(Screen):
         Binding('left', 'move(-1,0)', show=False, priority=True), Binding('right', 'move(1,0)', show=False, priority=True),
         Binding('w', 'walk', 'Walk on/off'), Binding('f', 'speed', 'Speed'), Binding('space', 'pause', 'Pause'), Binding('ctrl+q', 'app.quit', 'Quit'),
     ]
-    SENSES = [('sugar', ['LB3c'], AMBER), ('bitter', BITTER, RED), ('salt', ['LB3d'], YELLOW),
+    SENSES = [('sugar', ['LB3c'], AMBER), ('bitter', BITTER, RED), ('salt', ['LB3b'], YELLOW), ('salt alarm', ['LB1e'], '#ff8c1a'),
               ('water', [WATER], BLUE), ('touch', TOUCH, CYAN), ('shadow', ['LPLC2'], VOID),
               ('fruity', FRUITY, GREEN), ('musty', MUSTY, '#c8b84a')]
 
