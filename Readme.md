@@ -613,6 +613,20 @@ What is added on top, and labelled as such in the game:
   inputs are SLP064 -300, SLP364 -256, SMP523/524 +170; other clock cells give it only a few synapses, s-LNv +5, LNd
   +4, DN1-l -10, APDN3 -6), so its daily timing would be a rule.
 
+**Heat avoidance** (tried and not used). Real flies turn away from heat by comparing their two antennae: the
+antennal hot cells and Gr28B.d are needed, and differences of 0.1-1 C between the antennae set the turn's direction
+(Simoes et al. 2021, Nat Commun 12:2044). The wiring half does this: one antenna's heat cells (TRN_VP2) drive the
+far side's DNa01, a steering neuron that predicts sustained low-gain turns toward its own side (Rayshubskiy et al.
+2025, eLife 13:RP102230; only DNa02 was activated there, so DNa01's causal role is untested). `experiments/heat_turn.py`
+(seeds 4-6, 1 s, the game's lamp one cell beside it = VP2 117 Hz): right heat gives DNa01 L/R 10/0, 11/0, 10/0 Hz,
+cold or moist at 200 Hz 0/0, so it is heat-specific and the only stimulus here that steers away rather than toward.
+The path, by rate x synapses: VP2 -> VP2_adPN -> M_l2PN3t18 -> PVLP076 -> PVLP141 (all right) -> left DNa01 (+2,850),
+while PVLP141 also excites CB0677 (left), which inhibits the right DNa01 (-4,340). But it is lopsided: left heat at
+117 Hz gives only 0/4, 0/2, 0/2 (the left antenna has 3 VP2 cells, the right 4), and the left lamp needs ~200 Hz
+(0/10, 0/6, 1/9), more than a lamp beside the fly gives. And it is weak: 10-20 Hz, against the 60 Hz the game's
+DNa02 rule needs to turn. The prediction (both sides) failed, so the game does not read DNa01; a lamp is felt
+(DNb05, Mind) but not fled.
+
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
 its antennal mechanosensory centre side by side but not its steering neuron DNa02 (see *Wind* above). What it sees
