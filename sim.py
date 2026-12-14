@@ -126,7 +126,7 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
-            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)')]
+            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter alarm (DNp42)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -705,6 +705,10 @@ class Sim:
                        + ' darkened (dimming drives the ocelli: an added rule). Through the wiring the ocellar receptors '
                        f'drive DNp28 ({l:.0f} Hz left, {r:.0f} right), which in real flies helps right the head and body, '
                        'but in this model it reaches none of the neurons that move it.')
+        if 'bitter' in tastes and self.cmds['bitter_dn'] > 0:
+            out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz), a descending neuron sugar, salt and '
+                       'water never touch. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
+                       'so it moves nothing.')
         if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
                        + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
@@ -962,6 +966,13 @@ def self_check():
                          if s.step()], 0)
     assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
     print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.hunger = 0.0                                              # bitter at full strength (150 Hz) drives DNp42
+    s.command({'cmd': 'action', 'name': 'bitter'})
+    for _ in range(3):                                                # it walks off after its taste pause (~4 steps)
+        st = s.step()
+    assert s.cmds['bitter_dn'] >= 5 and 'DNp42' in st['why'], ('bitter DNp42', s.cmds['bitter_dn'])
+    print(f'bitter at full strength: DNp42 {s.cmds["bitter_dn"]:.0f} Hz')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
