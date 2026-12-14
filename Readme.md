@@ -41,7 +41,7 @@ courting male. Scenes set up the floor for you (obstacle course, pain zone, glas
 test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps, cold spots and moist or dry patches.
 
 The bottom bar shows what the brain is doing right now: its feeding neuron (EAT), its escape
-neuron (RUN), pleasure, pain, frustration, hunger, thirst and sleep need, followed by a plain-language
+neuron (RUN), pleasure, pain, frustration, hunger, thirst, protein and sleep need, followed by a plain-language
 sentence about why. On the right are the live brain, the firing rates of the command neurons that
 drive its body, and the missions.
 
@@ -583,7 +583,7 @@ What is added on top, and labelled as such in the game:
   but HS to DNp15 is lopsided like DNa02: standing still in the walk scene (a checker floor 1 mm below, striped
   wall; any floor contrast 0.1-0.4) fires the right DNp15 ~40-60 Hz and the left 0 (the right HSE fires harder too), driven
   by the motion channels, and the head parks at about +7 to +9 deg (vision.py, eyes on the head; ~+8 open loop in
-  `experiments/optomotor.py walk`). A still drum gives 0/0 (`experiments/optomotor.py`). Nothing is subtracted to hide it.
+  `experiments/optomotor.py walk`). A still drum is not silent either: DNp15 ~10 Hz left and ~5 right (`experiments/optomotor.py`). Nothing is subtracted to hide it.
   `-- test head` in Godot switches each DNp15 on in turn. The proboscis stays on the body.
 
 - **Arousal (octopamine sharpening motion vision), not there.** In real flies, HS cells answer motion more

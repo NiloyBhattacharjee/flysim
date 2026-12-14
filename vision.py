@@ -101,7 +101,6 @@ def facet_dirs(left, front=1):
     return d
 
 
-
 def column_types():
     import pandas as pd
     c = pd.read_csv(os.path.join(HERE, 'data', 'ol_columns.csv'))
@@ -448,6 +447,7 @@ def head_check(b, eyes, speed=60.0, secs=2.0, still=4.5):
         assert y[-10:].min() > 3, ('the head should follow the drum', sign, y)
         assert np.abs(y).max() <= HEAD_MAX
     print(f'the head follows the drum both ways (DNp15, gaze stabilisation); still room offset {offset:+.1f} deg')
+
 
 if __name__ == '__main__':
     self_check()
