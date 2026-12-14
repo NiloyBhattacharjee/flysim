@@ -68,7 +68,12 @@ GIVE_UP_AT, GIVE_UP_FOR = 0.8, 80       # gives up at 80% and ignores food for 4
 ATTENTION_LOSS = 0.6                    # at 100% frustration its taste input is cut by 60%
 STIM_HZ = 150
 # heat lamps and cold spots: felt by the antenna's temperature receptors, more on the side facing them
-TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b']}
+# and damp or dry patches, felt the same way by the hygroreceptors: moist (Ir68a, VP5) and dry (Ir40a, VP4) cells
+# (Knecht et al. 2017). Moist at 250 Hz at the source, dry at 150 (a rule, like wind's). Through the wiring moist air
+# drives its own side's DNb05 (shared with heat, and with vision) and weakly DNp44; dry air's GABA PNs (VP4_vPN)
+# silence DNp44 (experiments/humidity.py). Nothing reaches the legs or thirst; dry air raising thirst is a rule.
+TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b'], 'moist': ['HRN_VP5'], 'dry': ['HRN_VP4']}
+TEMP_HZ = {'moist': 250}                                              # the rest at STIM_HZ
 TEMP_RANGE = 4.0                                                      # fall-off in cells
 # wind (a model, off by default): each antenna's arista is deflected by the air and its Johnston's organ JO-C / JO-E
 # neurons sense the sustained deflection, C when the arista is pushed forward, E when pushed back (Yorozu et al.
@@ -130,7 +135,7 @@ class World:
     def reset(self):
         self.items = {}            # (x, y) -> [kind, amount]; the fly can walk onto food and puddles
         self.glass, self.rocks = set(), set()
-        self.temps = {}            # (x, y) -> 'heat' | 'cold'
+        self.temps = {}            # (x, y) -> 'heat' | 'cold' | 'moist' | 'dry'
         self.smells = {}           # (x, y) -> odor: a smell source with no taste (a vinegar drop)
         self.wind = None           # (direction it blows from, map radians like DIRS; speed 0..1), or None
         self.male = None          # {'pos': (x, y), 'heading': k} while a male courts her
@@ -281,7 +286,8 @@ class World:
                 rates[t + '@left'], rates[t + '@right'] = SMELL_HZ * left, SMELL_HZ * right
         for kind, (left, right) in self.temp_levels().items():
             for t in TEMP_TYPES[kind]:
-                rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
+                hz = TEMP_HZ.get(kind, STIM_HZ)
+                rates[t + '@left'], rates[t + '@right'] = hz * left, hz * right
         for zone, (left, right) in self.wind_levels().items():
             for t in WIND_TYPES[zone]:
                 rates[t + '@left'], rates[t + '@right'] = STIM_HZ * left, STIM_HZ * right
@@ -297,7 +303,7 @@ class World:
         return {t: hz * sleepy for t, hz in rates.items()}
 
     def temp_levels(self):
-        """How warm / cold each antenna feels (0..1 per side), from the strongest source of each kind."""
+        """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
         fx, fy = self.fly
         hx, hy = DIRS[self.heading]
         lx, ly = hy, -hx                                               # its left, on a y-down map
@@ -404,7 +410,8 @@ class World:
         events = []
         cmd = cmd or {}
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
-        self.thirst = min(1.0, self.thirst + THIRST_RISE)
+        air = self.temp_levels()                                        # dry air: thirst rises 2x (a rule; no wiring)
+        self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if max(air.get('dry', (0,))) > max(air.get('moist', (0,))) else 1))
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
         if self.shadow is not None:

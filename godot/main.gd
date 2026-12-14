@@ -1258,8 +1258,7 @@ func make_thing(key: String, v: Array) -> Node3D:
         top.position.y = 1.0
         root.add_child(top)
     elif key.begins_with("temp:"):
-        var hot: bool = v[2] == "heat"
-        var col := "#ff7a2e" if hot else "#7fc8ff"
+        var col: String = {"heat": "#ff7a2e", "cold": "#7fc8ff", "moist": "#5fe0b0", "dry": "#d8b98a"}.get(v[2], "#7fc8ff")
         var core := mesh_node(cyl(0.22, 0.28, 0.12), mat(col, 0.4, 0.0, 1.0, 1.4))
         core.position.y = 0.06
         root.add_child(core)
@@ -1890,7 +1889,7 @@ func build_ui() -> void:
     place_note.custom_minimum_size.x = 190
     pages[2].add_child(place_note)
     var tools := HFlowContainer.new()
-    for kind in ["rock", "glass", "sugar", "bitter", "vinegar", "heat", "cold", "erase"]:
+    for kind in ["rock", "glass", "sugar", "bitter", "vinegar", "heat", "cold", "moist", "dry", "erase"]:
         var k: String = kind
         var tb := button(kind, func(): pick_tool(k))
         tb.custom_minimum_size = Vector2(62, 0)
