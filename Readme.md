@@ -410,19 +410,27 @@ What is added on top, and labelled as such in the game:
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
 
-- **Arousal (octopamine sharpening motion vision), not there.** In real flies, HS cells answer motion more strongly
-  in flight, most at high speed, and octopamine cells are necessary and sufficient for it (Suver et al. 2012).
-  Octopamine acts on Mi1, Tm3 and Mi4, T4's inputs (Strother et al. 2018). `experiments/arousal.py` tests the most
-  faithful version flyvis allows (its `set_arousal`): Mi1, Tm3 and Mi4's output synapses inside flyvis x1.5,
-  uniform over columns, a gain fixed before the test. Faster kinetics (Arenz et al. 2017) can't be expressed, because
-  flyvis already trained those cells' time constants down to its 20 ms step. With the drum of the optomotor test
-  (3 seeds) the T4/T5 drive rises 38-52%, but in both directions. HS preferred minus null goes 144 -> 150, 178 -> 165
-  and 216 -> 206 Hz at 30, 60 and 150 deg/s (+4%, -7%, -5%; the prediction was +30% or more), and direction
-  selectivity drops from ~0.96 to 0.86-0.93: the null direction rises from ~4 to ~14 Hz. DNa02's clockwise
-  difference even flips sign at 150 deg/s. So it is off and not wired into the game, where the eyes are shut out in
-  flight anyway (see the efference copy in `sim.py`). Wind at speed 1 does reach octopamine cells through the
-  wiring: from the left, the right OA-AL2b2 (the Mi1/Tm3 one) ~6 Hz and OA-VUMa1 ~6 Hz; from the front, OA-VUMa1 ~3 Hz. The
-  *Octopamine* drug is still the old whole-brain approximation.
+- **Arousal (octopamine sharpening motion vision), inconclusive.** In real flies, HS cells answer motion more
+  strongly in flight, most at high speed, and octopamine cells are necessary and sufficient for it (Suver et al. 2012).
+  Octopamine acts on Mi1, Tm3 and Mi4, T4's inputs (Strother et al. 2018, who reported larger responses and did not
+  test kinetics). `experiments/arousal.py` tests one a-priori version (uniform x1.5, single dose; its `arousal()`):
+  Mi1, Tm3 and Mi4's output synapses inside flyvis x1.5, the same in every column, never T4 or HS. The gain compounds
+  through the Mi1/Tm3/Mi4 loops. Faster kinetics (Arenz et al. 2017) can't be expressed, because flyvis already
+  trained those cells' time constants down to its 20 ms step. 3 seeds, HS preferred minus null, off -> on:
+  - Low-contrast drum (0.3 / 0.7, picked with arousal off so nothing saturates), the real test: at 30 deg/s
+    86 -> 123 Hz (+43%, direction selectivity -5%), which passes; at 60 deg/s 154 -> 148 Hz (-4%), which fails.
+  - Full-contrast drum: 144 -> 150, 178 -> 165 and 216 -> 206 Hz at 30, 60 and 150 deg/s (+4%, -7%, -5%).
+    Direction selectivity falls from ~0.96 to 0.93, 0.86 and 0.87: at 60 deg/s that is just past the 10% limit.
+    The null direction rises 2.8 -> 5.6, 3.9 -> 13.8 and 5.5 -> 14.9 Hz, because Mi1 and Tm3's extra drive pushes
+    null-direction T4/T5 over their fixed spike thresholds. At 150 deg/s, HS preferred sits at ~220 Hz under every
+    variant, so the high-speed half of the test, where Suver saw most of the effect, is inconclusive.
+  - Sensitivity, not the test: Mi4 alone x1.5 gives +17% at 30 deg/s, and recalibrating the thresholds with arousal on
+    gives +11%.
+  So the result is inconclusive. It is not wired into the game, where the eyes are shut out in flight anyway (see the
+  efference copy in `sim.py`). Wind at speed 1 reaches octopamine cells: the wind input is the lab's JO-C/E rule, and
+  only its spread is wiring. From the left, the right OA-AL2b2 fires ~6 Hz; it is the cell that feeds Mi1, Tm3 and
+  Mi4 (21,089, 9,554 and 6,309 FlyWire synapses). OA-VUMa1 fires ~6 Hz, but it has no optic lobe output (1 synapse).
+  From the front, only OA-VUMa1 fires (~3 Hz). The *Octopamine* drug is still the old whole-brain approximation.
 
 - **Backing away from what it sees (visual retreat), not there.** Real flies walk backward from something
   looming in front, through LC16 and the moonwalker neurons MDN (Wu et al. 2016, Sen et al. 2017). The wiring for
