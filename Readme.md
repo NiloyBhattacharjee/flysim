@@ -648,7 +648,7 @@ needs ~40 Hz of LPLC2 (20 Hz: 0/0; 40 Hz: 0/2-6; 150 Hz: 0/25-35). Silencing PVL
 prediction passed, but the game cannot use it: with the shadow's real ramp (LPLC2 = 150 Hz x 1/8 ... 1 over 50 ms
 chunks) on one eye, the giant fiber passes the 60 Hz jump threshold in chunk 1 (50-100 ms) in 5 of 6 runs (chunk 0
 in 1), the far DNa02 first reaches 20 Hz in chunk 1-3, and the far-minus-near DNa02 summed up to the jump is 0 in 5/6
-runs (+20 Hz in one). The fly jumps before its steering neurons (DNa02/DNa01) carry a direction (LPLC2 and PVLP141 are already one-sided),
+runs (+20 Hz in one). The fly jumps before its steering neurons carry a direction (DNa02 timed) (LPLC2 and PVLP141 are already one-sided),
 so the escape stays undirected. That fits the biology: the giant fiber's short-mode jump is not expected to set
 takeoff direction (Dombrovski 2023); real flies aim through pre-jump postural adjustments (Card & Dickinson 2008),
 which the model can't make (no nerve cord; LC4 -> DNp02/DNp11 unreached, see *Escape style*); a direction would
