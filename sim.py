@@ -826,7 +826,10 @@ def self_check():
     s.world.heading = 0                                               # facing east: north (y - 1) is its left
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'heat'})   # on the map, either side
     for _ in range(10):
-        s.world.fly, s.world.heading, s.world.walking, s.world.flight = (fx, fy), 0, False, None   # held beside it, grounded
+        # held beside it and grounded (flight = None): a heat lamp beside it drives DNp01 to 60-80 Hz in about a third of
+        # seeds, on both parents (main and auto/2026-12-14), so it may jump and take off; that is the wiring (README,
+        # Heat avoidance), not what this check tests
+        s.world.fly, s.world.heading, s.world.walking, s.world.flight = (fx, fy), 0, False, None
         st = s.step()
     l = s.rates[s.idx('TRN_VP2@left')].mean()
     r = s.rates[s.idx('TRN_VP2@right')].mean()

@@ -714,6 +714,10 @@ inhibits the right DNa01 (-1,525 rate x synapses); right heat holds DNg74_a to +
 lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives 1/10, 1/9, 0/8, like right heat (12/0,
 12/0, 11/0). But it is weak: 5-10 Hz at 117 Hz (right 14-16 at 200), against the 60 Hz the game's DNa02 rule needs
 to turn, so the game does not read DNa01; a lamp is felt (DNb05, Mind) but not fled.
+It is sometimes jumped from, though: in the game a heat lamp beside the fly drives its escape neuron DNp01 (giant
+fiber) to 60-80 Hz in about a third of seeds (2 of 6 in a review run, the same before and after merging), past the
+60 Hz jump threshold, so it jumps and takes off. That comes from the wiring (heat to DNp01; the path is not traced),
+not from a rule; a damp patch (0 of 6) and plain roaming do not do it.
 
 **Escape direction** (tried and not used). Flies take off away from a looming stimulus (Card & Dickinson 2008, Curr
 Biol 18:1300, among others, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
