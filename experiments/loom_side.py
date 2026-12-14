@@ -35,12 +35,12 @@ def show(name, rates):
     o = np.array(out)
     print(f'{name:24s} ' + '   '.join(f'{t} L/R ' + ', '.join(f'{a:.0f}/{c:.0f}' for a, c in o[:, 2 * i:2 * i + 2])
                                      for i, t in enumerate(('DNa02', 'DNa01', 'PVLP141'))), flush=True)
-    return o[:, 0] - o[:, 1]                                 # DNa02 L - R per seed
+    return o[:, 0] - o[:, 1], o[:, 0], o[:, 1]               # DNa02 L - R, L, R per seed
 
-d_l = show('LPLC2 left 75', {'LPLC2@left': 75})
-d_r = show('LPLC2 right 75', {'LPLC2@right': 75})
-d_b = show('LPLC2 both 75', {'LPLC2': 75})
-d_c = show('LC10a left 75', {'LC10a@left': 75})
+d_l, l_l, r_l = show('LPLC2 left 75', {'LPLC2@left': 75})
+d_r, l_r, r_r = show('LPLC2 right 75', {'LPLC2@right': 75})
+d_b, _, _ = show('LPLC2 both 75', {'LPLC2': 75})
+d_c, _, _ = show('LC10a left 75', {'LC10a@left': 75})
 for hz in (20, 40, 150):
     show(f'LPLC2 left {hz}', {'LPLC2@left': hz})
 b.silence(['PVLP141'])
@@ -49,7 +49,7 @@ show('PVLP141 off: LPLC2 R 75', {'LPLC2@right': 75})
 b.silence(['PVLP141'], False)
 
 far_l, far_r = -d_l, d_r                                     # far - near, each way
-ok = (far_l >= 20).all() and (far_r >= 20).all() and (np.abs(d_b) < 10).all() and (d_c >= 30).all()
+ok = (r_l >= 20).all() and (l_l <= 5).all() and (l_r >= 20).all() and (r_r <= 5).all() and (np.abs(d_b) < 10).all() and (d_c >= 30).all()
 bad = (far_l <= 0).any() or (far_r <= 0).any() or (far_l < 10).sum() >= 2 or (far_r < 10).sum() >= 2 or (d_c <= 0).any()
 print(f'\nfar-near: left shadow {far_l}, right shadow {far_r}; both |L-R| {np.abs(d_b)}; LC10a L-R {d_c}')
 print('PASS' if ok and not bad else 'FAIL' + (' (falsified)' if bad else ' (below prediction)'))
@@ -61,7 +61,8 @@ for side, far in (('left', 'right'), ('right', 'left')):
         _seed(s); b.rest(); gf, dn, jump, steer, vote, vote_at_jump = [], [], None, None, 0.0, 0.0
         for k in range(12):
             r = b.live_step({f'LPLC2@{side}': 150 * min(1.0, (k + 1) / 8)}, 50)
-            gf.append(mx(r, 'DNp01', side)); dn.append(mx(r, 'DNa02', far))
+            gf.append(max(mx(r, 'DNp01', 'left'), mx(r, 'DNp01', 'right')))   # as lab.py: max of both sides
+            dn.append(mx(r, 'DNa02', far))
             vote += dn[-1] - mx(r, 'DNa02', side)
             jump = k if jump is None and gf[-1] >= 60 else jump
             steer = k if steer is None and dn[-1] >= 20 else steer
