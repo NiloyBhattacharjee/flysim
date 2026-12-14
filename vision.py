@@ -75,6 +75,31 @@ torch.set_grad_enabled(False)
 EXTENT = 15                 # eye radius in columns: 721 ommatidia per eye, as flyvis was trained (real ~750), ~1 per
                             # FlyWire column. ~33 ms per 50 ms on 2 threads; 8 (217) is 5x cheaper but sees only the
                             # middle 90 degrees of each eye. godot/main.gd EYE_EXTENT must match
+FACET, CENTRE = 5.8, 75.0   # degrees between facets, and from straight ahead to each eye's centre (eye_facets.gdshader)
+
+
+def facet_dirs(left, front=1):
+    """Unit view direction per facet (hexals x 7 blur samples x 3; Godot axes: +x right, +y up, -z ahead), exactly as
+    godot/eye_facets.gdshader samples them. front=-1 replays the old, mirrored frame (experiments/optomotor.py)."""
+    n, uv = EXTENT, []
+    for u in range(-n, n + 1):
+        for v in range(max(-n, -n - u), min(n, n - u) + 1):
+            uv.append((u, v))
+    uv = np.array(uv, float)
+    c = FACET * np.stack([-front * 0.8660254 * uv[:, 1], -(uv[:, 0] + 0.5 * uv[:, 1])], 1)
+    a = np.arange(7) * np.pi / 3
+    off = 0.4 * FACET * np.stack([np.cos(a), np.sin(a)], 1)
+    off[0] = 0
+    deg = c[:, None] + off[None]
+    r = np.radians(np.linalg.norm(deg, axis=-1))
+    w = deg / np.maximum(np.linalg.norm(deg, axis=-1, keepdims=True), 1e-9) * np.sin(r)[..., None]
+    d = np.stack([w[..., 0], w[..., 1], -np.cos(r)], -1)
+    A = np.radians(CENTRE)
+    d = np.stack([d[..., 0] * np.cos(A) - d[..., 2] * np.sin(A), d[..., 1], d[..., 0] * np.sin(A) + d[..., 2] * np.cos(A)], -1)
+    if left:
+        d[..., 0] *= -1
+    return d
+
 
 
 def column_types():
@@ -359,7 +384,70 @@ def self_check():
     assert lplc2['loom'] > max(lplc2['recede'], lplc2['sweep']), 'LPLC2 should prefer looming (Klapoetke et al. 2017)'
     assert out['loom'] > max(out['recede'], out['sweep']), 'looming should drive the escape neuron hardest'
     print('looming drives LPLC2 and the escape neuron hardest')
+    head_check(b, eyes)
 
+
+def head_check(b, eyes, speed=60.0, secs=2.0, still=4.5):
+    """Head yaw through the game's own step (sim.Sim), with the eyes riding the head as the game's cameras do, so the
+    loop is closed. First a still textured scene (a checker floor and a striped wall, contrast 0.4) for `still` s after
+    the eyes have faded in: the head should stay centred, but it doesn't. In this scene the right DNp15 fires ~40-60 Hz
+    and the left 0 (the right HSE fires harder too; T4/T5-driven, gone with the motion channels off), so the head parks
+    at about +7 deg. A still drum, and other still scenes (finer or coarser checks, a near wall), give 0 Hz: it
+    depends on the scene. HS to DNp15 is lopsided like DNa02 (README). Nothing is subtracted to hide it. Then a striped drum (30 degree period, contrast 0.8) turns clockwise, then
+    counter-clockwise: the head must follow it each way."""
+    import random
+    from sim import Sim, HEAD_MAX
+    random.seed(1)
+    s = Sim(b, eyes)
+    dirs = [facet_dirs(True), facet_dirs(False)]
+
+    def look(scene, drum):
+        """Both eyes' facets with the head turned s.head degrees (+ = right, clockwise from above)."""
+        h = np.radians(s.head)
+        out = []
+        for d in dirs:
+            x, y, z = d[..., 0] * np.cos(h) - d[..., 2] * np.sin(h), d[..., 1], d[..., 0] * np.sin(h) + d[..., 2] * np.cos(h)
+            az = np.degrees(np.arctan2(x, -z))
+            if scene == 'drum':
+                f = 0.5 + 0.4 * np.sign(np.sin(2 * np.pi * (az - drum) / 30))
+            elif scene == 'room':                 # experiments/optomotor.py's walk scene, standing: a floor of 2 mm checks
+                s_f = np.where(y < -1e-6, 1.0 / np.maximum(-y, 1e-6), np.inf)    # (0.5 +- 0.4) 1 mm below the eyes,
+                s_w = 300.0 / np.sqrt(x ** 2 + z ** 2)                           # a wall of 30 degree stripes 300 mm round
+                s_ = np.minimum(s_w, s_f)
+                fade = np.clip(2.0 / (s_ * np.radians(FACET)), 0, 1)             # checks smaller than a facet fade
+                floor = 0.5 + 0.4 * fade * np.sign(np.sin(np.pi * s_ * x / 2.0) * np.sin(np.pi * s_ * z / 2.0))
+                f = np.where(s_f < s_w, floor, 0.5 + 0.4 * np.sign(np.sin(2 * np.pi * az / 30)))
+            else:
+                f = np.full(x.shape, 0.5)
+            out.append(f.mean(1))
+        return out
+
+    def run(scene, secs, sign=0):
+        drum, yaws = 0.0, []
+        for _ in range(round(secs / 0.05)):
+            drum += sign * speed * 0.05
+            s.sight = look(scene, drum)
+            s.world.flight = None                 # in the air its eyes are shut (efference copy): keep it down
+            st = s.step()
+            yaws.append(st['head_yaw'])
+        c = dict(st['cmds'])
+        print(f'{scene} {["still", "clockwise", "counter-clockwise"][sign]}: head {yaws[-1]:+.1f} deg (path '
+              + ' '.join(f'{y:+.0f}' for y in yaws[::10]) + f'), DNp15 L {c["head left (DNp15 L)"]} R {c["head right (DNp15 R)"]} Hz')
+        return np.array(yaws)
+
+    run('grey', 1.5)                              # the eyes warm up and fade in (sim.EYE_WARM)
+    room = run('room', still)
+    # measured: +7.1 deg at 4.5 s, creeping toward ~9 (0.15 deg/s per Hz x ~60 Hz x 1 s leak). The bound only catches
+    # a runaway to the clamp; the offset itself is the model's, and is printed
+    assert np.abs(room).max() < 12, ('the head ran away in a still room', room)
+    hse = [s.rates[s.idx('HSE@' + k)].mean() for k in ('left', 'right')]
+    print(f'still room: HSE L {hse[0]:.0f} R {hse[1]:.0f} Hz (lopsided wiring, see README)')
+    offset, s.head = room[-1], 0.0                # the drum starts from a centred head
+    for sign in (1, -1):
+        y = sign * run('drum', secs, sign)
+        assert y[-10:].min() > 3, ('the head should follow the drum', sign, y)
+        assert np.abs(y).max() <= HEAD_MAX
+    print(f'the head follows the drum both ways (DNp15, gaze stabilisation); still room offset {offset:+.1f} deg')
 
 if __name__ == '__main__':
     self_check()

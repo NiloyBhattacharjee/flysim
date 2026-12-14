@@ -173,6 +173,44 @@ JO-C/E cell of one antenna at 150 Hz, and only the ipsilateral DNb05 picks up a 
 WPN (Suver et al. 2019), so the top JO targets stand in for them. In real flies wind direction is passed on through the
 wedge (Suver et al. 2019); here that relay stays silent, so there is nothing to steer with.
 
+**Cold mornings** (DN1a's tonic firing is a bias current, its answer to temperature is wiring, its effect on sleep
+is a labelled rule). In real flies the clock neurons DN1a fire tonically, ~12 Hz early in the day and ~6 Hz late at
+night; cold-sensing projection neurons make GABA synapses onto them and cold alone nearly silences them, which goes with
+more sleep in the morning (Alpert et al. 2020 Curr Biol). Heat raises DN1a calcium (Li et al. 2024 Nat Commun 15:2834);
+Alpert saw only a brief burst to heat, so the sustained heat drive below is the wiring's prediction. FlyWire has the
+wiring: VP2+_adPN (+266 synapses) and VP2_adPN (+142) onto DN1a, and the GABA cold PN VP3+_vPN (-202).
+
+The model has no molecular clock, so DN1a would sit at 0 Hz and cold could not quiet them. They get a steady bias
+current instead (`FastBrain.set_bias`, a constant input current, off for every other neuron) set for 10 Hz: a stand-in
+for their clock-driven pacemaking, constant through the day (the real day/night change isn't modelled). In the morning
+the game's dawn drive to the s-LNv/l-LNv adds ~2 Hz. The room has a temperature (*Room warmer / Room colder* on the Act
+page, `{"cmd": "room", "c": degrees}`, 10-35 C, shown by the clock). 25 C drives no temperature receptors; warmer
+drives both antennae's heat receptors (TRN_VP2), colder their cold receptors (TRN_VP3a/b), at full strength 10 degrees
+away. Measured (`experiments/cold_sleep.py`, 8 seeds, 1 s each, Hz, sd across seeds under 5; the wake vote is what each
+rate would give at 08:00):
+
+| | 25 C | 15 C room | 35 C room | heat + cold, both full | 35 C + cold spot under it |
+|---|---|---|---|---|---|
+| DN1a left / right | 10 / 10 | 0 / 0 | 59 / 48 | 28 / 18 | 45 / 32 |
+| VP3+_vPN (cold PN) | 0 | 89 | 0 | 75 | 41 |
+| morning wake vote | -0.05 | -0.30 | +0.30 | +0.27 | +0.30 |
+
+Cold alone silences DN1a, as in Alpert et al. Against warmth it cuts them by 57% (heat + cold) and 28% (the cold spot,
+at half strength), short of the >80% the plan predicted but clear of the <30% that would falsify it: the bias holds
+DN1a above threshold and full heat drives the heat PNs at ~144 Hz, so the cold PN has to cancel both. The right side
+fires less under heat because one right DN1a (root 720575940624155416) gets 13 synapses from VP2_adPN against 38-48 for
+the other three, while the PNs fire equally on both sides: 42 Hz against 54-60.
+
+DN1a's real outputs are largely peptides, not in the connectome, so the step to sleep is a rule and a simplification:
+from 06:00 to 12:00, DN1a's smoothed firing (over ~1 s) above or below its usual morning rate at 25 C (11 Hz, give or take 15%, since it drifts from ~13 to ~10 Hz as dawn passes)
+outweighs, or adds, up to 30% of sleep need. It's full at 0 Hz or 24 Hz. A cold morning puts a calm fly to sleep sooner
+and keeps it asleep longer, and a warm one keeps it up. A cold spot lowers DN1a in a warm room, but at 35 C they stay above 24 Hz, where the vote is already full, so the
+fly stays just as awake. Outside the
+morning DN1a does nothing here: Alpert et al. found that their evening role is not simply "less DN1a, more sleep". In the
+game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~54 in a 35 C room and ~38 with a cold
+spot under the fly. At 85% sleep need a calm fly stays awake at 25 C (vote ~0) and falls asleep at 15 C (vote -0.29).
+Asleep, its senses reach the brain at 30%, so warmth lifts DN1a less and wakes it only weakly.
+
 ### Chart mode (C)
 
 ![Chart mode, live: the fly is given sugar, scared, then courted by a male, while every chart updates](docs/chart-mode.gif)
@@ -183,7 +221,7 @@ Press **C** to track everything at once while you watch the fly act. On the left
 on the fly and its live brain. On the right:
 
 - **Commands to its body**: the eat, escape, backward, forward, steering and heat/humidity
-  command neurons, last 10 s.
+  command neurons, and the clock neurons DN1a, last 10 s.
 - **Feelings**: pleasure, pain, frustration, hunger and sleep need, last 60 s.
 - **Regions firing**: the share of each brain region's cells firing right now.
 - **Senses**: its taste, touch, shadow, smell and temperature receptors, last 10 s.
@@ -193,7 +231,7 @@ on the fly and its live brain. On the right:
 
 | | |
 |---|---|
-| **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. |
+| **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. A cold room makes it sleep more in the morning through its clock neurons DN1a, and a warm one keeps it up (see *Cold mornings*). |
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
@@ -279,7 +317,7 @@ about 900 MB of RAM. Tapping works, but the keyboard shortcuts and right-drag do
 
 The game has a test mode that plays itself and saves screenshots
 (`python play3d.py -- test brainmode shot=a.png shot=b.png shot=brain.png`; other modes:
-`heatlamp`, `male`, `charts`, `freecam`). `-- test brainclip shot=FOLDER` saves 10 frames a second
+`heatlamp`, `male`, `charts`, `freecam`, `head`). `-- test brainclip shot=FOLDER` saves 10 frames a second
 of the brain alone, which is how the GIF above was made; `-- test chartclip shot=FOLDER` does the same for chart mode.
 
 For the eyes: `eyes` opens the facet panel, `eyesbrain` is Brain mode with the panel open (the
@@ -308,6 +346,9 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
   `python fastbrain.py` checks it against Brian2, including one silencing case. Silencing means the same
   in both: the cell's outputs carry nothing and it is held at rest, so it never fires. (The original
   `model.py` only cuts its outputs, so the cell itself can still fire; see philshiu/Drosophila_brain_model#10.)
+  One addition the published model doesn't have: a steady bias current per neuron (`set_bias`). It is zero by
+  default, which is bit for bit the same as before, and in the game it is used only for DN1a's tonic firing (see
+  *Cold mornings*).
 - **`vision.py`** is the eyes. The spiking model can't compute vision on its own: eye neurons signal with
   graded voltages, and much of the optic lobe works by releasing cells from inhibition, which a model
   where silent cells stay silent can't do. So light on its photoreceptors stops at the first relay layer.
@@ -358,6 +399,9 @@ What is added on top, and labelled as such in the game:
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
   The real sleep-drive (ER5, the R2 ring neurons) and clock neurons (s-LNv, l-LNv, LNd) are driven by
   sleep need and time of day so you can see them, but in this model they barely affect anything else.
+  One link is added on purpose: the clock neurons DN1a fire tonically (a bias current standing in for the clock),
+  faster with warmth and silent with cold through the wiring, and in the morning their firing counts as a wake vote
+  (a rule; Alpert et al. 2020, see *Cold mornings*).
 - **The male** is scripted. Only her response is the brain: his song drives her hearing organ at about
   360 Hz and her escape neuron to about 60 Hz. Her courtship-decision neurons (pC1, vpoEN) never respond.
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
@@ -393,6 +437,41 @@ What is added on top, and labelled as such in the game:
   synapses, which may be incomplete tracing. (Until this test
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
+
+  The same lopsidedness meets its own walking, since the eyes stay open while it walks (sim.py shuts them only in
+  flight). Walking forward makes front-to-back flow on both eyes, which a symmetric brain would cancel. Here the HS
+  layer is lopsided both ways (HSE/HSN fire harder on the right even standing still, ~110 vs ~15-55 Hz; HSS harder on
+  the left once it walks) and DNa02 nets out leftward. `experiments/optomotor.py 8 60 walk` ray-traces a 2 mm
+  checkered floor 1 mm below the eyes and a striped wall 300 mm away, 3 s, 8 seeds, and counts 45 degree turns by
+  the game's own rule. Contrast c means the floor is mid-grey +-c (Michelson 2c); the game's oak grain is ~0.02-0.1
+  Michelson with thin 45% seams, so c = 0.1 is an upper bound for its floor, and the plain arena floor is
+  untextured (no floor flow). DNa02 L-R at slow / normal / fast (6.7 / 16.7 / 32 mm/s): c = 0.1: 0 / +7 / +10 Hz,
+  no turns, no jumps. c = 0.2: +26 / +37 / +13 Hz, a left turn about every 12 s at normal speed. c = 0.4: +26 / +48
+  / +25 Hz, a left turn every ~3.4 s at normal speed, and at slow speed the escape neuron passes 60 Hz in 2.9% of
+  50 ms steps (jumps); standing still: 0. The veer comes from the motion channels alone (with them off: L-R ~0),
+  the jumps from the brightness/form channels alone (with those off: none). Lowering MOTION_GAIN to 0.6, the lowest
+  tested that still lets a loom beat a receding disc, leaves +29 Hz. The head (DNp15, below) leans ~+8 deg right in
+  this scene whether it walks or stands (right DNp15 ~60 Hz, left ~0; open loop); in `python vision.py`'s still room,
+  eyes on the head, it parks at ~+7 (grey: 0). Nothing is added to hide the veer: shutting the eyes while walking would also blind its looming
+  escape, and the efference copy real flies use cancels the view of their own turns (HS/VS in flight saccades, Kim
+  et al. 2015, 2017; in flight, Fenk et al. 2021), not of walking straight ahead. Walking raises HS gain (Chiappe
+  et al. 2010) and adds a signal of the fly's own turning (Fujiwara et al. 2017); neither cancels straight-ahead
+  flow, so nothing real would remove this veer: it is a model artefact of lopsided wiring.
+
+  **The head does follow the drum.** DNp15 takes its own side's HS input to the neck motor centre (Suver et al. 2016),
+  and switching on one side's HS cells turns the head toward that side (Haikala et al. 2013), so the head turns
+  toward the DNp15 that fires harder: with the drum. sim.py integrates the right-minus-left difference into head yaw
+  (0.15 deg/s per Hz, a 1 s leak back to centre, clamped at +-15 deg). The gain and the 1 s leak are game choices:
+  real heads settle in tens to hundreds of ms. The game's eye cameras ride the head, so the loop is closed as in a
+  real fly. In `python vision.py` (a 60 deg/s drum) the head reaches the +15 deg clamp about 1 s into a clockwise
+  turn and then stops reducing slip; real flies saturate too, then saccade back, which this head doesn't. Turning
+  counter-clockwise it starts from +15 and reaches -14 deg at 2 s. It can't ring because of the clamp and the leak,
+  not because the test shows it: the loop gain is ~0.3-0.45, under 1. A still scene should leave the head centred,
+  but HS to DNp15 is lopsided like DNa02: standing still in the walk scene (a checker floor 1 mm below, striped
+  wall; any floor contrast 0.1-0.4) fires the right DNp15 ~40-60 Hz and the left 0 (the right HSE fires harder too), driven
+  by the motion channels, and the head parks at about +7 to +9 deg (vision.py, eyes on the head; ~+8 open loop in
+  `experiments/optomotor.py walk`). A still drum gives 0/0 (`experiments/optomotor.py`). Nothing is subtracted to hide it.
+  `-- test head` in Godot switches each DNp15 on in turn. The proboscis stays on the body.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches

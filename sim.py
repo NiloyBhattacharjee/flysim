@@ -18,9 +18,10 @@ import valence
 from mind import Mind
 from brain import super_classes, annotation
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
-                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES)
+                 SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
+                 DN1A_TONIC_HZ)
 import math
-from fastbrain import W_SYN
+from fastbrain import W_SYN, tonic_mv
 
 SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': ['LB3a'], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
@@ -79,6 +80,8 @@ STIM = [  # key, label, neuron types (or prefix*), what it is
     ('dnp09', 'Forward walking (DNp09)', ['DNp09'], 'decisions'),
     ('dna02_l', 'Steering, left DNa02', ['DNa02@left'], 'decisions'),
     ('dna02_r', 'Steering, right DNa02', ['DNa02@right'], 'decisions'),
+    ('dnp15_l', 'Head turn, left DNp15 (DNHS1)', ['DNp15@left'], 'decisions'),
+    ('dnp15_r', 'Head turn, right DNp15 (DNHS1)', ['DNp15@right'], 'decisions'),
     ('cb0216', 'Feeding latch (CB0216 pair)', ['CB0216'], 'feeding latch'),
     ('cb4149', 'Latch set: mouth touch (CB4149)', ['CB4149'], 'feeding latch'),
     ('dng98', 'Latch reset (DNg98, GABA)', ['DNg98'], 'feeding latch'),
@@ -123,7 +126,9 @@ EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most 
 # what its brain is telling its body: descending and motor neurons read out every step
 COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
-            ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)')]
+            ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
+            ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
+            ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -138,10 +143,28 @@ MOTION_GAIN = float(os.environ.get('FLY_MOTION_GAIN', 1.0))
 # Newly opened eyes start adapted to plain grey, so their first look at the room is a flash to them (it fired the
 # escape neuron ~0.7 s in): they see for 1 s (15 steps of +1/15) before they drive the brain, then fade in.
 EYE_WARM = -1.0
+# Head yaw (gaze stabilisation). DNp15 (DNHS1) takes its ipsilateral HS cells' input to the neck motor centre (Suver et
+# al. 2016); HS cells are excited by front-to-back motion on their own eye, and switching on the HS cells of one side
+# turns the head toward that side (Haikala et al. 2013). So the head turns toward the side whose DNp15 fires harder:
+# a clockwise drum fires the right one (experiments/optomotor.py) and the head follows the drum clockwise.
+# DNp15 codes slip speed, so its difference sets head SPEED (deg/s per Hz), with a slow leak back to centre and a clamp.
+# Calibration knobs: in the closed loop (the eyes turn with the head) gain x delay must stay low or the head rings;
+# 0.15 deg/s per Hz is about 0.3-0.45 deg/s per deg/s of slip (DNp15 ~2-3 Hz per deg/s at 60 deg/s), under 1.
+# No baseline is subtracted: HS->DNp15 is lopsided like DNa02, and some still scenes fire the right DNp15 alone and
+# park the head at ~+7 deg (README, vision.head_check).
+HEAD_GAIN, HEAD_LEAK, HEAD_MAX = 0.15, 1.0, 15.0           # deg/s per Hz, s, deg (flies yaw the head roughly +-15 deg)
+
+
+def head_step(yaw, left_hz, right_hz, dt=CHUNK_MS / 1000):
+    """Head yaw (deg, + = to its right, clockwise from above) after dt s of DNp15 left/right firing."""
+    yaw += dt * (HEAD_GAIN * (right_hz - left_hz) - yaw / HEAD_LEAK)
+    return max(-HEAD_MAX, min(HEAD_MAX, yaw))
 
 
 class Sim:
     def __init__(self, brain, eyes=None):
+        if hasattr(brain, 'set_bias'):                 # DN1a's clock-driven pacemaking, as a steady current (lab.DN1A_TONIC_HZ)
+            brain.set_bias(brain.groups['DN1a'], tonic_mv(DN1A_TONIC_HZ))
         self.b, self.world = brain, room.world()
         self.eyes, self.sight, self.eye_job, self.eye_hz = eyes, None, None, None    # vision.Eyes: Godot sends what each eye sees
         self.vision = eyes is not None
@@ -157,6 +180,7 @@ class Sim:
         self.cat[np.concatenate([brain.groups['MN9'], brain.groups['DNp01']])] = 12
         self.joy = self.hurt = 0.0
         self.latch_on = False
+        self.head = 0.0                                        # head yaw, deg (head_step)
         self.mind = Mind(brain)
         self.values, self.teach = {}, (0.0, 0.0)
         self.t, self.slow, self.speed, self.budget = 0.0, 1.0, 1, 0.0
@@ -258,6 +282,13 @@ class Sim:
             w.wind = (math.radians(d), speed) if speed else None
             self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
+        elif cmd == 'room':                                            # {c: room temperature, degrees C}
+            t = float(c.get('c', 25.0))
+            w.room_c = max(ROOM_MIN, min(ROOM_MAX, t)) if math.isfinite(t) else w.room_c   # NaN/Infinity: ignored
+            self.note_event(f'room at {w.room_c:.0f} C: ' + ('its cold receptors fire, and its cold PN quiets the '
+                            'clock neurons DN1a' if w.room_c < 25 else 'its heat receptors fire, and its heat PNs '
+                            'drive the clock neurons DN1a harder' if w.room_c > 25 else
+                            'neutral: its temperature receptors rest, DN1a fire at their tonic rate'))
         elif cmd == 'move':
             w.move(int(c.get('dx', 0)), int(c.get('dy', 0)))
         elif cmd == 'stim' and name in self.stim:
@@ -428,10 +459,11 @@ class Sim:
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
         self.latch_on = cmds['latch'] >= LATCH_HZ
+        self.head = head_step(self.head, cmds['head_l'], cmds['head_r'])
         self.track_spread(rates)
         self.song = w.singing()                                          # before she can jump away from it
         events = w.react(eat, run, sense['touch'], self.hurt, self.values,
-                         {'back': cmds['back'], 'fwd': cmds['fwd'], 'turn': cmds['left'] - cmds['right']})
+                         {'back': cmds['back'], 'fwd': cmds['fwd'], 'turn': cmds['left'] - cmds['right'], 'dn1a': cmds['dn1a']})
         self.budget += (CHUNK_MS / 1000) / SPEEDS[self.speed][1]   # walking steps between brain updates
         while self.budget >= 1:
             w.step()
@@ -467,7 +499,9 @@ class Sim:
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
+            'room': w.room_c, 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
+            'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
@@ -648,6 +682,12 @@ class Sim:
         if felt:
             out.append(f'It feels {" and ".join(felt)}: temperature receptors reach DNb05, but in this model nothing '
                        'leads from there to its legs.')
+        vote = w.dn1a_vote()
+        if abs(vote) > 0.03:
+            out.append(f'Its DN1a clock neurons fire at {w.dn1a:.0f} Hz, ' + (
+                'above their tonic rate, driven by warmth through the wiring: in the morning that keeps it awake'
+                if vote > 0 else 'below their tonic rate, quieted by cold through the wiring: in the morning that '
+                'makes it sleepier') + f' (an added link: {100 * abs(vote):.0f}% of sleep need).')
         if tastes == ['water']:
             out.append('Water reaches its taste neurons but nothing answers: this model has no thirst.')
         if len(out) == 1:
@@ -870,6 +910,46 @@ def self_check():
     assert st['wind'] == [0, 1.0]
     s.command({'cmd': 'wind', 'speed': 0})
     assert s.world.wind is None and not s.world.wind_levels()
+    for k, sign in (('dnp15_r', 1), ('dnp15_l', -1)):                # switching on one DNp15 turns its head that way
+        s.head = 0.0
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+        for _ in range(10):
+            st = s.step()
+        s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
+        assert sign * st['head_yaw'] > 3, (k, st['head_yaw'], st['cmds'])
+        print(f'{k} on: head yaw {st["head_yaw"]:+.1f} deg')
+    # DN1a fire tonically (a bias current), cold quiets them, warmth drives them (experiments/cold_sleep.py)
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    dn1a = {}
+    for c, cold in ((25, False), (15, False), (35, False), (35, True)):
+        s.command({'cmd': 'room', 'c': c})
+        s.world.temps = {s.world.fly: 'cold'} if cold else {}
+        hz = []
+        for k in range(24):
+            s.world.walking, s.world.asleep, s.world.clock, s.world.pressure = False, False, 8.0, 0.2
+            st = s.step()
+            hz += [dict(st['cmds'])['clock DN1a (wake vote)']] if k >= 4 else []
+        dn1a[c, cold] = sum(hz) / len(hz)
+    assert 7 < dn1a[25, False] < 13 and dn1a[15, False] < 2 and dn1a[35, False] > 2 * dn1a[25, False] \
+        and dn1a[35, True] < 0.85 * dn1a[35, False], dn1a
+    print('DN1a (Hz): 25 C {:.0f}, 15 C {:.1f}, 35 C {:.0f}, 35 C + cold spot {:.0f}'.format(*dn1a.values()))
+    s.world.temps = {}
+    awake = {}
+    for c in (25, 15):                                                # a calm morning at the same sleep need
+        s.command({'cmd': 'room', 'c': c})
+        for _ in range(60):                                           # DN1a settle at the new temperature (3 s)
+            s.world.walking, s.world.asleep, s.world.clock, s.world.pressure = False, False, 8.0, 0.5
+            st = s.step()
+        s.world.pressure = 0.85
+        for _ in range(10):
+            s.world.walking, s.world.clock = False, 8.0
+            st = s.step()
+        awake[c] = (not st['asleep'], st['dn1a_vote'])
+    assert awake[25][0] and not awake[15][0], ('a cold morning puts it to sleep sooner', awake)
+    print(f'calm morning at sleep need 85%: 25 C awake (wake vote {awake[25][1]}), 15 C asleep (vote {awake[15][1]})')
+    s.command({'cmd': 'room', 'c': float('inf')})                     # bad input is ignored
+    assert s.world.room_c == 15
+    s.command({'cmd': 'room', 'c': 25})
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
