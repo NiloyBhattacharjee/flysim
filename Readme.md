@@ -582,21 +582,33 @@ What is added on top, and labelled as such in the game:
   glutamate-inhibits rule (Delta7 too), and GLNO has none annotated, so its sign is a prediction; the model's
   synapses are fast, with no slow (NMDA-like) currents or short-term plasticity, which may be what holds a real
   bump for seconds; and the wedges here are inferred, not annotated.
-- **Clock gates the ring, in the wiring only.** One subset of DN1p clock neurons sends terminals to the anterior
-  optic tubercle and inhibits sleep-promoting tubercular-bulbar (TuBu) neurons, which synapse onto ellipsoid-body
-  ring neurons (Lamaze et al. 2018, Curr Biol 28:3098). Guo et al. 2018 (Neuron 100:624) trace the same
-  anterior-projecting DN1 -> TuBu -> sleep-centric ring path but call these DN1s sleep-promoting, so the sign of the
-  behavioural effect is disputed. FlyWire has it: DN1pB (4 cells, known transmitter glutamate, CNMa, Dh31) -> TuBu01a
-  -150, TuBu01b -309, TuBu07 -69 synapses (model sign); TuBu01 -> ER4m +2,684, ExR1 +711, ER5 +37; TuBu01 is driven
-  by MeTu2a (+778 / +1,316) and is silent at rest. `experiments/clock_ring.py` (3 seeds, 1 s, the game's brain)
-  drives MeTu2a directly. Prediction (a priori): at MeTu2a 60 Hz, DN1pB at 150 Hz cuts mean TuBu01 by >= 40% and
-  ER4m by >= 30% in 3/3 seeds, falsified under 15%. It passes: TuBu01a 35/35/32 -> 17/16/16 Hz, TuBu01b 34/35/33 ->
-  9/9/10 (cut 63/64/60%), ER4m 14/14/14 -> 7.4/7.0/7.7 (48/51/46%). At MeTu2a 30, TuBu01b 7.7/8.1/7.1 -> 0.7/0.1/0.7,
-  ER4m 5.4-5.8 -> 0.9-1.5. DN1pA at 150 changes nothing; grey (nothing driven) and DN1pB alone leave all five
-  silent. One oddity: at MeTu2a 30, DN1pB raises ExR1 (1.8-2.8 -> 10-11.5 Hz), although it has no synapse onto ExR1
-  and cuts its TuBu01 input. The path is a 3-hop disinhibition: DN1pB -| TuTuB_b (-287; 85 -> 20 Hz) -| TuBu06a/b
-  (-235/-364; 3.8 -> 33 and 1.2 -> 21 Hz) -> ExR1 (+179/+408). TuTuB_b has no annotated transmitter, so that sign is
-  the model's prediction. Not in the game: nothing drives MeTu2a there (its inputs R7 and DmDRA1 are not among
+- **Clock -> ring path (DN1pB -| TuBu01), only at unphysiological rates.** One subset of DN1p clock neurons sends
+  terminals to the anterior optic tubercle and inhibits sleep-promoting tubercular-bulbar (TuBu) neurons, which
+  synapse onto ellipsoid-body ring neurons (Lamaze et al. 2018, Curr Biol 28:3098). Guo et al. 2018 (Neuron 100:624)
+  trace an anterior-projecting DN1 -> TuBu -> sleep-centric ring path but call these DN1s sleep-promoting, so the sign
+  of the behavioural effect is disputed. Their cells are TuBu_sup, and their "APDNs" are not FlyWire's APDN3 (0
+  synapses to TuBu), so matching either paper to TuBu01/DN1pB here is by anatomy, not shown. FlyWire has DN1pB (4
+  cells, known transmitter glutamate, CNMa, Dh31) -> TuBu01a -150, TuBu01b -309, TuBu07 -69 synapses (glutamate is
+  inhibitory under the model's rule, GluCl in flies, consistent with the inhibition Lamaze reports); TuBu01 -> ER4m
+  +2,684, ExR1 +711, ER5 +37; TuBu01 is driven by MeTu2a (+778 / +1,316) and is silent at rest.
+  `experiments/clock_ring.py` (1 s per run, the game's brain, about 25 s in all) drives MeTu2a directly. A direct
+  inhibitory synapse cutting its target was near-guaranteed; the non-trivial parts are how the cut depends on DN1pB
+  rate and MeTu2a drive, the TuTuB_b disinhibition path below, and the controls. Prediction: at MeTu2a 60 Hz, DN1pB at
+  150 Hz cuts TuBu01 (mean over all TuBu01a+b cells) by >= 40% and ER4m by >= 30% in 3/3 seeds, falsified under 15%.
+  The pilot's seeds 1-3 were reused for the first check, so it is not independent; on fresh seeds 4-6 it passes:
+  TuBu01 34.7 -> 11.4 Hz (cut 71/66/65%), ER4m 14.5 -> 6.9 Hz (53/51/53%) (seeds 1-3: 66/67/62% and 48/51/46%). But
+  150 Hz is some 30-50x what real DN1p fire (a few Hz). The rate sweep (seeds 1-3, % cut per seed, TuBu01 / ER4m): at
+  MeTu2a 60, DN1pB 5 Hz 6/4/2 / 1/3/6, 10 Hz 10/4/4 / 3/0/6, 20 Hz 13/11/9 / 5/8/10, 30 Hz 19/16/14 / 8/15/13, 60 Hz
+  32/35/27 / 19/25/21, so at 10-30 Hz the prediction is falsified by its own < 15% rule; at MeTu2a 30 the cut is
+  larger (10 Hz 14/11/6 / 3/6/0, 20 Hz 28/25/18 / 17/20/15, 30 Hz 39/33/36 / 31/25/23, 150 Hz 80/89/83 / 71/84/77),
+  partial at 20-30 Hz. So the gate is graded and strong only far above physiological DN1pB rates. DN1pA at 150
+  changes nothing; grey (nothing driven) and DN1pB alone leave all silent. ER5 (the sleep-drive ring) rises slightly
+  with DN1pB (0.3 -> 1.6 Hz at MeTu2a 60). ExR1's change depends on MeTu2a drive: with DN1pB 150 it falls at MeTu2a
+  60 (36 -> 26 Hz) but rises at MeTu2a 30 (1.8-2.8 -> 10-11.5 Hz), although DN1pB has no synapse onto ExR1 and cuts
+  its TuBu01 input. The rise is a 3-hop disinhibition (the script checks this known path, it does not search):
+  DN1pB -| TuTuB_b (-287; 85 -> 20 Hz) -| TuBu06a/b (-235/-364; 3.8 -> 33 and 1.2 -> 21 Hz) -> ExR1 (+179/+408),
+  against ER5 -| ExR1 (-4,974), which pushes the other way as ER5 wakes. TuTuB_b has no annotated transmitter, so that
+  sign is the model's prediction. Not in the game: nothing drives MeTu2a there (its inputs R7 and DmDRA1 are not among
   `vision.py`'s driven types), so TuBu01 and ER4m stay silent; and the wiring carries no time of day to DN1pB (its main
   inputs are SLP064 -300, SLP364 -256, SMP523/524 +170; other clock cells give it only a few synapses, s-LNv +5, LNd
   +4, DN1-l -10, APDN3 -6), so its daily timing would be a rule.
