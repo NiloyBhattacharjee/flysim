@@ -61,14 +61,8 @@ SUB = ['T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']
 DRIVE = SUB + ['Tm1', 'Tm2', 'Tm3', 'Tm4', 'Tm9', 'Tm20', 'T2', 'T2a', 'T3']
 DT = 1 / 50                 # flyvis integration step (s)
 MAX_HZ = 60.0               # a type's strongest responses (TOP percentile in calibration) fire at this rate
-QUIET, TOP = 99, 99.99      # responses below the QUIET percentile stay silent: the eye reports what stands out.
-# Calibration rule (frozen before any downstream test; backlog item 8). Every non-motion type spikes above the QUIET
-# percentile of its own responses pooled over a mixed set: the drifting texture (half the frames), full-field dim and
-# bright steps from grey (a quarter), and one loom and one recede of a dark disc on each eye's centre at l/v 40 ms
-# (a quarter; no test uses 40 ms). Texture alone set thresholds no loom reaches (T2, Tm3 and Tm20 never spiked). One
-# percentile for every type, set a priori as a sparse target, not tuned on LC4/LC16: 1% of cell-frames active over
-# the set, the round number between the old texture-only 0.15% and T4/T5's 10%.
-# ponytail: sparse on purpose, so eyes + brain keep up with real time on a laptop CPU
+QUIET, TOP = 99.85, 99.99   # responses below the QUIET percentile stay silent: the eye reports what stands out.
+                            # ponytail: sparse on purpose, so eyes + brain keep up with real time on a laptop CPU
 # T4/T5 get a denser code. LPLC2, the looming detector, sums ~250 T4/T5 synapses from all four lobula plate layers
 # over its ~60 degree field and needs outward motion on several arms at once (Klapoetke et al. 2017): with the
 # top 0.15% firing at 60 Hz a loom gave it ~0.1 mV of its 7 mV threshold and no LPLC2 fired. T4/T5 answer only
@@ -253,29 +247,22 @@ class Eyes:
     def calibrate(self, brain):
         """Per-cell threshold, gain and top rate from each type's responses to a textured scene drifting past the
         eyes right, left, down and up: each T4/T5 subtype prefers one of the four, so all four are calibrated alike
-        (drifting one way only set T4b's threshold 4.5x T4d's). Non-motion types add flashes, a loom and a recede
-        (see QUIET); T4/T5 stay on the texture alone."""
-        def run(frames):
-            self.reset()
-            return (np.stack([self._run(f, 1) for f in frames]) - self.rest[None]).clip(0)[:, self.eyes, self.units]
+        (drifting one way only set T4b's threshold 4.5x T4d's)."""
         rng = np.random.default_rng(0)
         tex = np.repeat(np.repeat(rng.random((48, 48)), 8, 0), 8, 1).astype(np.float32)
-        drive = np.concatenate([run([self.box(np.stack([f, f])) for f in (np.roll(tex, sign * 3 * k, axis)[:128, :128]
-                                                                           for k in range(60))])[10:]
-                                for axis, sign in ((1, 1), (1, -1), (0, 1), (0, -1))])          # 200 frames x cells
-        dirs = [facet_dirs(True), facet_dirs(False)]
-        ctr = [np.array([s * np.sin(np.radians(CENTRE)), 0, -np.cos(np.radians(CENTRE))]) for s in (-1, 1)]
-        half = np.degrees(np.arctan2(0.04, (50 - np.arange(50)) * DT))                         # l/v 40 ms, 1 s
-        loom = [np.stack([np.where(d @ c > np.cos(np.radians(h)), 0.05, 0.5).mean(1) for d, c in zip(dirs, ctr)])
-                for h in half]
-        mixed = np.concatenate([drive] + [run([np.full((2, self.eye.hexals), v)] * 50) for v in (0.1, 0.9)]
-                               + [run(loom), run(loom[::-1])])                                 # 400 frames x cells
+        drive = []
+        for axis, sign in ((1, 1), (1, -1), (0, 1), (0, -1)):
+            self.reset()
+            acts = [self._run(self.box(np.stack([f, f])), 1)
+                    for f in (np.roll(tex, sign * 3 * k, axis)[:128, :128] for k in range(60))]
+            drive.append((np.stack(acts[10:]) - self.rest[None]).clip(0)[:, self.eyes, self.units])   # frames x cells
+        drive = np.concatenate(drive)
         label = np.array([str(brain.label[i]) for i in self.cells])
         lo, gain, hz = np.zeros(len(self.cells)), np.zeros(len(self.cells)), np.zeros(len(self.cells))
         for t in self.types:
             m = label == t
             q, top, hz[m] = (MOTION_QUIET, MOTION_TOP, MOTION_HZ) if t in SUB else (QUIET, TOP, MAX_HZ)
-            a, z = np.percentile((drive if t in SUB else mixed)[:, m], [q, top])
+            a, z = np.percentile(drive[:, m], [q, top])
             lo[m], gain[m] = a, hz[m] / max(z - a, 1e-4)
         self.reset()
         return lo, gain, hz
