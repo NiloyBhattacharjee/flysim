@@ -35,13 +35,13 @@ There are two ways to use it, both running the same brain:
 
 ![The 3D arena: the fly eating sugar between a heat lamp and a cold spot](docs/arena.png)
 
-The fly walks on its own. Use the buttons on the left to give it sugar, salt, water or bitter
-poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
+The fly walks on its own. Use the buttons on the left to give it sugar, salt, brine (strong salt), yeast,
+water or bitter poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
 courting male. Scenes set up the floor for you (obstacle course, pain zone, glass maze, learning
-test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps and cold spots.
+test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps, cold spots and moist or dry patches.
 
 The bottom bar shows what the brain is doing right now: its feeding neuron (EAT), its escape
-neuron (RUN), pleasure, pain, frustration, hunger and sleep need, followed by a plain-language
+neuron (RUN), pleasure, pain, frustration, hunger, thirst and sleep need, followed by a plain-language
 sentence about why. On the right are the live brain, the firing rates of the command neurons that
 drive its body, and the missions.
 
@@ -130,7 +130,7 @@ Experiments that came out negative, so they aren't in the game: driving its puta
 works through neuromodulation the model lacks; and stimuli recruit its brain gradually, not in the
 all-or-none "ignition" that global workspace theory links to noticing something. A third: its compass
 (the central-complex ring attractor that holds a real fly's sense of heading) never fires from anything it
-senses here, and a bump driven into it vanishes within 50 ms, so the game shows no heading.
+senses here, and a bump driven into it vanishes within 60 ms, so the game shows no heading (see *Compass* below).
 
 **Smell steering** (tried and not used). Each antenna smells at its own spot, 0.15 mm either side of the
 midline, and drives its own side's receptor neurons (FlyWire labels them by antenna; their ~30-40% stronger
@@ -220,9 +220,9 @@ Asleep, its senses reach the brain at 30%, so warmth lifts DN1a less and wakes i
 Press **C** to track everything at once while you watch the fly act. On the left are a live camera
 on the fly and its live brain. On the right:
 
-- **Commands to its body**: the eat, escape, backward, forward, steering and heat/humidity
-  command neurons, and the clock neurons DN1a, last 10 s.
-- **Feelings**: pleasure, pain, frustration, hunger and sleep need, last 60 s.
+- **Commands to its body**: the eat, escape, backward, forward, steering, heat/humidity, moist-air, ocellus
+  (DNp28 L/R), bitter DN (DNp42) and head (DNp15 L/R) command neurons, and the clock neurons DN1a, last 10 s.
+- **Feelings**: pleasure, pain, frustration, hunger, thirst, protein hunger and sleep need, last 60 s.
 - **Regions firing**: the share of each brain region's cells firing right now.
 - **Senses**: its taste, touch, shadow, smell and temperature receptors, last 10 s.
 - **Whole brain**: a raster of all 138,639 neurons grouped by region, last 10 s.
@@ -235,6 +235,7 @@ on the fly and its live brain. On the right:
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
+| **Thirst** | Thirst rises slowly (a third as fast as hunger) and falls as it drinks. A thirsty fly on water drinks; a quenched one ignores it. Bitter in the water stops it. |
 | **Missions** | A checklist of experiments, from "Feed the fly" to "Implant a memory" and "Puppet steering". |
 
 ### Controls
@@ -348,7 +349,7 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
   `model.py` only cuts its outputs, so the cell itself can still fire; see philshiu/Drosophila_brain_model#10.)
   One addition the published model doesn't have: a steady bias current per neuron (`set_bias`). It is zero by
   default, which is bit for bit the same as before, and in the game it is used only for DN1a's tonic firing (see
-  *Cold mornings*).
+  *Cold mornings*); `experiments/compass.py` also tries it on the compass neurons (*Compass* below).
 - **`vision.py`** is the eyes. The spiking model can't compute vision on its own: eye neurons signal with
   graded voltages, and much of the optic lobe works by releasing cells from inhibition, which a model
   where silent cells stay silent can't do. So light on its photoreceptors stops at the first relay layer.
@@ -369,7 +370,7 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
 ## The science, and its limits
 
 What comes straight from the wiring:
-sugar driving the feeding neuron, bitter vetoing it, looming shadows driving escape, the spread of
+sugar driving the feeding neuron, water driving it too once thirst (an added rule) pushes its input above ~190 Hz, bitter vetoing both, looming shadows driving escape, the spread of
 activity after any stimulus, and every partner list in the inspector.
 
 What is added on top, and labelled as such in the game:
@@ -390,10 +391,116 @@ What is added on top, and labelled as such in the game:
   the latch still holds for 5 s at up to 1 mV per spike, and can't be set at all from 1.5 mV. The game
   runs without adaptation, as in the published model.
 - **Learning.** Dopamine-gated depression at Kenyon cell to output neuron synapses. The teaching signal is
-  delivered directly, because taste barely reaches the dopamine cells in this model. Memories fade
+  delivered directly (sugar and salt reward; bitter and brine punish), because taste barely reaches the dopamine cells in this model. Memories fade
   over time, and meeting a smell with nothing following weakens the memory (extinction).
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
+- **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
+  Thirst is a rule: it sets their input at 150 Hz x (0.3 + 1.4 x thirst), 45 Hz quenched to 255 Hz parched.
+  Drinking is the wiring: they reach the feeding neuron MN9 only above about 190 Hz
+  (`experiments/thirst.py`, 3 seeds, 1 s: MN9 0 Hz at thirst 0, 5 at 0.5, 53 at 1 (64, 46, 49), 9 with bitter
+  added). Two caveats. 7 of the 18 are LB3c, so they are also in the sugar group, and most of the drive comes
+  through them: alone, the 11 LB3a give MN9 0.3 Hz and the 7 LB3c 12 Hz at 250 Hz, together 51. And driving the
+  other side's water cells too halves MN9, because the other side's LB3a recruit inhibition. Thirst also dims
+  sugar (x (1 - 0.4 x thirst)), after the ISN switch of Jourjine et al. 2016; that too is a rule, because in this
+  wiring the ISNs reach MN9 at -13 synapses over two steps and slightly raise water's MN9 instead.
+- **Humidity.** Moist and dry patches are felt per antenna like heat: moist drives the moist cells (HRN_VP5,
+  Ir68a), dry the dry cells (HRN_VP4, Ir40a) (Knecht et al. 2017), both at up to 150 Hz like heat; that rate is a
+  rule. The rest is wiring (`experiments/humidity.py`, 3 seeds, 1 s, input from the game's World). In the game a damp
+  patch beside its left antenna (VP5 117 Hz that side) gives DNb05 L 73-77 / R 0 Hz, beside the right L 0 / R 76-81;
+  standing on it (75 Hz both sides) 50-60 Hz both. Dry alone reaches DNb05 only weakly (15-35 Hz on its side). DNb05
+  is not a humidity cell: its biggest input is visual (LPLC4), and heat beside it (VP2 117 Hz) drives it 88-95 Hz, so
+  in the "heat/humidity" readout heat and humidity are confounded. DNp44 barely fires at game rates (0-5 Hz, left
+  cell only), so the prediction that it reaches 10 Hz in play failed. Only at the pilot's dose (VP5 250 Hz both sides, not the game's) does it reach L 18-21 / R 9-10 Hz; the
+  left-right difference is in the wiring (connectome counts, checked once, not printed by the script: 9 left vs 7 right
+  VP5 receptors; VP5+Z_adPN makes 97 vs 69 synapses onto DNp44). At that dose, adding dry air (VP4 150 Hz) silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN,
+  VP4+_vPN) are GABAergic here (Marin et al. 2020 did not give a sign). Nothing reaches the legs: DNa02 stays under
+  20 Hz (17 at most, one seed, dry beside it), below TURN_HZ, so it does not seek or avoid damp air. Dry air does not
+  reach thirst either (MN9, ISN and BiT 0 Hz in every condition); thirst rising twice as fast where dry outweighs
+  moist is an added rule.
+- **Ocelli.** The three ocelli on top of its head (Dorkenwald et al. 2024: 273 ocellar receptors, and DNp28, one per
+  lateral ocellus) have no camera of their own: each lateral ocellus is the mean of its side's compound-eye facets more
+  than 30 degrees above the horizon, the median one the same of both eyes, ahead. The input is a rule, and a deliberate
+  double inversion: real ocellar receptors depolarise to light and inhibit the L-neurons with histamine, so the
+  L-neurons and DNp28 fire at light-off (Hu, Reichert & Stark 1978; Simmons 2002); the model makes 262 of the 273
+  receptors excitatory, so here dimming drives them, and DNp28 still fires at light-off, the real sign. The drive is an
+  ocellus's darkening against its own ~1 s running mean, (mean - light) / (mean + 0.1), times 150 Hz; the 0.1 dark
+  floor is a calibration knob that lets a steady black view fade like any other, at a cost: in dim scenes the
+  response follows contrast, not Weber's law (0.1 to 0 gives half drive). The rest is wiring
+  (`experiments/ocelli.py`, 3 seeds, the game's facet bytes through `sim.Ocelli`). A shadow over its left dorsal field
+  (grey 0.5 to 0.1; receptors L/R/median 81/1/36 Hz over the first second) gives DNp28 L 74-76 / R 0 Hz, over the
+  right R 90 / L 0; dimming everything gives 75-78 / 91-92. The same darkness held for 5 s is adapted away (receptors
+  3 Hz, DNp28 0), black held for 5 s nearly so (receptors 8 Hz, DNp28 L 0 / R 1-3), and grey gives 0. DNp28 moves
+  nothing. DNp28 L makes 476 output synapses in the brain, all excitatory; DNp28 R makes 71, all inhibitory in the
+  model, though FlyWire's published transmitter (known_nt) for both is acetylcholine: the published model's sign for
+  DNp28 R disagrees with it, and only the "all" wiring correction flips it (the game uses il3LN6). Neither lands directly
+  on DNa02, DNp01, MDN, DNp09, DNp15 or MN9 (DNp28 L gives DNb01 16 synapses); weak two-step routes exist (e.g. DNp28 L
+  +2 onto CB0415, which gives DNa02 +67), but all seven of those cells stay at 0 Hz in every condition. Its real targets
+  are the neck, wing and haltere motor centres in the nerve cord, which the model lacks. So the game only shows it (two
+  DNp28 readouts and a Mind line). In play the ocelli see the same facet stream as the eyes, so they work only with the
+  eyes open; with them closed they adapt to the last picture, so reopening gives one transient. Walking under furniture
+  dims them, but the scare shadow, a disc on the floor below it, does not. Untested in Godot here. It costs ~10-20 us
+  per 50 ms step.
+- **Bitter recoil.** In this model's wiring, bitter taste (LB1a-d) drives three descending neurons, DNp42, DNge067
+  and DNpe007, which sugar, salt and water never drive. That is the model's own finding, not a published one: real
+  bitter neurons feed several second-order pathways (Deere et al. 2023, eLife), and a FlyWire taste-circuit study
+  (Walker, Pena-Garcia & Devineni 2025, Sci Rep) reports broad cross-modal inhibitory connections but does not name these
+  DNs. The taste rates are the game's rule (`experiments/bitter_dn.py`, 3 seeds, 1 s from rest). Bitter at 150 Hz on both sides gives DNp42 L 23-25 / R 30 Hz,
+  DNge067 41-44, DNpe007 L 34-36 / R 59-62; sugar, salt (LB3b) or water alone (in-game rates or 150 Hz) give all three 0, and
+  adding sugar at 150 Hz does not dim it (DNp42 26-32). One side only: left bitter gives DNp42 L 10-12 / R 0, right
+  L 0 / R 7-15. In play the prediction fails: bitter is felt at 150 x (1 - 0.5 x hunger) Hz, so at the starting hunger
+  (0.7, 98 Hz) DNp42 fires only 1-6 Hz (DNge067 18-24, DNpe007 up to 43), at hunger 1 (75 Hz) 0-1, and only a full fly
+  (hunger 0, 150 Hz) reaches 13-24. At game rates adding sugar drops DNp42 to 0-1 Hz while DNge067 rises to 27-29.
+  That suppression is spread over 3+ hops: sugar GRNs have no 1- or 2-hop inhibitory path to DNp42 (LB3c -> DNp42 0
+  synapses); sugar (LB3c, 158 synapses) drives CB0070, which inhibits AVLP445 (-24), bitter's main relay to DNp42
+  (bitter GRNs -> AVLP445 133, AVLP445 -> DNp42 345), but silencing CB0070 only restores DNp42 to 0-2 Hz. Bitter at
+  150 Hz overrides it, in line with the cross-modal inhibition Walker et al. describe. The in-game "bitter DN (DNp42)"
+  row is the mean of its 2 cells over each 50 ms step, so at hunger 0.7 it reads mostly 0 with an occasional 10 or so;
+  bitter alone is also tasted only ~0.2 s before it walks off. The Mind line shows while bitter is tasted and DNp42
+  fired in the last ~0.5 s. MDN, DNp09 and DNa02 stay 0 at 150 Hz (DNa02 up to 14 with bitter alone at game rates,
+  33 with sugar and bitter, far below TURN_HZ 60): the wiring makes no retreat.
+  What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
+  row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
+- **Salt both ways.** Real flies eat low salt and refuse high salt: low salt excites sweet GRNs (Gr64f, plus weak
+  IR94e), high salt also excites bitter (Gr66a) and Ppk23-glut GRNs, the VGlut+ taste cells, and switching Ppk23-glut
+  on cuts feeding in salt-fed flies (Jaeger et al. 2018, eLife 7:e37167,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6181562/). The game used to drive LB3d for salt: FlyWire labels it
+  `high_salt/heavy_metal`, yet through the wiring it is MN9's strongest taste driver (81-84 Hz at 150), so the fly
+  loved any salt. Now 'salt' drives LB3b (25 cells, `sugar/low_salt`) and 'brine' (strong salt) adds LB1e (23 cells,
+  the only GRN class FlyWire's sub-class labels `glutamate`, our Ppk23-glut candidate); LB3d is unused. Both are felt at 150 Hz, scaled
+  only by frustration (no hunger rule). `experiments/salt.py` (3 seeds, 1 s from rest): low salt gives MN9 32/46/46 Hz,
+  high salt 0/0/0, LB1e alone 0; sugar (LB3c 150) 72-78 drops to 54-62 with LB1e at 75 and to 31-42 with LB1e at 150
+  (-49%). In the game the same numbers hold (salt 32-46, eats; brine 0, refuses), and sugar beside brine falls from
+  54-66 to 11-12 Hz, below FEED_HZ 20, so it will not eat there either. None of these GRNs synapse on MN9 directly. Brine counts
+  as punishment for the teaching rule, salt as reward; a 'salt alarm' (LB1e) row and a Mind line show it. Limits: LB1e
+  as Ppk23-glut is a guess from that label, and FlyWire's synapse-based transmitter prediction says acetylcholine
+  (22 of 23 cells), so in the model LB1e excites and its veto runs through downstream inhibition, not its own
+  glutamate; brine leaves out the bitter cells (20 Hz of bitter on top of low salt already gives MN9 0-2 Hz, so they
+  would hide LB1e's part); salt deprivation, which in real flies removes Ppk23-glut's
+  effect, is not modelled; and valence.py's pleasure circuits were built with LB3d as salt and are not rebuilt.
+- **Yeast and protein hunger.** Real flies seek yeast for protein. Steck et al. 2018 (eLife 7:e31625,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC5812714): "taste peg GRNs are specifically required to sustain yeast
+  feeding", while "sensillar GRNs ... mediate feeding initiation", and after amino-acid deprivation "the response of
+  yeast GRNs, but not sweet GRNs, is enhanced". 'Yeast' drives LB3c at 30 Hz (its sugar part) plus the taste pegs,
+  claw_tpGRN (60 cells) and dorsal_tpGRN (11), at 40 + 40 x protein hunger Hz. Protein hunger rises over about 8 minutes
+  and falls with each yeast bite (Protein meter and chart row); yeast counts as reward for the teaching rule; a 'taste
+  pegs' row and a Mind line show it. `experiments/yeast.py` (3 seeds, 1 s from rest, MN9): weak sugar (LB3c 60) gives
+  22/12/21 Hz, with pegs 60 47/54/53 (2.1x, 4.5x, 2.5x: PASS, >= 1.8x predicted). That test is not specific to the
+  pegs: MN9 sums appetitive input near threshold, so LB3b 60 (2.1/3.6/2.5x), a bit more sugar (LB3c 75 alone,
+  2.1/3.1/2.1x) and spike-count-matched water (237 Hz per cell) (3.2/4.5/3.4x) pass it too, while non-appetitive TPMN1/2 60 (0.9/1.6/0.8x) and
+  LB2a-c 60 (1.1/1.7/1.0x) do not. The model also measures MN9's rate over 1 s, not burst length, so it cannot test
+  Steck's "sustain" role. Pegs alone: at 120 Hz 1/3/1 (PASS), but at 60 Hz 25/16/16, above FEED_HZ 20 in seed 1 (an
+  inverted U); at the game's own peg rates they stay below FEED_HZ (40 Hz 0/0/1, 80 Hz 9/10/9), so in play pegs alone
+  cannot start feeding. Bitter 150 silences pegs 60 (0/0/0). No peg synapses on MN9 (2 hops). In the game yeast's
+  sugar part alone gives 0/0/3, so the weak sugar signal and the pegs drive MN9 together, neither alone reaches FEED_HZ (pegs 40 alone 0/0/1), and the pegs set how hard it eats:
+  protein hunger 0 gives 18/13/20 (hovers at FEED_HZ 20, it mostly tastes), 0.5 gives 33/35/33, 1 gives 40/32/45
+  (eats); weak sugar at hunger 0 gives 7/4/20. That is the reverse of Steck's division of labour (sensillar cells
+  start, pegs sustain), and Steck found that silencing the pegs left total yeast intake unchanged (the flies made
+  more bursts). LB3c 30 was picked from a sweep: at 60 the sated fly ate yeast as hard as the starved one (35-47 vs
+  41-52). Limits: yeast's sugar part and the protein gain are rules (yeast's sensillar receptors aren't labelled in
+  v783, and nothing in the wiring carries amino-acid state); yeast's LB3c part ignores sugar hunger (a rule); the gain
+  is put on the pegs only; the mated-female state, which in real flies raises yeast eating downstream of the GRNs, is
+  not modelled.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
@@ -411,7 +518,13 @@ What is added on top, and labelled as such in the game:
   with real time on a CPU:
   - Each eye has 721 facets, the size flyvis was trained at (the real eye has ~750), on a regular grid;
     the real one is denser in front.
-  - Only each cell type's strongest responses spike.
+  - Only each cell type's strongest responses spike: its top 0.15% for a drifting texture. Calibrating on a
+    mixed set instead (texture, dim and bright flashes, one loom and one recede at l/v 40 ms; every
+    non-motion type's top 1%, a rule fixed before any test) was tried and reverted: LC4, LC16 and MDN stayed ~0,
+    though it nudged DNa02's clockwise optomotor difference (-11 to -7 Hz). In flyvis, T2 and Tm3 answer
+    brightening, and to every type a dark loom looks like a full-field dimming, the same peak at any approach
+    speed. So no threshold can make LC4 follow approach speed (Ache et al. 2019), and Tm20's loom peak stays
+    under any sparse cut-off.
   - It sees brightness only, not colour or polarised light.
   - It doesn't see its own legs.
 
@@ -473,6 +586,153 @@ What is added on top, and labelled as such in the game:
   `experiments/optomotor.py walk`). A still drum gives 0/0 (`experiments/optomotor.py`). Nothing is subtracted to hide it.
   `-- test head` in Godot switches each DNp15 on in turn. The proboscis stays on the body.
 
+- **Arousal (octopamine sharpening motion vision), not there.** In real flies, HS cells answer motion more
+  strongly in flight, most at high speed, and octopamine cells are necessary and sufficient for it (Suver et al. 2012).
+  Octopamine acts on Mi1, Tm3 and Mi4, T4's inputs (Strother et al. 2018, who reported larger responses and did not
+  test kinetics). `experiments/arousal.py` tests one a-priori version (uniform x1.5, single dose; its `arousal()`):
+  Mi1, Tm3 and Mi4's output synapses inside flyvis x1.5, the same in every column, never T4 or HS. The gain compounds
+  through the Mi1/Tm3/Mi4 loops. Faster kinetics (Arenz et al. 2017) can't be expressed, because flyvis already
+  trained those cells' time constants down to its 20 ms step. 3 seeds, HS preferred minus null, off -> on:
+  - Low-contrast drum (0.3 / 0.7, picked with arousal off so nothing saturates), the real test: at 30 deg/s
+    86 -> 123 Hz (+43%, direction selectivity -5%), which passes; at 60 deg/s 154 -> 148 Hz (-4%), which fails.
+    Even the pass is a poor match: it is at the slowest drum, while real flies gain most at high speed, and there
+    T4/T5 sit almost silent without arousal (~2 Hz, 96% of samples at 0) and rise ~5-fold with it, so the +43% is
+    mostly cells being pushed over a fixed spike threshold, not a graded gain.
+  - Full-contrast drum: 144 -> 150, 178 -> 165 and 216 -> 206 Hz at 30, 60 and 150 deg/s (+4%, -7%, -5%).
+    Direction selectivity falls from ~0.96 to 0.93, 0.86 and 0.87: at 60 deg/s that is just past the 10% limit.
+    The null direction rises 2.8 -> 5.6, 3.9 -> 13.8 and 5.5 -> 14.9 Hz, because Mi1 and Tm3's extra drive pushes
+    null-direction T4/T5 over their fixed spike thresholds. At 150 deg/s, HS preferred sits at ~220 Hz under every
+    variant, so the high-speed half of the test, where Suver saw most of the effect, is inconclusive.
+  So the result is negative where it could be tested; the high-speed half is untested because HS saturates. It is not wired into the game, where the eyes are shut out in flight anyway (see the
+  efference copy in `sim.py`). Wind at speed 1 reaches octopamine cells: the wind input is the lab's JO-C/E rule, and
+  only its spread is wiring. From the left, the right OA-AL2b2 fires ~6 Hz; it is the cell that feeds Mi1, Tm3 and
+  Mi4 (21,089, 9,554 and 6,309 FlyWire synapses). OA-VUMa1 fires ~6 Hz, but it has no optic lobe output (1 synapse).
+  From the front, only OA-VUMa1 fires (~3 Hz). The *Octopamine* drug is still the old whole-brain approximation.
+
+- **Backing away from what it sees (visual retreat), not there.** Real flies walk backward from something
+  looming in front, through LC16 and the moonwalker neurons MDN (Wu et al. 2016, Sen et al. 2017). The wiring for
+  it is in the model: LC16 driven at 150 Hz gives MDN ~34 Hz (3 seeds, and DNa02 ~41 Hz), above the 30 Hz at which the game walks it
+  backward. The eyes never get there (`experiments/retreat.py`, 3 seeds): a dark disc looming straight ahead, the
+  same disc receding, or one looming at its side all leave LC16 and MDN at 0 Hz. The signal stops at Tm20, LC16's
+  biggest input: flyvis's Tm20 rises at most 0.12 above rest for the loom, under half the 0.26 at which it starts
+  to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. A looming-aware calibration
+  (above, under *Its eyes*) lowered that to 0.17, still out of reach, and was reverted. No contrast does better (black on white
+  0.14, a small dark spot 0.11): light adaptation takes the contrast away, and a
+  calibration that includes looms didn't help either (see *Its eyes*). LC16's next inputs (Tm37, Tm21,
+  Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
+  Moonwalk, and the game's shadow, which has no direction, drives only LPLC2 (*Escape direction* below says why).
+
+- **Escape style (fast vs slow takeoff), untested.** Real flies take off with the giant fiber (DNp01) from fast
+  approaches and with other escape neurons (DNp02, DNp11, fed by LC4) from slow ones (von Reyn et al. 2014, 2017).
+  LC4 driven at 150 Hz drives DNp02/DNp11 (~140/115 Hz per cell, `experiments/escape_mode.py`), and the giant fiber
+  as well (~110 Hz). But the eyes don't reach LC4: a dark disc looming at the eye's centre with l/v 10 ms or 80 ms
+  (3 seeds) leaves LC4 at ~0 Hz and DNp02/DNp11 silent, so only the giant fiber (fed by LPLC2) fires and there is
+  no order to compare. LC4's inputs that the eyes drive (T2, Tm4, Tm2, Tm3: ~55,000 FlyWire synapses onto LC4)
+  barely spike: T2 and Tm3 never, Tm2 at most 1% of cells, Tm4 11% at 0.02 Hz, under their calibration thresholds.
+  So LC4 doesn't rise with angular velocity either (Ache et al. 2019; 0.02 / 0.03 / 0.01 Hz at l/v 10 / 20 / 80 ms),
+  and grey alone leaves LC4, LPLC2, LC16 and the five DNs silent. The looming-aware calibration (*Its eyes*) got
+  Tm4 to 44% of cells but T2/Tm3 still never, and LC4 the same; reverted.
+  It has one escape, the giant fiber's jump.
+- **Compass (a heading bump), not there.** A real fly's EPG neurons hold a bump of activity at its heading in the
+  ellipsoid body (Seelig & Jayaraman 2015), kept up and moved by a loop through the PEN neurons (Green et al. 2017;
+  Turner-Evans et al. 2017; a LIF model of the bridge holds one, Kakaria & de Bivort 2017). FlyWire names no EB
+  wedges, so `experiments/compass.py` (3 seeds, the game's brain) takes them from the wiring: each EPG's synapses
+  onto Delta7/PEN_a/PEN_b form a ring (graph Laplacian eigenvalues 0.07, 0.11, then 0.27), opened at its widest gap
+  and split into 8 equal arcs (seven of 6 EPGs, one of 5), a stand-in for wedges. The arcs look topographic: in the
+  baseline kick PEN_b fires most in the kicked arc (83-100 Hz, the other arcs 9-63 Hz). It drives one arc at 150 Hz
+  for 200 ms (EPGs keep their refractory period) and asks how long, afterwards, that arc stays the most active at
+  >= 10 Hz. Prediction (a priori): > 500 ms for an attractor, falsified under 100 ms. Falsified in all four
+  conditions. Baseline: 0 ms every seed (the kicked EPGs drop to 1.7 Hz), and PEN_a fires 0 Hz. PEN_a gets 2,868
+  excitatory EPG synapses, but ExR6 (-3,291) and GLNO (-4,102) inhibit it. The kick drives ExR6 (2 cells, 6,002
+  synapses from EPGs; 123-150 Hz in the kick) far more than GLNO (309 EPG synapses; 14-26 Hz): weighted by
+  presynaptic rate, each PEN_a gets 2.5-2.8x more inhibition than excitation, so EPG reaches it only through
+  feedforward inhibition. PEN_a is not the only loop, though: PEN_b also excites EPGs (4,282 synapses, vs PEN_a's
+  5,399) and fires topographically in the baseline kick (above), yet the bump still dies, so an EPG-PEN loop already
+  runs at baseline and sustains nothing; ExR6 also inhibits EPGs directly (-3,374). Silencing ExR6 and GLNO flips
+  PEN_a's inhibition/excitation to 0.06-0.07x, and PEN_a fires 88-99 Hz in the kick; but within 100 ms of its end
+  all 8 arcs are at >= half the peak and the whole ring keeps firing for the full second (PEN_a 104-106 Hz), so the
+  bump is lost after 0-20 ms: with ExR6/GLNO lifted the activity runs away rather than holding a bump, and Delta7
+  (only -249 synapses onto PEN_a; 14-17 Hz) doesn't confine it. A tonic bias of 5 mV on every EPG, PEN and Delta7
+  (chosen beforehand, 2 mV under the 7 mV threshold; not in the published model, `FastBrain.set_bias`) changes
+  little: bump 20-60 ms, PEN_a 0.2-0.8 Hz. Bias plus silencing: 0-20 ms, then the same ring-wide firing (PEN_a
+  ~122 Hz). So the wiring, as modelled, holds no bump, even when ExR6/GLNO are lifted (a manipulation); the game
+  shows no heading. Missing that may matter: real EPGs fire on their own and the model's don't; the signs are the
+  model's, from transmitter: ExR6's known transmitter (FlyWire) is glutamate, inhibitory only under the model's
+  glutamate-inhibits rule (Delta7 too), and GLNO has none annotated, so its sign is a prediction; the model's
+  synapses are fast, with no slow (NMDA-like) currents or short-term plasticity, which may be what holds a real
+  bump for seconds; and the wedges here are inferred, not annotated.
+- **Clock -> ring path (DN1pB -| TuBu01), only at unphysiological rates.** One subset of DN1p clock neurons sends
+  terminals to the anterior optic tubercle and inhibits sleep-promoting tubercular-bulbar (TuBu) neurons, which
+  synapse onto ellipsoid-body ring neurons (Lamaze et al. 2018, Curr Biol 28:3098). Guo et al. 2018 (Neuron 100:624)
+  trace an anterior-projecting DN1 -> TuBu -> sleep-centric ring path but call these DN1s sleep-promoting, so the sign
+  of the behavioural effect is disputed. Their cells are TuBu_sup, and their "APDNs" are not FlyWire's APDN3 (0
+  synapses to TuBu), so matching either paper to TuBu01/DN1pB here is by anatomy, not shown. FlyWire has DN1pB (4
+  cells, known transmitter glutamate, CNMa, Dh31) -> TuBu01a -150, TuBu01b -309, TuBu07 -69 synapses (glutamate is
+  inhibitory under the model's rule, GluCl in flies, consistent with the inhibition Lamaze reports); TuBu01 -> ER4m
+  +2,684, ExR1 +711, ER5 +37; TuBu01 is driven by MeTu2a (+778 / +1,316) and is silent at rest.
+  `experiments/clock_ring.py` (1 s per run, the game's brain, about 25 s in all) drives MeTu2a directly. A direct
+  inhibitory synapse cutting its target was near-guaranteed; the non-trivial parts are how the cut depends on DN1pB
+  rate and MeTu2a drive, the TuTuB_b disinhibition path below, and the controls. Prediction: at MeTu2a 60 Hz, DN1pB at
+  150 Hz cuts TuBu01 (mean over all TuBu01a+b cells) by >= 40% and ER4m by >= 30% in 3/3 seeds, falsified under 15%.
+  The pilot's seeds 1-3 were reused for the first check, so it is not independent; on fresh seeds 4-6 it passes:
+  TuBu01 34.7 -> 11.4 Hz (cut 71/66/65%), ER4m 14.5 -> 6.9 Hz (53/51/53%) (seeds 1-3: 66/67/62% and 48/51/46%). But
+  150 Hz is some 30-50x what real DN1p fire (a few Hz). The rate sweep (seeds 1-3, % cut per seed, TuBu01 / ER4m): at
+  MeTu2a 60, DN1pB 5 Hz 6/4/2 / 1/3/6, 10 Hz 10/4/4 / 3/0/6, 20 Hz 13/11/9 / 5/8/10, 30 Hz 19/16/14 / 8/15/13, 60 Hz
+  32/35/27 / 19/25/21, so at 10-30 Hz the prediction is falsified by its own < 15% rule; at MeTu2a 30 the cut is
+  larger (10 Hz 14/11/6 / 3/6/0, 20 Hz 28/25/18 / 17/20/15, 30 Hz 39/33/36 / 31/25/23, 150 Hz 80/89/83 / 71/84/77),
+  partial at 20-30 Hz. So the gate is graded and strong only far above physiological DN1pB rates. DN1pA at 150
+  changes nothing; grey (nothing driven) and DN1pB alone leave all silent. ER5 (the sleep-drive ring) rises slightly
+  with DN1pB (0.3 -> 1.6 Hz at MeTu2a 60). ExR1's change depends on MeTu2a drive: with DN1pB 150 it falls at MeTu2a
+  60 (36 -> 26 Hz) but rises at MeTu2a 30 (1.8-2.8 -> 10-11.5 Hz), although DN1pB has no synapse onto ExR1 and cuts
+  its TuBu01 input. The rise is a 3-hop disinhibition (the script checks this known path, it does not search):
+  DN1pB -| TuTuB_b (-287; 85 -> 20 Hz) -| TuBu06a/b (-235/-364; 3.8 -> 33 and 1.2 -> 21 Hz) -> ExR1 (+179/+408),
+  against ER5 -| ExR1 (-4,974), which pushes the other way as ER5 wakes. TuTuB_b has no annotated transmitter, so that
+  sign is the model's prediction. Not in the game: nothing drives MeTu2a there (its inputs R7 and DmDRA1 are not among
+  `vision.py`'s driven types), so TuBu01 and ER4m stay silent; and the wiring carries no time of day to DN1pB (its main
+  inputs are SLP064 -300, SLP364 -256, SMP523/524 +170; other clock cells give it only a few synapses, s-LNv +5, LNd
+  +4, DN1-l -10, APDN3 -6), so its daily timing would be a rule.
+
+**Heat avoidance** (tried and not used). Real flies turn away from heat by comparing their two antennae: the
+antennal hot cells and Gr28B.d are needed to avoid mild (30 C) heat (hotter heat is still avoided without them), and
+differences of 0.1-1 C between the antennae set the turn's direction (Simoes et al. 2021, Nat Commun 12:2044). The
+wiring half does this: one antenna's heat cells (TRN_VP2) drive the far side's DNa01, a steering neuron that predicts
+sustained low-gain turns toward its own side (Rayshubskiy et al. 2025, eLife 13:RP102230; there only DNa02 was
+activated on one side, and silencing DNa01 on both sides cut sideways speed but left rotation unchanged).
+`experiments/heat_turn.py` (seeds 4-6, 1 s, VP2 at 117 Hz, the most the game's lamp gives: square to the side, the
+next cell): right heat gives DNa01 L/R 10/0, 11/0, 10/0 Hz, cold or moist at 200 Hz 0/0, so it is heat-specific and the
+only stimulus here that steers away rather than toward. The path, by rate x synapses: VP2 -> VP2_adPN -> M_l2PN3t18 ->
+PVLP076 -> PVLP141 (all right) -> left DNa01 (+2,850), while PVLP141 also excites CB0677 (left), which inhibits the
+right DNa01 (-4,340). But it is lopsided: left heat at 117 Hz gives only 0/4, 0/2, 0/2, and the left lamp needs ~200 Hz
+(0/10, 0/6, 1/9), above the lamp's 150 Hz ceiling. Not because the left antenna has 3 VP2 cells and the right 4: the
+heated side's VP2_adPN and PVLP141 fire about equally (116-131 / 19-24 Hz left, 121-131 / 24-26 right), and matched
+drive does not even it out (left 156 Hz 0/7, 0/2, 1/5; right 88 Hz 8/0, 7/0, 6/0). Left heat also drives DNg74_a
+(+17/+22 Hz, mostly via DNp35 left), which inhibits the right DNa01 (-1,679 rate x synapses); right heat holds DNg74_a
+to +8/+4 Hz through CB0534 (right, about -4,900); and DNg74_a(left) -> DNa01(right) has 73 inhibitory synapses against
+46 in the mirror. Silencing DNg74_a (a lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives
+0/10, 2/12, 0/11, like right heat (11/0, 11/0, 10/0, unchanged). And it is weak: 10-11 Hz at 117 Hz (15-21 at 200), against the 60 Hz the game's DNa02 rule needs to
+turn. The prediction failed, below prediction rather than falsified, so the game does not read DNa01; a lamp is felt
+(DNb05, Mind) but not fled.
+
+**Escape direction** (tried and not used). Flies take off away from a looming stimulus (Card & Dickinson 2008, Curr
+Biol 18:1300, among others, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
+and right descending neurons driven unequally by a side loom could vote for sideways moves; they tested only
+forward/back, and their candidates were LC4-driven DNs, not the steering DNs read here). This tests a turning proxy
+instead, which nobody has shown sets takeoff direction: `experiments/loom_side.py` (seeds 4-6, 1 s, the game's brain) drives
+one eye's LPLC2 at 75 Hz and the far side's steering neurons fire, the near ones stay silent: left eye DNa02 L/R 0/33,
+0/25, 0/32 (DNa01 0/33, 0/26, 0/33), right eye 33/0, 35/0, 35/0 (DNa01 17/0, 19/0, 19/0), both eyes 2/8, 2/6, 5/6. The
+object cells give the opposite sign: LC10a on the left gives DNa02 86/0, 86/0, 96/0, a turn toward, as unilateral LC10
+activation orients males toward a female (Ribeiro et al. 2018, Cell 174:607; v783 is a female brain, a caveat). It
+needs ~40 Hz of LPLC2 (20 Hz: 0/0; 40 Hz: 0/2-6; 150 Hz: 0/25-35). Silencing PVLP141 (the top two-step link, LPLC2 L
+-> PVLP141 L -> DNa02 R) leaves DNa02 at 0/19-24 but cuts DNa01 to 0/12-13, so it carries part of the signal. The
+prediction passed, but the game cannot use it: with the shadow's real ramp (LPLC2 = 150 Hz x 1/8 ... 1 over 50 ms
+chunks) on one eye, the giant fiber passes the 60 Hz jump threshold in chunk 1 (50-100 ms) in 5 of 6 runs (chunk 0
+in 1), the far DNa02 first reaches 20 Hz in chunk 1-3, and the far-minus-near DNa02 summed up to the jump is 0 in 5/6
+runs (+20 Hz in one). The fly jumps before its steering neurons carry a direction (DNa02 timed) (LPLC2 and PVLP141 are already one-sided),
+so the escape stays undirected. That fits the biology: the giant fiber's short-mode jump is not expected to set
+takeoff direction (Dombrovski 2023); real flies aim through pre-jump postural adjustments (Card & Dickinson 2008),
+which the model can't make (no nerve cord; LC4 -> DNp02/DNp11 unreached, see *Escape style*); a direction would
+need a delayed or rule-made jump. No front/back either: LPLC2 does not reach DNp02/DNp11.
+
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
 its antennal mechanosensory centre side by side but not its steering neuron DNa02 (see *Wind* above). What it sees
@@ -488,7 +748,7 @@ steers it only weakly and to one side (above).
 | `fastbrain.py`, `fastcore.c` | The fast spiking brain (numba on desktop, C on Android) |
 | `android_main.py` | Entry point for the brain server inside the Android app |
 | `brain.py` | Neuron atlas (types, sides, regions, positions) and the Brian2 reference model |
-| `lab.py` | World rules: food, threats, walking, frustration, hunger (`python lab.py` tests them) |
+| `lab.py` | World rules: food, threats, walking, frustration, hunger, thirst (`python lab.py` tests them) |
 | `fly.py`, `brainproc.py`, `brainmap.py` | The terminal lab |
 | `valence.py` | Builds the pleasure and pain neuron groups |
 | `mind.py` | Its mind: arousal, broadcast, perturbational complexity, confidence scores |

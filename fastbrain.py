@@ -313,6 +313,8 @@ class FastBrain(Atlas):
     def set_bias(self, idx, mv):
         """A steady current into these neurons: their membrane settles mv above rest (above V_TH they fire on their own,
         regularly; tonic_mv gives the mv for a rate). Not in the published model: 0 takes it away."""
+        if not np.isfinite(mv).all():
+            raise ValueError(f'bias must be finite, got {mv}')
         self.bias[idx] = mv
         self.biased = np.flatnonzero(self.bias)
 
