@@ -69,7 +69,7 @@ const CMD_N := 200           # 10 s of 50 ms states
 const FEEL_N := 1200         # 60 s
 const CMD_MAX := 400.0       # Hz: one shared scale for every command row
 const FEEL := [["pleasure", "joy", "#e24d8b"], ["pain", "hurt", "#eb6263"], ["frustration", "frus", "#d28e05"],
-               ["hunger", "hunger", "#00a888"], ["thirst", "thirst", "#3d8bff"], ["sleep need", "sleep", "#9887ef"]]
+               ["hunger", "hunger", "#00a888"], ["thirst", "thirst", "#3d8bff"], ["protein hunger", "protein", "#c89b5a"], ["sleep need", "sleep", "#9887ef"]]
 const RASTER_ROWS := 180
 const SENSE_MAX := 200.0     # Hz: one shared scale for every sense row
 var sense_names := []
@@ -1292,6 +1292,10 @@ func make_thing(key: String, v: Array) -> Node3D:
         elif kind == "brine":                               # strong salt: a bigger, wet-looking crust
             n = mesh_node(box(Vector3(0.5, 0.22, 0.5)), mat("#dfe6ea", 0.15, 0.0, 0.9))
             n.position.y = 0.11
+        elif kind == "yeast":                               # a low, crumbly tan heap of yeast paste
+            n = mesh_node(sphere(0.24), mat("#c89b5a", 0.85))
+            n.scale = Vector3(1.3, 0.45, 1.3)
+            n.position.y = 0.1
         elif kind == "bitter":
             n = mesh_node(sphere(0.26), mat("#050506", 0.08, 0.6))
             n.position.y = 0.26
@@ -1876,7 +1880,7 @@ func build_ui() -> void:
     lbox.add_child(sim_row)
     lbox.add_child(spacer(10))
     var pages := tabbed(lbox, ["Act", "Scenes", "Place"])
-    var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give brine (strong salt)", "brine"], ["Give water", "water"], ["Give bitter poison", "bitter"],
+    var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give brine (strong salt)", "brine"], ["Give yeast", "yeast"], ["Give water", "water"], ["Give bitter poison", "bitter"],
                     ["Scare once", "scare"], ["Keep scaring", "keep"], ["Cover its mouth", "mouth"], ["Glass in front of food", "glass"],
                     ["Take the food away", "take"], ["Forget what it learned", "forget"],
                     ["Bring in a male / send him away", "male"], ["Keep it awake on / off", "awake"]]
@@ -2074,7 +2078,7 @@ func build_ui() -> void:
     var meters := HBoxContainer.new()
     meters.add_theme_constant_override("separation", 22)
     bbox.add_child(meters)
-    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Thirst", "thirst"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
+    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Thirst", "thirst"], ["Protein", "protein"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
         var col := VBoxContainer.new()
         col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         col.add_theme_constant_override("separation", 4)
@@ -2211,7 +2215,7 @@ func draw_charts() -> void:
         chart_text(c, Vector2(half, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
     # top right: feelings, last 60 s, one shared 0-100% scale
     chart_text(c, Vector2(col2, 12), "FEELINGS   last 60 s, 0-100%")
-    var fh := 32.0
+    var fh := minf(32.0, (by - 34.0) / FEEL.size())        # rows shrink to stay above the whole-brain raster
     for k in range(FEEL.size()):
         var y := 26 + k * fh
         var now := float(feel_hist[k][-1]) if feel_hist[k].size() > 0 else 0.0
@@ -2664,7 +2668,7 @@ func update_ui(m: Dictionary) -> void:
         var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
         cm += "[color=%s]%4d Hz[/color]   %s%s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0], on]
     ui.cmds.text = cm
-    for k in ["joy", "hurt", "frus", "hunger", "thirst", "sleep"]:
+    for k in ["joy", "hurt", "frus", "hunger", "thirst", "protein", "sleep"]:
         ui["bar_" + k].value = float(m[k]) * 100.0
         ui["val_" + k].text = "%d%%" % int(float(m[k]) * 100.0)
     ui.why.text = str(m["why"])
