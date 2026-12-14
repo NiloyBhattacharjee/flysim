@@ -410,7 +410,7 @@ What is added on top, and labelled as such in the game:
   the eyes were mirrored front to back: front-to-back motion drove the back-to-front detectors, so a drum
   pushed it to turn against the rotation. `python vision.py` now checks the frame.)
 
-- **Arousal (octopamine sharpening motion vision), inconclusive.** In real flies, HS cells answer motion more
+- **Arousal (octopamine sharpening motion vision), not there.** In real flies, HS cells answer motion more
   strongly in flight, most at high speed, and octopamine cells are necessary and sufficient for it (Suver et al. 2012).
   Octopamine acts on Mi1, Tm3 and Mi4, T4's inputs (Strother et al. 2018, who reported larger responses and did not
   test kinetics). `experiments/arousal.py` tests one a-priori version (uniform x1.5, single dose; its `arousal()`):
@@ -427,7 +427,7 @@ What is added on top, and labelled as such in the game:
     The null direction rises 2.8 -> 5.6, 3.9 -> 13.8 and 5.5 -> 14.9 Hz, because Mi1 and Tm3's extra drive pushes
     null-direction T4/T5 over their fixed spike thresholds. At 150 deg/s, HS preferred sits at ~220 Hz under every
     variant, so the high-speed half of the test, where Suver saw most of the effect, is inconclusive.
-  So the result is inconclusive. It is not wired into the game, where the eyes are shut out in flight anyway (see the
+  So the result is negative where it could be tested; the high-speed half is untested because HS saturates. It is not wired into the game, where the eyes are shut out in flight anyway (see the
   efference copy in `sim.py`). Wind at speed 1 reaches octopamine cells: the wind input is the lab's JO-C/E rule, and
   only its spread is wiring. From the left, the right OA-AL2b2 fires ~6 Hz; it is the cell that feeds Mi1, Tm3 and
   Mi4 (21,089, 9,554 and 6,309 FlyWire synapses). OA-VUMa1 fires ~6 Hz, but it has no optic lobe output (1 synapse).

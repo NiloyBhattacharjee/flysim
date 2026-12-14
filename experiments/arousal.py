@@ -27,7 +27,7 @@ Prediction (journal item 4): arousal raises HS P-N >= 30%, DSI within 10%; falsi
 Then: does wind reach any octopamine (OA-*) cell? Wind from the front or left at speed 1 through lab.World's JO-C/E
 rule, 2 s from rest, 3 seeds. The wind drive is the lab's rule; only its spread to OA cells is wiring.
 
-Result (3 seeds): INCONCLUSIVE. Low contrast, 30 deg/s: HS P-N +43%, DSI -5% (passes, but at the slow end, where the literature
+Result (3 seeds): NEGATIVE where testable (high speed untested: HS saturates). Low contrast, 30 deg/s: HS P-N +43%, DSI -5% (passes, but at the slow end, where the literature
 expects least, and mostly threshold crossing: T4/T5 ~96% silent with arousal off); 60 deg/s: -4% (fails). Full
 contrast: -7..+4%, DSI down 3-11%; the null direction rises (2.8->5.6, 3.9->13.8, 5.5->14.9 Hz) because Mi1+Tm3's
 extra drive pushes null-direction T4/T5 over their fixed thresholds. Not wired into the game.
