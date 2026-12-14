@@ -12,6 +12,7 @@ below sugar alone by >= 30%. Falsified if low salt < 20 Hz in 2 of 3 seeds or hi
 """
 import numpy as np
 from fastbrain import FastBrain, _seed, W_SYN
+from brain import annotation
 from lab import World, SENSOR_TYPES, BITTER, STIM_HZ
 
 SEEDS, MS = (1, 2, 3), 1000
@@ -37,6 +38,7 @@ def run(rates):
 hz = lambda types, f=STIM_HZ: {t: f for t in types}
 conds = {'low salt (LB3b 150)': hz(['LB3b']), 'high salt (LB3b+LB1e 150)': hz(['LB3b', 'LB1e']),
          'LB1e alone 150': hz(['LB1e']), 'high salt + bitter 75': {**hz(['LB3b', 'LB1e']), **hz(BITTER, 75)},
+         'low salt + bitter 20': {**hz(['LB3b']), **hz(BITTER, 20)},
          'sugar (LB3c 150)': hz(['LB3c']), 'sugar + LB1e 75': {**hz(['LB3c']), **hz(['LB1e'], 75)},
          'sugar + LB1e 150': hz(['LB3c', 'LB1e']), 'LB3d 150 (old salt)': hz(['LB3d']),
          'game salt': game('salt'), 'game brine': game('brine'),
@@ -50,6 +52,10 @@ for name, rates in conds.items():
           f'LB3b {a[:, 2].max():.0f}')
 syn = lambda pre, post: sum(int(round(b.w0[b.ptr[i]:b.ptr[i + 1]][np.isin(b.post[b.ptr[i]:b.ptr[i + 1]], b.groups[post])].sum()
                                       / W_SYN)) for i in b.groups[pre])
+nt = annotation(b.ids[b.groups['LB1e']], 'top_nt')
+print(f'LB1e: FlyWire cell_sub_class {set(annotation(b.ids[b.groups["LB1e"]], "cell_sub_class"))}, predicted transmitter '
+      f'{ {t: int(c) for t, c in zip(*np.unique(nt, return_counts=True))} } '
+      f'model sign { {int(np.sign(b.w0[b.ptr[i]])) for i in b.groups["LB1e"] if b.ptr[i + 1] > b.ptr[i]} } (+1 excites)')
 print(f'cells: LB3b {len(b.groups["LB3b"])}, LB1e {len(b.groups["LB1e"])}, LB3d {len(b.groups["LB3d"])}; synapses '
       f'LB3b->MN9 {syn("LB3b", "MN9")}, LB1e->MN9 {syn("LB1e", "MN9")}, LB3d->MN9 {syn("LB3d", "MN9")}')
 low, high = mn9['low salt (LB3b 150)'], mn9['high salt (LB3b+LB1e 150)']

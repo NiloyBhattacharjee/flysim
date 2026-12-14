@@ -57,7 +57,7 @@ FOOD = {  # kind -> (taste neuron types, icon, floor colour)
     'sugar': (['LB3c'], '▓▓', '#4a2600'),
     # salt both ways (Jaeger et al. 2018 eLife 7:e37167): low salt excites sweet GRNs, high salt adds bitter and
     # Ppk23-glut GRNs, which make it aversive. Weak salt: LB3b ('sugar/low_salt'). Brine adds LB1e, the only
-    # glutamatergic GRN class (our Ppk23-glut candidate). Bitter cells are left out of brine: LB1e alone vetoes it.
+    # GRN class FlyWire labels 'glutamate' (our Ppk23-glut candidate; its predicted transmitter is acetylcholine). Bitter cells are left out of brine: LB1e alone vetoes it.
     # LB3d is unused: v783 labels it 'high_salt/heavy_metal' but its wiring is MN9's strongest driver (label and
     # wiring disagree).
     'salt': (['LB3b'], '▓▓', '#3a3300'),

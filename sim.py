@@ -714,7 +714,7 @@ class Sim:
         alarm = self.rates[self.idx('LB1e')].mean()
         if alarm > 0:
             out.append(f'Strong salt: besides its low-salt cells (LB3b) its salt-alarm cells fire (LB1e, {alarm:.0f} Hz), '
-                       'the only glutamate taste cells and our candidate for the Ppk23-glut cells real flies use to refuse '
+                       'the taste cells FlyWire labels glutamate, our candidate for the Ppk23-glut cells real flies use to refuse '
                        'high salt. Through the wiring they '
                        + ('silence its feeding neuron (MN9): it will not eat here.' if eat < FEED_HZ else
                           f'dim its feeding neuron (MN9 {eat:.0f} Hz), but not enough to stop it.'))
