@@ -419,13 +419,14 @@ What is added on top, and labelled as such in the game:
   trained those cells' time constants down to its 20 ms step. 3 seeds, HS preferred minus null, off -> on:
   - Low-contrast drum (0.3 / 0.7, picked with arousal off so nothing saturates), the real test: at 30 deg/s
     86 -> 123 Hz (+43%, direction selectivity -5%), which passes; at 60 deg/s 154 -> 148 Hz (-4%), which fails.
+    Even the pass is a poor match: it is at the slowest drum, while real flies gain most at high speed, and there
+    T4/T5 sit almost silent without arousal (~2 Hz, 96% of samples at 0) and rise ~5-fold with it, so the +43% is
+    mostly cells being pushed over a fixed spike threshold, not a graded gain.
   - Full-contrast drum: 144 -> 150, 178 -> 165 and 216 -> 206 Hz at 30, 60 and 150 deg/s (+4%, -7%, -5%).
     Direction selectivity falls from ~0.96 to 0.93, 0.86 and 0.87: at 60 deg/s that is just past the 10% limit.
     The null direction rises 2.8 -> 5.6, 3.9 -> 13.8 and 5.5 -> 14.9 Hz, because Mi1 and Tm3's extra drive pushes
     null-direction T4/T5 over their fixed spike thresholds. At 150 deg/s, HS preferred sits at ~220 Hz under every
     variant, so the high-speed half of the test, where Suver saw most of the effect, is inconclusive.
-  - Sensitivity, not the test: Mi4 alone x1.5 gives +17% at 30 deg/s, and recalibrating the thresholds with arousal on
-    gives +11%.
   So the result is inconclusive. It is not wired into the game, where the eyes are shut out in flight anyway (see the
   efference copy in `sim.py`). Wind at speed 1 reaches octopamine cells: the wind input is the lab's JO-C/E rule, and
   only its spread is wiring. From the left, the right OA-AL2b2 fires ~6 Hz; it is the cell that feeds Mi1, Tm3 and
