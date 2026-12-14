@@ -541,7 +541,7 @@ What is added on top, and labelled as such in the game:
   0.14, a small dark spot 0.11): light adaptation takes the contrast away, and a
   calibration that includes looms didn't help either (see *Its eyes*). LC16's next inputs (Tm37, Tm21,
   Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
-  Moonwalk, and the game's shadow, which has no direction, drives only LPLC2.
+  Moonwalk, and the game's shadow, which has no direction, drives only LPLC2 (*Escape direction* below says why).
 
 - **Escape style (fast vs slow takeoff), untested.** Real flies take off with the giant fiber (DNp01) from fast
   approaches and with other escape neurons (DNp02, DNp11, fed by LC4) from slow ones (von Reyn et al. 2014, 2017).
@@ -633,6 +633,22 @@ to +8/+4 Hz through CB0534 (right, about -4,900); and DNg74_a(left) -> DNa01(rig
 0/10, 2/12, 0/11, like right heat (11/0, 11/0, 10/0, unchanged). And it is weak: 10-11 Hz at 117 Hz (15-21 at 200), against the 60 Hz the game's DNa02 rule needs to
 turn. The prediction failed, below prediction rather than falsified, so the game does not read DNa01; a lamp is felt
 (DNb05, Mind) but not fled.
+
+**Escape direction** (tried and not used). Flies take off away from a looming stimulus (Card & Dickinson 2008, Curr
+Biol 18:1300, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
+and right descending neurons driven unequally by a side loom could vote for sideways moves; they tested only
+forward/back). The wiring does it for left/right: `experiments/loom_side.py` (seeds 4-6, 1 s, the game's brain) drives
+one eye's LPLC2 at 75 Hz and the far side's steering neurons fire, the near ones stay silent: left eye DNa02 L/R 0/33,
+0/25, 0/32 (DNa01 0/33, 0/26, 0/33), right eye 33/0, 35/0, 35/0 (DNa01 17/0, 19/0, 19/0), both eyes 2/8, 2/6, 5/6. The
+object cells give the opposite sign: LC10a on the left gives DNa02 86/0, 86/0, 96/0, a turn toward, as unilateral LC10
+activation orients males toward a female (Ribeiro et al. 2018, Cell 174:607; v783 is a female brain, a caveat). It
+needs ~40 Hz of LPLC2 (20 Hz: 0/0; 40 Hz: 0/2-6; 150 Hz: 0/25-35). Silencing PVLP141 (the top two-step link, LPLC2 L
+-> PVLP141 L -> DNa02 R) leaves DNa02 at 0/19-24 but cuts DNa01 to 0/12-13, so it carries part of the signal. The
+prediction passed, but the game cannot use it: with the shadow's real ramp (LPLC2 = 150 Hz x 1/8 ... 1 over 50 ms
+chunks) on one eye, the giant fiber passes the 60 Hz jump threshold in chunk 1 (50-100 ms) in 5 of 6 runs (chunk 0
+in 1), the far DNa02 first reaches 20 Hz in chunk 1-3, and the far-minus-near DNa02 summed up to the jump is 0 in 5/6
+runs (+20 Hz in one). The fly jumps before its brain has a direction, so the escape stays undirected; a direction would
+need a delayed or rule-made jump. No front/back either: LPLC2 does not reach DNp02/DNp11.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
