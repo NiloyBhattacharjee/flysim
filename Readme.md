@@ -413,7 +413,7 @@ What is added on top, and labelled as such in the game:
 - **Arousal (octopamine sharpening motion vision), not there.** In real flies, HS cells answer motion more strongly
   in flight, most at high speed, and octopamine cells are necessary and sufficient for it (Suver et al. 2012).
   Octopamine acts on Mi1, Tm3 and Mi4, T4's inputs (Strother et al. 2018). `experiments/arousal.py` tests the most
-  faithful version flyvis allows (`vision.Eyes.set_arousal`): Mi1, Tm3 and Mi4's output synapses inside flyvis x1.5,
+  faithful version flyvis allows (its `set_arousal`): Mi1, Tm3 and Mi4's output synapses inside flyvis x1.5,
   uniform over columns, a gain fixed before the test. Faster kinetics (Arenz et al. 2017) can't be expressed, because
   flyvis already trained those cells' time constants down to its 20 ms step. With the drum of the optomotor test
   (3 seeds) the T4/T5 drive rises 38-52%, but in both directions. HS preferred minus null goes 144 -> 150, 178 -> 165

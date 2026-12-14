@@ -76,17 +76,6 @@ FACET, CENTRE = 5.8, 75.0   # degrees between facets, and from straight ahead to
 EXTENT = 15                 # eye radius in columns: 721 ommatidia per eye, as flyvis was trained (real ~750), ~1 per
                             # FlyWire column. ~33 ms per 50 ms on 2 threads; 8 (217) is 5x cheaper but sees only the
                             # middle 90 degrees of each eye. godot/main.gd EYE_EXTENT must match
-# Arousal (octopamine). OA cells act on Mi1, Tm3 and Mi4, T4's inputs, and make the fly's motion vision stronger at
-# high temporal frequency in flight and walking (Suver et al. 2012, Strother et al. 2018, Arenz et al. 2017).
-# Arenz reports faster temporal kernels; flyvis can't express that: Mi1/Tm3/Mi4 time constants are trained down to
-# ~19.8 ms, the 20 ms step's floor (tau is clamped to dt), so they already settle in one step. Strother's own data
-# (CDM) are larger responses, mostly at high frequency, and Mi4 more excitable. So arousal here scales every output
-# synapse of Mi1, Tm3 and Mi4 inside flyvis (their excitability), never T4/HS directly. OA_GAIN is a model choice,
-# fixed at 1.5 before any test (no published number). ponytail: uniform over columns; weighting by OA-AL2b2 synapses
-# per column would need per-edge weights, which flyvis shares across columns.
-# Result (experiments/arousal.py): it FAILS. T4/T5 drive rises ~45%, but in both directions, so HS preferred minus
-# null changes -7..+4% and direction selectivity falls up to 11%. Not wired into the game: off by default.
-OA_TYPES, OA_GAIN = ('Mi1', 'Tm3', 'Mi4'), 1.5
 
 
 def facet_dirs(left, front=1):
@@ -239,11 +228,10 @@ class Eyes:
         self.cells, self.units, self.eyes = cells[keep], units[keep], eyes[keep]
         self.types = sorted(set(str(brain.label[i]) for i in self.cells))
         self.motion = np.isin(brain.label[self.cells].astype(str), SUB)              # T4/T5: sim.py gains them apart
-        self.strength0 = self.net.edges_syn_strength.detach().clone()
-        self.oa_edges = [k for k, (src, _) in enumerate(self.net.edge_params.syn_strength.keys) if src in OA_TYPES]
-        self.arousal = None
-        self.set_arousal(0.0)
-        self.lo, self.gain, self.hz = self.calibrate(brain)                      # calibrated calm: arousal keeps them
+        self.state0 = self.net.steady_state(1.0, DT, 2)
+        self.rest = self.net.simulate(torch.full((2, 5, 1, self.eye.hexals), 0.5), DT,
+                                      initial_state=self.state0)[:, -1].numpy()
+        self.lo, self.gain, self.hz = self.calibrate(brain)
         # the I panel's map: per facet, its most active motion detector (T4/T5, each type's units are in facet order)
         ftype = np.array([t.decode() if isinstance(t, bytes) else str(t) for t in self.net.connectome.nodes.type[:]])
         label = brain.label[self.cells].astype(str)
@@ -251,21 +239,6 @@ class Eyes:
         first = [np.flatnonzero(label == t)[0] for t in SUB]
         self.flow_lo, self.flow_gain = self.lo[first, None], (self.gain / self.hz)[first, None]
         self.flow = None
-        self.reset()
-
-    def set_arousal(self, level):
-        """Octopamine, 0 (calm) .. 1 (flying): Mi1/Tm3/Mi4 output synapses x (1 + (OA_GAIN - 1) * level). Rest is
-        recomputed, so arousal changes responses, not the resting baseline (Strother et al. 2018: no baseline change
-        bar a small one in Tm3). ~0.3 s, so only call it when the level changes."""
-        if level == self.arousal:
-            return
-        self.arousal = level
-        s = self.strength0.clone()
-        s[self.oa_edges] *= 1 + (OA_GAIN - 1) * level
-        self.net.edges_syn_strength.data = s
-        self.state0 = self.net.steady_state(1.0, DT, 2)
-        self.rest = self.net.simulate(torch.full((2, 5, 1, self.eye.hexals), 0.5), DT,
-                                      initial_state=self.state0)[:, -1].numpy()
         self.reset()
 
     def reset(self):
