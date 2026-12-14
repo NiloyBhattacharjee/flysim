@@ -437,6 +437,21 @@ What is added on top, and labelled as such in the game:
   glutamate; brine leaves out the bitter cells (20 Hz of bitter on top of low salt already gives MN9 0-2 Hz, so they
   would hide LB1e's part); salt deprivation, which in real flies removes Ppk23-glut's
   effect, is not modelled; and valence.py's pleasure circuits were built with LB3d as salt and are not rebuilt.
+- **Yeast and protein hunger.** Real flies seek yeast for protein. Steck et al. 2018 (eLife 7:e31625,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC5812714): "taste peg GRNs are specifically required to sustain yeast
+  feeding", while "sensillar GRNs ... mediate feeding initiation", and after amino-acid deprivation "the response of
+  yeast GRNs, but not sweet GRNs, is enhanced". 'Yeast' drives LB3c at 30 Hz (its sugar part) plus the taste pegs,
+  claw_tpGRN (60 cells) and dorsal_tpGRN (11), at 40 + 40 x protein hunger Hz. Protein hunger rises over about 8 minutes
+  and falls with each yeast bite (Protein meter and chart row); yeast counts as reward for the teaching rule; a 'taste
+  pegs' row and a Mind line show it. `experiments/yeast.py` (3 seeds, 1 s from rest, MN9): weak sugar (LB3c 60) gives
+  22/12/21 Hz, with pegs 60 47/54/53 (2.1x, 4.5x, 2.5x: PASS, >= 1.8x predicted); pegs alone at 120 Hz 1/3/1 (cannot
+  start feeding, PASS), but at 60 Hz 25/16/16 (an inverted U, so pegs stay <= 80 Hz), and bitter 150 silences pegs 60
+  (0/0/0). No peg synapses on MN9 (2 hops). In the game yeast's sugar part alone gives 0/0/3, so the pegs decide: protein
+  hunger 0 gives 18/13/20 (hovers at FEED_HZ 20, it mostly tastes), 0.5 gives 33/35/33, 1 gives 40/32/45 (eats); weak
+  sugar at hunger 0 gives 7/4/20. LB3c 30 was picked from a sweep: at 60 the sated fly ate yeast as hard as the starved
+  one (35-47 vs 41-52). Limits: yeast's sugar part and the protein gain are rules (yeast's sensillar receptors aren't
+  labelled in v783, and nothing in the wiring carries amino-acid state); the gain is put on the pegs only; the mated-female state, which in real flies raises yeast eating downstream of
+  the GRNs, is not modelled.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
