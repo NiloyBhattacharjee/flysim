@@ -62,11 +62,15 @@ def trial(hz, seed, drive=None):
     return np.array(bins[LEAD * 500 // BIN:])
 
 
+RATES = {}                                       # name -> seeds x neurons (Hz)
+
+
 def report(name, hz, drive=None):
     first = {}
     for s in range(SEEDS):
         c = trial(hz, 100 + s, drive)
         rate = c.sum(0) / (len(c) * BIN / 1e4)
+        RATES.setdefault(name, []).append(rate)
         out = []
         for t in DNS:
             fired = np.flatnonzero(c[:, b.groups[t]].sum(1))
@@ -86,10 +90,13 @@ for name, lv in (('fast l/v 10 ms', 0.01), ('slow l/v 80 ms', 0.08)):
     eyes.reset()
     hz = [eyes.step(*frame(lv, k), 0.05) for k in range(-LEAD, N + HOLD)]
     lead[name] = report(name, hz)
-
-b.live_start(eyes.types + ['LC4'])               # control: LC4 becomes a driven input
+eyes.reset()                                     # held out: l/v 20 ms (calibration used 40 ms only)
+report('mid l/v 20 ms', [eyes.step(*frame(0.02, k), 0.05) for k in range(-LEAD, N + HOLD)])
 eyes.reset()
 grey = [eyes.step(*frame(0, -1), 0.05) for _ in range(LEAD + N + HOLD)]
+report('grey', grey)
+
+b.live_start(eyes.types + ['LC4'])               # control: LC4 becomes a driven input
 report('LC4 at 150 Hz', grey, (b.slices['LC4'], 150.0))
 
 print('\nprediction: DNp01 leads DNp02/DNp11 for the fast loom and lags (or is silent) for the slow loom')
@@ -98,3 +105,10 @@ untested = sum(v.count(0) for v in lead.values())
 verdict = ('INCONCLUSIVE (LC4 not driven)' if untested > SEEDS else 'PASS' if fast >= 2 and slow >= 2 else 'FAIL')
 print(f'{verdict}  GF leads in {fast}/{SEEDS} fast seeds, lags in {slow}/{SEEDS} slow seeds, '
       f'{untested}/{2 * SEEDS} runs with DNp02/DNp11 silent')
+lc4 = [np.array(RATES[n])[:, b.groups['LC4']].mean() for n in
+       ('fast l/v 10 ms', 'mid l/v 20 ms', 'slow l/v 80 ms')]
+print(f'{"PASS" if lc4[0] > lc4[1] > lc4[2] else "FAIL"}  LC4 rises with angular velocity (Ache et al. 2019): '
+      f'l/v 10 / 20 / 80 ms -> ' + ' / '.join(f'{float(x):.2f}' for x in lc4) + ' Hz')
+quiet = ['LC4', 'LPLC2', 'LC16'] + list(DNS)
+spk = {t: float(np.array(RATES['grey'])[:, b.groups[t]].mean()) for t in quiet}   # Hz
+print(f'{"PASS" if not any(spk.values()) else "FAIL"}  grey alone: ' + ' '.join(f'{t} {v:.3g}' for t, v in spk.items()) + ' Hz')
