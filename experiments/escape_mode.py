@@ -16,7 +16,10 @@ and all five DNs (one-off probe). Where it stops (one-off probe, not run here): 
 T2 22,193, Tm4 14,215, Tm2 12,407 and Tm3 6,516 synapses (FlyWire v783 totals over all 104 LC4; TmY3's 19,480 are
 not driven). During either loom T2 and Tm3 never spike (thresholds 1.75, 0.74 above rest), Tm2 0.1-1% ever, Tm4
 ~11% ever at 0.02 Hz mean; only T5c (2,171 synapses) fires (~2-3 Hz mean). LC4's summed input from the eyes is
-~+25 mV/s. As with Tm20 in retreat.py, only calibration could change this; it is left as is.
+~+25 mV/s. As with Tm20 in retreat.py, only calibration could change this; it is left as is. Held out: LC4 should
+rise with angular velocity (Ache et al. 2019), but gives 0.02 / 0.03 / 0.01 Hz at l/v 10 / 20 / 80 ms (FAIL); grey
+alone leaves LC4, LPLC2, LC16 and the DNs at 0 (PASS). A looming-aware calibration (mixed texture/flash/loom set, top
+1% per type) gave the same numbers and was reverted (README, "Its eyes").
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\escape_mode.py 3      (seeds)
 """

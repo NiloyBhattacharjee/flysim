@@ -377,7 +377,11 @@ What is added on top, and labelled as such in the game:
   with real time on a CPU:
   - Each eye has 721 facets, the size flyvis was trained at (the real eye has ~750), on a regular grid;
     the real one is denser in front.
-  - Only each cell type's strongest responses spike.
+  - Only each cell type's strongest responses spike: its top 0.15% for a drifting texture. Calibrating on a
+    mixed set instead (texture, dim and bright flashes, one loom and one recede at l/v 40 ms; every type's top
+    1%, a rule fixed before any test) was tried and reverted: it changed nothing downstream (LC4, LC16, MDN
+    still ~0), because flashes, not looms, set the tail for T2 and Tm3, and Tm20's loom peak (0.12) stays under
+    its new threshold (0.17).
   - It sees brightness only, not colour or polarised light.
   - It doesn't see its own legs.
 
@@ -410,7 +414,8 @@ What is added on top, and labelled as such in the game:
   backward. The eyes never get there (`experiments/retreat.py`, 3 seeds): a dark disc looming straight ahead, the
   same disc receding, or one looming at its side all leave LC16 and MDN at 0 Hz. The signal stops at Tm20, LC16's
   biggest input: flyvis's Tm20 rises at most 0.12 above rest for the loom, under half the 0.26 at which it starts
-  to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. No contrast does better (black on white
+  to spike (its top 0.15% for a drifting texture), so no Tm20, and no LC16, fires. A looming-aware calibration
+  (above, under *Its eyes*) lowered that to 0.17, still out of reach, and was reverted. No contrast does better (black on white
   0.14, a small dark spot 0.11): light adaptation takes the contrast away, so only calibration could change this. LC16's next inputs (Tm37, Tm21,
   Tm5f, Tm36) are not in flyvis. Nothing is added to make it back away: MDN still fires only when you press
   Moonwalk, and the game's shadow, which has no direction, drives only LPLC2.
@@ -422,6 +427,9 @@ What is added on top, and labelled as such in the game:
   (3 seeds) leaves LC4 at ~0 Hz and DNp02/DNp11 silent, so only the giant fiber (fed by LPLC2) fires and there is
   no order to compare. LC4's inputs that the eyes drive (T2, Tm4, Tm2, Tm3: ~55,000 FlyWire synapses onto LC4)
   barely spike: T2 and Tm3 never, Tm2 at most 1% of cells, Tm4 11% at 0.02 Hz, under their calibration thresholds.
+  So LC4 doesn't rise with angular velocity either (Ache et al. 2019; 0.02 / 0.03 / 0.01 Hz at l/v 10 / 20 / 80 ms),
+  and grey alone leaves LC4, LPLC2, LC16 and the five DNs silent. The looming-aware calibration (*Its eyes*) got
+  Tm4 to 44% of cells but T2/Tm3 still never, and LC4 the same; reverted.
   It has one escape, the giant fiber's jump.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
