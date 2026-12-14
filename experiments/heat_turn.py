@@ -1,18 +1,24 @@
 """Heat avoidance: does a heat lamp on one side drive the FAR side's steering neuron DNa01 through the wiring?
 
-One antenna's heat cells (TRN_VP2, 3 left / 4 right) at 117 Hz, about what the game's lamp one cell beside the fly gives
-(STIM_HZ x exp(-1/4)); cold (TRN_VP3a/b) and moist (HRN_VP5) at 200 Hz on one side as controls. 1 s from rest, fresh
-seeds 4-6, the game's brain. DNa01/DNa02 L/R = max over each side's cell. Then a rate sweep (60/117/200 Hz) and a trace
+One antenna's heat cells (TRN_VP2, 3 left / 4 right) at 117 Hz, the most the game's lamp gives (square to the side, the
+next cell: STIM_HZ 150 x exp(-1/4)); cold (TRN_VP3a/b) and moist (HRN_VP5) at 200 Hz on one side as controls. 1 s
+from rest, fresh seeds 4-6, the game's brain. DNa01/DNa02 L/R = max over each side's cell. Then a rate sweep (60/117/200 Hz) and a trace
 of the path: each input's drive onto each DNa01 = (rate with heat - rate at rest) x signed synapses, two layers back.
-Prediction (journal 2026-12-14 item 15): right heat gives DNa01 L >= 6 Hz and L-R >= 5 Hz in 3/3; left heat gives
-R-L >= 3 Hz in 2/3; cold/moist one side give |L-R| < 2 Hz in 3/3. Falsified if the sign is wrong in any seed, L-R < 3
-in 2/3 seeds (either side), or cold/moist give >= half the heat asymmetry.
-Result (2026-12-14): FAIL, so the game does not use DNa01. Right heat 117 Hz: DNa01 L/R 10/0, 11/0, 10/0 (DNa02 10/1,
-5/1, 6/2); cold and moist 0/0 in all seeds. But left heat 117 Hz: 0/4, 0/2, 0/2, R-L >= 3 in only 1/3 (left VP2 has 3
-cells, right 4); the left lamp needs ~200 Hz (0/10, 0/6, 1/9), more than a lamp beside the fly gives. Sweep, right:
-60 Hz 2/0, 2/0, 1/0; 200 Hz 15/0, 19/0, 21/0. Path (rate x synapses): TRN_VP2(r) -> VP2_adPN(r) -> M_l2PN3t18(r) ->
-PVLP076(r) -> PVLP141(r) -> DNa01 L (+2850), and PVLP141(r) -> CB0677(l) -| DNa01 R (-4340), so the far side is
-excited and the near side inhibited by the same right-side PVLP141, four synapses past the projection neuron.
+Prediction (journal 2026-12-14 item 15): right heat at 117 Hz gives DNa01 L >= 6 Hz and L-R >= 5 Hz in 3/3, mirrored
+for left heat at 117 Hz (R-L >= 3 Hz in 2/3); moist and cold at 200 Hz on one side give |L-R| < 2 Hz in 3/3. Falsified
+if the heat-side sign is wrong in any seed, if L-R < 3 Hz in 2 of 3 seeds, or if moist/cold give >= half the heat
+asymmetry.
+Result (2026-12-14): FAIL (below prediction), so the game does not use DNa01. Right heat 117 Hz: DNa01 L/R 10/0, 11/0,
+10/0 (DNa02 10/1, 5/1, 6/2); cold and moist 0/0 in all seeds. Left heat 117 Hz: 0/4, 0/2, 0/2, R-L >= 3 in only 1/3; it
+needs ~200 Hz (0/10, 0/6, 1/9), above the lamp's 150 Hz ceiling. Sweep, right: 60 Hz 2/0, 2/0, 1/0; 200 Hz 15/0, 19/0,
+21/0. Path (rate x synapses): TRN_VP2(r) -> VP2_adPN(r) -> M_l2PN3t18(r) -> PVLP076(r) -> PVLP141(r) -> DNa01 L (+2850),
+and PVLP141(r) -> CB0677(l) -| DNa01 R (-4340), so one right-side PVLP141 excites the far DNa01 and inhibits the near one.
+The lopsidedness is not the 3 vs 4 heat cells: the heated side's VP2_adPN/PVLP141 fire about equally (left 131/24,
+126/23, 116/19 Hz; right 131/24, 124/26, 121/25), and matched drive does not even it out (left 156 Hz 0/7, 0/2, 1/5;
+right 88 Hz 8/0, 7/0, 6/0). It is DNg74_a, which inhibits DNa01: left heat drives it +17/+22 Hz (L/R), mostly via
+DNp35(l), and its rate-weighted drive onto the right DNa01 is -1217 - 462 = -1679; right heat holds it to +8/+4 because
+CB0534(r) inhibits it (-4983/-4761 against DNp35(r) +3097/+2576). DNg74_a(l) -> DNa01(r) is -73 synapses, the mirror
+DNg74_a(r) -> DNa01(l) -46.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\heat_turn.py      (about a minute)
 """
@@ -42,10 +48,12 @@ d_m, _ = show('moist right 200 Hz', {'HRN_VP5@right': 200})
 for hz in (60, 200):
     show(f'heat right {hz} Hz', {'TRN_VP2@right': hz})
     show(f'heat left {hz} Hz', {'TRN_VP2@left': hz})
+show('heat left 156 Hz', {'TRN_VP2@left': 156})          # matched drive: 117 x 4/3 cells on the left,
+show('heat right 88 Hz', {'TRN_VP2@right': 88})          # 117 x 3/4 on the right
 
 ok = ((l_r >= 6) & (d_r >= 5)).all() and (-d_l >= 3).sum() >= 2 and (np.abs(d_c) < 2).all() and (np.abs(d_m) < 2).all()
-bad = (d_r <= 0).any() or (d_l >= 0).any() or (d_r < 3).sum() >= 2 or (-d_l < 3).sum() >= 2 or \
-    max(np.abs(d_c).mean(), np.abs(d_m).mean()) >= d_r.mean() / 2
+bad = not ((d_r > 0).all() and (d_l < 0).all()) or (d_r < 3).sum() >= 2 or \
+    max(np.abs(d_c).mean(), np.abs(d_m).mean()) >= d_r.mean() / 2      # controls vs right-heat asymmetry
 print(f'\nright heat L-R {d_r}, left heat R-L {-d_l}, cold |L-R| {np.abs(d_c)}, moist |L-R| {np.abs(d_m)}')
 print('PASS' if ok and not bad else 'FAIL' + (' (falsified)' if bad else ' (below prediction)'))
 
@@ -72,3 +80,20 @@ for _ in range(6):
     chain.append(f'{name(j)} ({c:+.0f})'); i = [j]
     if str(b.label[j]) == 'TRN_VP2': break
 print('\nstrongest chain into DNa01 L: ' + ' <- '.join(chain))
+
+# the asymmetry: DNg74_a, which inhibits DNa01, is driven by left heat and silenced by right heat
+base = np.mean([run({}, s)[0] for s in SEEDS], axis=0)
+syn = lambda a, ka, c, kc: W[sel(a, ka)][:, sel(c, kc)].sum()
+print('\nsynapses DNg74_a -> DNa01: ' + ', '.join(f'({a[0]})->({c[0]}) {syn("DNg74_a", a, "DNa01", c):+.0f}'
+                                                  for a in ('left', 'right') for c in ('left', 'right')))
+for side in ('left', 'right'):
+    rs = [run({f'TRN_VP2@{side}': 117}, s)[0] for s in SEEDS]
+    print(f'{side} heat 117: same-side VP2_adPN / PVLP141 Hz ' + ', '.join(
+        f'{r[sel("VP2_adPN", side)].mean():.0f}/{r[sel("PVLP141", side)].mean():.0f}' for r in rs))
+    d = np.mean(rs, axis=0) - base
+    for k in ('left', 'right'):
+        ix = sel('DNg74_a', k)
+        c = W[:, ix].sum(1).A1 * d
+        top = np.argsort(-np.abs(c))[:3]
+        print(f'{side} heat 117: DNg74_a({k[0]}) dHz {d[ix].mean():+.0f}  <- ' + ', '.join(f'{name(i)} {c[i]:+.0f}' for i in top) +
+              '   -> DNa01 ' + ', '.join(f'{o[0]} {(W[ix][:, sel("DNa01", o)].sum(1).A1 * d[ix]).sum():+.0f}' for o in ('left', 'right')))

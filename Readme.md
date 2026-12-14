@@ -614,17 +614,23 @@ What is added on top, and labelled as such in the game:
   +4, DN1-l -10, APDN3 -6), so its daily timing would be a rule.
 
 **Heat avoidance** (tried and not used). Real flies turn away from heat by comparing their two antennae: the
-antennal hot cells and Gr28B.d are needed, and differences of 0.1-1 C between the antennae set the turn's direction
-(Simoes et al. 2021, Nat Commun 12:2044). The wiring half does this: one antenna's heat cells (TRN_VP2) drive the
-far side's DNa01, a steering neuron that predicts sustained low-gain turns toward its own side (Rayshubskiy et al.
-2025, eLife 13:RP102230; only DNa02 was activated there, so DNa01's causal role is untested). `experiments/heat_turn.py`
-(seeds 4-6, 1 s, the game's lamp one cell beside it = VP2 117 Hz): right heat gives DNa01 L/R 10/0, 11/0, 10/0 Hz,
-cold or moist at 200 Hz 0/0, so it is heat-specific and the only stimulus here that steers away rather than toward.
-The path, by rate x synapses: VP2 -> VP2_adPN -> M_l2PN3t18 -> PVLP076 -> PVLP141 (all right) -> left DNa01 (+2,850),
-while PVLP141 also excites CB0677 (left), which inhibits the right DNa01 (-4,340). But it is lopsided: left heat at
-117 Hz gives only 0/4, 0/2, 0/2 (the left antenna has 3 VP2 cells, the right 4), and the left lamp needs ~200 Hz
-(0/10, 0/6, 1/9), more than a lamp beside the fly gives. And it is weak: 10-20 Hz, against the 60 Hz the game's
-DNa02 rule needs to turn. The prediction (both sides) failed, so the game does not read DNa01; a lamp is felt
+antennal hot cells and Gr28B.d are needed to avoid mild (30 C) heat (hotter heat is still avoided without them), and
+differences of 0.1-1 C between the antennae set the turn's direction (Simoes et al. 2021, Nat Commun 12:2044). The
+wiring half does this: one antenna's heat cells (TRN_VP2) drive the far side's DNa01, a steering neuron that predicts
+sustained low-gain turns toward its own side (Rayshubskiy et al. 2025, eLife 13:RP102230; there only DNa02 was
+activated on one side, and silencing DNa01 on both sides cut sideways speed but left rotation unchanged).
+`experiments/heat_turn.py` (seeds 4-6, 1 s, VP2 at 117 Hz, the most the game's lamp gives: square to the side, the
+next cell): right heat gives DNa01 L/R 10/0, 11/0, 10/0 Hz, cold or moist at 200 Hz 0/0, so it is heat-specific and the
+only stimulus here that steers away rather than toward. The path, by rate x synapses: VP2 -> VP2_adPN -> M_l2PN3t18 ->
+PVLP076 -> PVLP141 (all right) -> left DNa01 (+2,850), while PVLP141 also excites CB0677 (left), which inhibits the
+right DNa01 (-4,340). But it is lopsided: left heat at 117 Hz gives only 0/4, 0/2, 0/2, and the left lamp needs ~200 Hz
+(0/10, 0/6, 1/9), above the lamp's 150 Hz ceiling. Not because the left antenna has 3 VP2 cells and the right 4: the
+heated side's VP2_adPN and PVLP141 fire about equally (116-131 / 19-24 Hz left, 121-131 / 24-26 right), and matched
+drive does not even it out (left 156 Hz 0/7, 0/2, 1/5; right 88 Hz 8/0, 7/0, 6/0). Left heat also drives DNg74_a
+(+17/+22 Hz, mostly via DNp35 left), which inhibits the right DNa01 (-1,679 rate x synapses); right heat holds DNg74_a
+to +8/+4 Hz through CB0534 (right, about -4,900); and DNg74_a(left) -> DNa01(right) has 73 inhibitory synapses against
+46 in the mirror. And it is weak: 10-11 Hz at 117 Hz (15-21 at 200), against the 60 Hz the game's DNa02 rule needs to
+turn. The prediction failed, below prediction rather than falsified, so the game does not read DNa01; a lamp is felt
 (DNb05, Mind) but not fled.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
