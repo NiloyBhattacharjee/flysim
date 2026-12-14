@@ -35,8 +35,8 @@ There are two ways to use it, both running the same brain:
 
 ![The 3D arena: the fly eating sugar between a heat lamp and a cold spot](docs/arena.png)
 
-The fly walks on its own. Use the buttons on the left to give it sugar, salt, water or bitter
-poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
+The fly walks on its own. Use the buttons on the left to give it sugar, salt, brine (strong salt), water or
+bitter poison, scare it with a shadow, cover its mouth, put glass in front of food, or bring in a
 courting male. Scenes set up the floor for you (obstacle course, pain zone, glass maze, learning
 test). With the left mouse button you place rocks, food, drops of vinegar, heat lamps, cold spots and moist or dry patches.
 
@@ -350,7 +350,7 @@ What is added on top, and labelled as such in the game:
   the latch still holds for 5 s at up to 1 mV per spike, and can't be set at all from 1.5 mV. The game
   runs without adaptation, as in the published model.
 - **Learning.** Dopamine-gated depression at Kenyon cell to output neuron synapses. The teaching signal is
-  delivered directly, because taste barely reaches the dopamine cells in this model. Memories fade
+  delivered directly (sugar and salt reward; bitter and brine punish), because taste barely reaches the dopamine cells in this model. Memories fade
   over time, and meeting a smell with nothing following weakens the memory (extinction).
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
@@ -405,7 +405,7 @@ What is added on top, and labelled as such in the game:
   bitter neurons feed several second-order pathways (Deere et al. 2023, eLife), and a FlyWire taste-circuit study
   (Walker, Pena-Garcia & Devineni 2025, Sci Rep) reports broad cross-modal inhibitory connections but does not name these
   DNs. The taste rates are the game's rule (`experiments/bitter_dn.py`, 3 seeds, 1 s from rest). Bitter at 150 Hz on both sides gives DNp42 L 23-25 / R 30 Hz,
-  DNge067 41-44, DNpe007 L 34-36 / R 59-62; sugar, salt or water alone (in-game rates or 150 Hz) give all three 0, and
+  DNge067 41-44, DNpe007 L 34-36 / R 59-62; sugar, salt (LB3b) or water alone (in-game rates or 150 Hz) give all three 0, and
   adding sugar at 150 Hz does not dim it (DNp42 26-32). One side only: left bitter gives DNp42 L 10-12 / R 0, right
   L 0 / R 7-15. In play the prediction fails: bitter is felt at 150 x (1 - 0.5 x hunger) Hz, so at the starting hunger
   (0.7, 98 Hz) DNp42 fires only 1-6 Hz (DNge067 18-24, DNpe007 up to 43), at hunger 1 (75 Hz) 0-1, and only a full fly
@@ -418,6 +418,23 @@ What is added on top, and labelled as such in the game:
   bitter alone is also tasted only ~0.2 s before it walks off. The Mind line shows while bitter is tasted and DNp42
   fired in the last ~0.5 s. MDN, DNp09 and DNa02 stay 0 at 150 Hz (DNa02 up to 14 with bitter alone at game rates,
   33 with sugar and bitter, far below TURN_HZ 60): the wiring makes no retreat.
+- **Salt both ways.** Real flies eat low salt and refuse high salt: low salt excites sweet GRNs (Gr64f, plus weak
+  IR94e), high salt also excites bitter (Gr66a) and Ppk23-glut GRNs, the VGlut+ taste cells, and switching Ppk23-glut
+  on cuts feeding in salt-fed flies (Jaeger et al. 2018, eLife 7:e37167,
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6181562/). The game used to drive LB3d for salt: FlyWire labels it
+  `high_salt/heavy_metal`, yet through the wiring it is MN9's strongest taste driver (81-84 Hz at 150), so the fly
+  loved any salt. Now 'salt' drives LB3b (25 cells, `sugar/low_salt`) and 'brine' (strong salt) adds LB1e (23 cells,
+  the only GRN class FlyWire's sub-class labels `glutamate`, our Ppk23-glut candidate); LB3d is unused. Both are felt at 150 Hz, scaled
+  only by frustration (no hunger rule). `experiments/salt.py` (3 seeds, 1 s from rest): low salt gives MN9 32/46/46 Hz,
+  high salt 0/0/0, LB1e alone 0; sugar (LB3c 150) 72-78 drops to 54-62 with LB1e at 75 and to 31-42 with LB1e at 150
+  (-49%). In the game the same numbers hold (salt 32-46, eats; brine 0, refuses), and sugar beside brine falls from
+  54-66 to 11-12 Hz, below FEED_HZ 20, so it will not eat there either. None of these GRNs synapse on MN9 directly. Brine counts
+  as punishment for the teaching rule, salt as reward; a 'salt alarm' (LB1e) row and a Mind line show it. Limits: LB1e
+  as Ppk23-glut is a guess from that label, and FlyWire's synapse-based transmitter prediction says acetylcholine
+  (22 of 23 cells), so in the model LB1e excites and its veto runs through downstream inhibition, not its own
+  glutamate; brine leaves out the bitter cells (20 Hz of bitter on top of low salt already gives MN9 0-2 Hz, so they
+  would hide LB1e's part); salt deprivation, which in real flies removes Ppk23-glut's
+  effect, is not modelled; and valence.py's pleasure circuits were built with LB3d as salt and are not rebuilt.
   What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
   row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
