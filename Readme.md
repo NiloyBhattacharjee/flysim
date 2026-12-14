@@ -370,9 +370,9 @@ What is added on top, and labelled as such in the game:
   standing on it (75 Hz both sides) 50-60 Hz both. Dry alone reaches DNb05 only weakly (15-35 Hz on its side). DNb05
   is not a humidity cell: its biggest input is visual (LPLC4), and heat beside it (VP2 117 Hz) drives it 88-95 Hz, so
   in the "heat/humidity" readout heat and humidity are confounded. DNp44 barely fires at game rates (0-5 Hz, left
-  cell only). Only at the pilot's dose (VP5 250 Hz both sides, not the game's) does it reach L 18-21 / R 9-10 Hz; the
-  left-right difference is in the wiring (9 left vs 7 right VP5 receptors; VP5+Z_adPN makes 97 vs 69 synapses onto
-  DNp44). Adding dry air (VP4 150 Hz) silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN,
+  cell only), so the prediction that it reaches 10 Hz in play failed. Only at the pilot's dose (VP5 250 Hz both sides, not the game's) does it reach L 18-21 / R 9-10 Hz; the
+  left-right difference is in the wiring (connectome counts, checked once, not printed by the script: 9 left vs 7 right
+  VP5 receptors; VP5+Z_adPN makes 97 vs 69 synapses onto DNp44). At that dose, adding dry air (VP4 150 Hz) silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN,
   VP4+_vPN) are GABAergic here (Marin et al. 2020 did not give a sign). Nothing reaches the legs: DNa02 stays under
   20 Hz (17 at most, one seed, dry beside it), below TURN_HZ, so it does not seek or avoid damp air. Dry air does not
   reach thirst either (MN9, ISN and BiT 0 Hz in every condition); thirst rising twice as fast where dry outweighs
