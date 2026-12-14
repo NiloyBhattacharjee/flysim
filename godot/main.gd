@@ -2220,7 +2220,7 @@ func draw_charts() -> void:
     var col2 := half + 28
     # top left: commands to its body, last 10 s, one shared Hz scale
     chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz" % int(CMD_MAX))
-    var by := 230.0                                            # the regions chart below: command rows shrink to fit above it
+    var by := 240.0                                            # the regions chart below: command rows shrink to fit above it
     var rh := minf(26.0, (by - 40.0) / cmd_hist.size())
     for k in range(cmd_hist.size()):
         var y := 26 + k * rh
@@ -2258,13 +2258,16 @@ func draw_charts() -> void:
     # under the regions: what it senses, last 10 s, one shared Hz scale
     var sy := by + 12 + row * bh + 18
     chart_text(c, Vector2(0, sy), "SENSES   receptor firing, last 10 s, 0-%d Hz" % int(SENSE_MAX))
-    var sh := minf(22.0, (c.size.y - sy - 12) / maxf(1.0, sense_names.size()))
+    var per := ceili(sense_names.size() / 2.0)                # two columns: ~22 senses don't fit one at a readable height
+    var cw := half / 2.0
+    var sh := minf(22.0, (c.size.y - sy - 12) / maxf(1.0, per))
     for k in range(sense_names.size()):
-        var y := sy + 8 + k * sh
+        var x := cw * floorf(float(k) / per)
+        var y := sy + 8 + (k % per) * sh
         var now := float(sense_hist[k][-1]) if sense_hist[k].size() > 0 else 0.0
-        chart_text(c, Vector2(0, y + sh - 6), sense_names[k], INK if now > 0 else DIM)
-        sparkline(c, Rect2(150, y + 2, half - 210, sh - 6), sense_hist[k], CMD_N, SENSE_MAX, Color(CAT[6]))
-        chart_text(c, Vector2(half, y + sh - 6), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
+        chart_text(c, Vector2(x, y + sh - 6), sense_names[k], INK if now > 0 else DIM)
+        sparkline(c, Rect2(x + 80, y + 2, cw - 136, sh - 6), sense_hist[k], CMD_N, SENSE_MAX, Color(CAT[6]))
+        chart_text(c, Vector2(x + cw - 10, y + sh - 6), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
     # bottom right: whole-brain raster, last 10 s; rows = every neuron, grouped by region; newest on the right
     chart_text(c, Vector2(col2, by), "WHOLE BRAIN   all 138,639 neurons by region, last 10 s")
     var rr := Rect2(col2, by + 12, half, c.size.y - by - 14)
