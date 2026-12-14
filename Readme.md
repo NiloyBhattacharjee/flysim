@@ -582,6 +582,24 @@ What is added on top, and labelled as such in the game:
   glutamate-inhibits rule (Delta7 too), and GLNO has none annotated, so its sign is a prediction; the model's
   synapses are fast, with no slow (NMDA-like) currents or short-term plasticity, which may be what holds a real
   bump for seconds; and the wedges here are inferred, not annotated.
+- **Clock gates the ring, in the wiring only.** One subset of DN1p clock neurons sends terminals to the anterior
+  optic tubercle and inhibits sleep-promoting tubercular-bulbar (TuBu) neurons, which synapse onto ellipsoid-body
+  ring neurons (Lamaze et al. 2018, Curr Biol 28:3098). Guo et al. 2018 (Neuron 100:624) trace the same
+  anterior-projecting DN1 -> TuBu -> sleep-centric ring path but call these DN1s sleep-promoting, so the sign of the
+  behavioural effect is disputed. FlyWire has it: DN1pB (4 cells, known transmitter glutamate, CNMa, Dh31) -> TuBu01a
+  -150, TuBu01b -309, TuBu07 -69 synapses (model sign); TuBu01 -> ER4m +2,684, ExR1 +711, ER5 +37; TuBu01 is driven
+  by MeTu2a (+778 / +1,316) and is silent at rest. `experiments/clock_ring.py` (3 seeds, 1 s, the game's brain)
+  drives MeTu2a directly. Prediction (a priori): at MeTu2a 60 Hz, DN1pB at 150 Hz cuts mean TuBu01 by >= 40% and
+  ER4m by >= 30% in 3/3 seeds, falsified under 15%. It passes: TuBu01a 35/35/32 -> 17/16/16 Hz, TuBu01b 34/35/33 ->
+  9/9/10 (cut 63/64/60%), ER4m 14/14/14 -> 7.4/7.0/7.7 (48/51/46%). At MeTu2a 30, TuBu01b 7.7/8.1/7.1 -> 0.7/0.1/0.7,
+  ER4m 5.4-5.8 -> 0.9-1.5. DN1pA at 150 changes nothing; grey (nothing driven) and DN1pB alone leave all five
+  silent. One oddity: at MeTu2a 30, DN1pB raises ExR1 (1.8-2.8 -> 10-11.5 Hz), although it has no synapse onto ExR1
+  and cuts its TuBu01 input. The path is a 3-hop disinhibition: DN1pB -| TuTuB_b (-287; 85 -> 20 Hz) -| TuBu06a/b
+  (-235/-364; 3.8 -> 33 and 1.2 -> 21 Hz) -> ExR1 (+179/+408). TuTuB_b has no annotated transmitter, so that sign is
+  the model's prediction. Not in the game: nothing drives MeTu2a there (its inputs R7 and DmDRA1 are not among
+  `vision.py`'s driven types), so TuBu01 and ER4m stay silent; and the wiring carries no time of day to DN1pB (its main
+  inputs are SLP064 -300, SLP364 -256, SMP523/524 +170; other clock cells give it only a few synapses, s-LNv +5, LNd
+  +4, DN1-l -10, APDN3 -6), so its daily timing would be a rule.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
