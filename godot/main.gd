@@ -2198,7 +2198,8 @@ func draw_charts() -> void:
     var col2 := half + 28
     # top left: commands to its body, last 10 s, one shared Hz scale
     chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz" % int(CMD_MAX))
-    var rh := 26.0
+    var by := 230.0                                            # the regions chart below: command rows shrink to fit above it
+    var rh := minf(26.0, (by - 30.0) / cmd_hist.size())
     for k in range(cmd_hist.size()):
         var y := 26 + k * rh
         var now := float(cmd_hist[k][-1]) if cmd_hist[k].size() > 0 else 0.0
@@ -2215,7 +2216,6 @@ func draw_charts() -> void:
         sparkline(c, Rect2(col2 + 90, y, half - 150, fh - 8), feel_hist[k], FEEL_N, 1.0, Color(FEEL[k][2]))
         chart_text(c, Vector2(w, y + 20), "%d%%" % int(round(now * 100)), INK, 11, true)
     # bottom left: share of each region's cells firing (smoothed), scale fits the busiest region
-    var by := 230.0
     var top := 0.01
     for r in range(region_rate.size()):
         top = maxf(top, region_rate[r])
