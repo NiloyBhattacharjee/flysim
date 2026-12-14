@@ -378,10 +378,12 @@ What is added on top, and labelled as such in the game:
   - Each eye has 721 facets, the size flyvis was trained at (the real eye has ~750), on a regular grid;
     the real one is denser in front.
   - Only each cell type's strongest responses spike: its top 0.15% for a drifting texture. Calibrating on a
-    mixed set instead (texture, dim and bright flashes, one loom and one recede at l/v 40 ms; every type's top
-    1%, a rule fixed before any test) was tried and reverted: it changed nothing downstream (LC4, LC16, MDN
-    still ~0), because flashes, not looms, set the tail for T2 and Tm3, and Tm20's loom peak (0.12) stays under
-    its new threshold (0.17).
+    mixed set instead (texture, dim and bright flashes, one loom and one recede at l/v 40 ms; every
+    non-motion type's top 1%, a rule fixed before any test) was tried and reverted: LC4, LC16 and MDN stayed ~0,
+    though it nudged DNa02's clockwise optomotor difference (-11 to -7 Hz). In flyvis, T2 and Tm3 answer
+    brightening, and to every type a dark loom looks like a full-field dimming, the same peak at any approach
+    speed. So no threshold can make LC4 follow approach speed (Ache et al. 2019), and Tm20's loom peak stays
+    under any sparse cut-off.
   - It sees brightness only, not colour or polarised light.
   - It doesn't see its own legs.
 
