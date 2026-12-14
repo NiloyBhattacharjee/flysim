@@ -2199,7 +2199,7 @@ func draw_charts() -> void:
     # top left: commands to its body, last 10 s, one shared Hz scale
     chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz" % int(CMD_MAX))
     var by := 230.0                                            # the regions chart below: command rows shrink to fit above it
-    var rh := minf(26.0, (by - 30.0) / cmd_hist.size())
+    var rh := minf(26.0, (by - 40.0) / cmd_hist.size())
     for k in range(cmd_hist.size()):
         var y := 26 + k * rh
         var now := float(cmd_hist[k][-1]) if cmd_hist[k].size() > 0 else 0.0
