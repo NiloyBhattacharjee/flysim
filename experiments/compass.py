@@ -4,8 +4,7 @@ FlyWire's annotations name EPG, PEN_a, PEN_b and Delta7 but carry no wedge or gl
 wiring: each EPG's synapse counts onto Delta7/PEN_a/PEN_b, centred and cosine-compared, give a ring in the first two
 non-trivial eigenvectors of the normalised graph Laplacian (the angle printed per wedge). The angle-sorted EPGs, the
 ring opened at its widest gap, split into 8 equal contiguous arcs: a stand-in for the 8 EB wedge pairs, NOT annotated
-columns. PEN and Delta7 cells take the
-wedge nearest the synapse-weighted circular mean of their EPG inputs.
+columns. PEN_b cells (used only to check topography) take the wedge nearest the synapse-weighted circular mean of their EPG inputs.
 
 Per seed: rest, 300 ms of nothing, 200 ms of 150 Hz Poisson onto one wedge's EPGs (wedge 3 x seed mod 8), then 1 s of
 nothing, in 20 ms bins. The bump is "held" in a bin while the kicked wedge is the most active EPG wedge at >= 10 Hz;
