@@ -22,7 +22,7 @@ from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA
 import math
 from fastbrain import W_SYN
 
-SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': [WATER], 'touch': TOUCH,
+SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': ['LB1e'], 'water': [WATER], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
           'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'moist': TEMP_TYPES['moist'],
           'dry': TEMP_TYPES['dry'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
@@ -245,7 +245,7 @@ class Sim:
         w, name = self.world, c.get('name', '')
         cmd = c.get('cmd')
         if cmd == 'action':
-            if name in ('sugar', 'salt', 'water', 'bitter'):
+            if name in ('sugar', 'salt', 'brine', 'water', 'bitter'):
                 w.give(name)
             elif name == 'scare':
                 w.scare()
@@ -711,6 +711,13 @@ class Sim:
             out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
                        'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
                        'so it moves nothing.')
+        alarm = self.rates[self.idx('LB1e')].mean()
+        if alarm > 0:
+            out.append(f'Strong salt: besides its low-salt cells (LB3b) its salt-alarm cells fire (LB1e, {alarm:.0f} Hz), '
+                       'the only glutamate taste cells and our candidate for the Ppk23-glut cells real flies use to refuse '
+                       'high salt. Through the wiring they '
+                       + ('silence its feeding neuron (MN9): it will not eat here.' if eat < FEED_HZ else
+                          f'dim its feeding neuron (MN9 {eat:.0f} Hz), but not enough to stop it.'))
         if tastes == ['water']:
             out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
                        + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
@@ -980,6 +987,11 @@ def self_check():
         dnp42 += s.cmds['bitter_dn'] / 3
     assert dnp42 >= 5 and 'DNp42' in st['why'], ('bitter DNp42', dnp42)
     print(f'bitter at full strength: DNp42 {dnp42:.0f} Hz (mean of 3 steps)')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # brine: its salt-alarm cells veto eating
+    s.command({'cmd': 'action', 'name': 'brine'})
+    mn9 = max(s.step()['eat'] for _ in range(4))                    # 200 ms: sugar drives MN9 well within this
+    assert mn9 < 5 and 'LB1e' in s.explain(0, 0), ('brine', mn9)
+    print(f'brine: MN9 at most {mn9} Hz in 4 steps, LB1e {s.rates[s.idx("LB1e")].mean():.0f} Hz')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
