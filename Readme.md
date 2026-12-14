@@ -364,14 +364,19 @@ What is added on top, and labelled as such in the game:
   sugar (x (1 - 0.4 x thirst)), after the ISN switch of Jourjine et al. 2016; that too is a rule, because in this
   wiring the ISNs reach MN9 at -13 synapses over two steps and slightly raise water's MN9 instead.
 - **Humidity.** Moist and dry patches are felt per antenna like heat: moist drives the moist cells (HRN_VP5,
-  Ir68a) at up to 250 Hz, dry the dry cells (HRN_VP4, Ir40a) at up to 150 Hz (Knecht et al. 2017); those rates are
-  a rule. The rest is wiring (`experiments/humidity.py`, 3 seeds, 1 s): moist on the left antenna gives DNb05
-  L 113-115 / R 0-1 Hz, on the right L 8-10 / R 116-117; moist on both gives DNp44 18-21 Hz, and adding dry air
-  silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN, VP4+_vPN) are GABAergic here (Marin
-  et al. 2020 did not give a sign). DNp44 is weak, and DNb05 is shared: heat drives it, and its biggest input is
-  visual (LPLC4), so in the "heat/humidity" readout heat and humidity are confounded. Nothing reaches the legs
-  (DNa02 stays at 0-4 Hz), so it does not seek or avoid damp air. Dry air does not reach thirst either (MN9, ISN and
-  BiT stay at 0 Hz); thirst rising twice as fast where dry outweighs moist is an added rule.
+  Ir68a), dry the dry cells (HRN_VP4, Ir40a) (Knecht et al. 2017), both at up to 150 Hz like heat; that rate is a
+  rule. The rest is wiring (`experiments/humidity.py`, 3 seeds, 1 s, input from the game's World). In the game a damp
+  patch beside its left antenna (VP5 117 Hz that side) gives DNb05 L 73-77 / R 0 Hz, beside the right L 0 / R 76-81;
+  standing on it (75 Hz both sides) 50-60 Hz both. Dry alone reaches DNb05 only weakly (15-35 Hz on its side). DNb05
+  is not a humidity cell: its biggest input is visual (LPLC4), and heat beside it (VP2 117 Hz) drives it 88-95 Hz, so
+  in the "heat/humidity" readout heat and humidity are confounded. DNp44 barely fires at game rates (0-5 Hz, left
+  cell only). Only at the pilot's dose (VP5 250 Hz both sides, not the game's) does it reach L 18-21 / R 9-10 Hz; the
+  left-right difference is in the wiring (9 left vs 7 right VP5 receptors; VP5+Z_adPN makes 97 vs 69 synapses onto
+  DNp44). Adding dry air (VP4 150 Hz) silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN,
+  VP4+_vPN) are GABAergic here (Marin et al. 2020 did not give a sign). Nothing reaches the legs: DNa02 stays under
+  20 Hz (17 at most, one seed, dry beside it), below TURN_HZ, so it does not seek or avoid damp air. Dry air does not
+  reach thirst either (MN9, ISN and BiT 0 Hz in every condition); thirst rising twice as fast where dry outweighs
+  moist is an added rule.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
