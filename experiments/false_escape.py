@@ -10,14 +10,19 @@ k/8 per chunk, lab.World.loom), a male's song at 150 and 75 Hz (JO-A*/JO-B*, lab
 Prediction (journal 2026-12-15 item 17): with the 100 ms rule the lamp jumps in <= 1/8 seeds and the shadow and song
 150 in 8/8 within 150 ms. Falsified if the lamp jumps in >= 3/8, or any shadow run fails to jump within 200 ms.
 `eyes` on the command line also runs vision.py's eye-seen loom / recede / sweep (1 s grey, 1 s stimulus, 0.3 s hold)
-at the game's gains (sim.py EYE_GAIN, MOTION_GAIN): do the eye-only jumps survive?
+at the game's gains (sim.py EYE_GAIN, MOTION_GAIN): do the eye-only jumps survive? Each condition prints DNp01's mean,
+its busiest 100 ms (the eye loom's is a collision-timed burst, so its mean says little), and three readouts: 60 Hz over
+50 ms (the old one), 60 Hz over 100 ms (the game's), 40 Hz over 100 ms (tested, not used).
+Result (2026-12-15), jumps in 8 seeds at 60/50, 60/100, 40/100: lamp 117 Hz 4, 0, 5; lamp 150 Hz 8, 0, 8; shadow 8, 8,
+8 (at 50, 100, 50-100 ms); song 150 8, 8, 8; song 75 8, 2, 8; eye loom 3, 1, 6 (busiest 100 ms median 40 Hz); recede,
+sweep, nothing 0. PASS at 60/100; 40/100 would keep the eye loom but brings back the lamp.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\false_escape.py [eyes]
 """
 import sys
 import numpy as np, scipy.sparse as sp
 from fastbrain import FastBrain, _seed, W_SYN, tonic_mv
-from lab import ESCAPE_HZ, CHUNK_MS, DN1A_TONIC_HZ, STIM_HZ, SONG
+from lab import ESCAPE_HZ, ESCAPE_MS, CHUNK_MS, DN1A_TONIC_HZ, STIM_HZ, SONG
 
 SEEDS, SECS = range(4, 12), 5.0
 b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')
@@ -38,31 +43,36 @@ def trace(rates_at, n, extra_at=None):
                      for k in range(n)])
 
 
-def jumps(t):
-    """First chunk at which each rule jumps (None = never): one chunk >= ESCAPE_HZ, or the 2-chunk mean."""
-    two = (t + np.r_[0.0, t[:-1]]) / 2
-    first = lambda x: int(np.argmax(x >= ESCAPE_HZ)) if (x >= ESCAPE_HZ).any() else None
-    return first(t), first(two), (t >= ESCAPE_HZ).mean(), (two >= ESCAPE_HZ).mean()
+RULES = {'60 Hz / 50 ms': (60, 1), '60 Hz / 100 ms': (60, 2), '40 Hz / 100 ms': (40, 2)}   # threshold, chunks averaged
+
+
+def first(t, hz, k):
+    """First chunk at which the mean over the last k chunks reaches hz (None = never), and the share of chunks that do."""
+    m = np.mean([np.r_[np.zeros(i), t[:len(t) - i]] for i in range(k)], 0)
+    return (int(np.argmax(m >= hz)) if (m >= hz).any() else None), (m >= hz).mean()
 
 
 def run(name, rates_at, n=int(SECS * 1000 / CHUNK_MS), extra_at=None, skip=0):
-    res = []
+    ts = []
     for s in SEEDS:
         _seed(s); b.rest()
-        t = trace(rates_at, n, extra_at)[skip:]
-        res.append((t, *jumps(t)))
-    ms = lambda f: '-' if f is None else f'{(f + 1) * CHUNK_MS}'
-    old = [r[1] for r in res]
-    new = [r[2] for r in res]
-    print(f'{name:22s} mean DNp01 {np.mean([r[0].mean() for r in res]):5.1f} Hz | 50 ms rule: jumps {sum(f is not None for f in old)}/8 '
-          f'at {",".join(ms(f) for f in old)} ms, {100 * np.mean([r[3] for r in res]):4.1f}% of chunks | 100 ms rule: '
-          f'{sum(f is not None for f in new)}/8 at {",".join(ms(f) for f in new)} ms, {100 * np.mean([r[4] for r in res]):4.1f}%',
-          flush=True)
-    print(f'{"":22s} seed {SEEDS[0]} chunks (Hz): ' + ' '.join(f'{x:.0f}' for x in res[0][0][:24]), flush=True)
-    return old, new
+        ts.append(trace(rates_at, n, extra_at)[skip:])
+    peak = [((t + np.r_[0.0, t[:-1]]) / 2).max() for t in ts]                # its busiest 100 ms
+    print(f'{name:22s} DNp01 mean {np.mean(ts):5.1f} Hz, busiest 100 ms {np.median(peak):4.0f} Hz (median; '
+          f'{"/".join(f"{p:.0f}" for p in peak)})', flush=True)
+    out = {}
+    for rule, (hz, k) in RULES.items():
+        r = [first(t, hz, k) for t in ts]
+        out[rule] = [f for f, _ in r]
+        print(f'{"":24s}{rule:15s} jumps {sum(f is not None for f, _ in r)}/8 at '
+              + ','.join('-' if f is None else str((f + 1) * CHUNK_MS) for f, _ in r)
+              + f' ms, {100 * np.mean([p for _, p in r]):4.1f}% of chunks', flush=True)
+    print(f'{"":24s}seed {SEEDS[0]} chunks (Hz): ' + ' '.join(f'{x:.0f}' for x in ts[0][:24]), flush=True)
+    return out
 
 
-print(f'ESCAPE_HZ {ESCAPE_HZ} over one {CHUNK_MS} ms chunk (50 ms rule) or two (100 ms rule); seeds {SEEDS[0]}-{SEEDS[-1]}')
+GAME = f'{ESCAPE_HZ} Hz / {ESCAPE_MS} ms'                                # the readout lab.py uses
+print(f'the game jumps at {GAME}; seeds {SEEDS[0]}-{SEEDS[-1]}')
 run('nothing', lambda k: {})
 lamp = {hz: run(f'heat lamp left {hz} Hz', lambda k, hz=hz: {'TRN_VP2@left': hz}) for hz in (117, 150)}
 shadow = run('shadow ramp', lambda k: {'LPLC2': STIM_HZ * min(1.0, (k + 1) / 8)}, n=20)
@@ -113,8 +123,8 @@ if eyes is not None:                                    # vision.py's self-check
         hz = [np.zeros(len(slots)) if h is None else h * gain for h in hz]
         run(f'eyes: {kind}', lambda k: {}, n=len(hz), extra_at=lambda k: (slots, hz[k]), skip=LEAD)
 
-lamp_n = max(sum(f is not None for f in lamp[hz][1]) for hz in lamp)
-ok = lamp_n <= 1 and all(f is not None and f <= 2 for f in shadow[1] + sing[150][1])   # chunk index 2 = 150 ms
-bad = lamp_n >= 3 or any(f is None or f > 3 for f in shadow[1])                       # > 200 ms
-print(f'\n100 ms rule: lamp jumps in at most {lamp_n}/8, shadow and song 150 all within 150 ms: '
+lamp_n = max(sum(f is not None for f in lamp[hz][GAME]) for hz in lamp)
+ok = lamp_n <= 1 and all(f is not None and f <= 2 for f in shadow[GAME] + sing[150][GAME])   # chunk index 2 = 150 ms
+bad = lamp_n >= 3 or any(f is None or f > 3 for f in shadow[GAME])                         # > 200 ms
+print(f'\n{GAME}: lamp jumps in at most {lamp_n}/8, shadow and song 150 all within 150 ms: '
       + ('PASS' if ok and not bad else 'FAIL' + (' (falsified)' if bad else ' (below prediction)')))

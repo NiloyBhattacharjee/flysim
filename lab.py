@@ -74,11 +74,14 @@ CHUNK_MS = 50
 FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating)
 FEED_HZ, ESCAPE_HZ, TOUCH_HZ, PAIN_AVOID = 20, 60, 30, 0.25
 # It jumps when the escape neuron's mean over the last ESCAPE_MS (two 50 ms chunks: 6 spikes) reaches ESCAPE_HZ. A
-# readout rule picked from a pilot, not a property of the giant fiber, and it adds 50 ms of latency. Over one chunk
-# (3 spikes) Poisson flicker crossed it: a heat lamp beside it holds DNp01 at ~14 Hz and it jumped in 4/8 seeds within
-# 5 s (150 Hz: 8/8); over 100 ms 0/8, while the shadow still jumps 8/8 at 100 ms and song 150 Hz 8/8
-# (experiments/false_escape.py). Song 75 Hz falls from 8/8 to 2/8 in 5 s, and the eye-seen loom (~5 Hz mean) 3/8 to 1/8.
+# readout rule picked from a pilot, not a property of the giant fiber (in real flies the timing of its spikes, not a
+# rate held for 100 ms, selects the short takeoff: von Reyn et al. 2014), and it adds 50 ms of latency. Over one chunk (3 spikes) Poisson flicker crossed it: a heat lamp beside it
+# holds DNp01 at ~14 Hz and it jumped in 4/8 seeds within 5 s (150 Hz: 8/8); over 100 ms 0/8, while the shadow still
+# jumps 8/8 at 100 ms and song 150 Hz 8/8 (experiments/false_escape.py). The cost: song 75 Hz falls from 8/8 to 2/8,
+# and the eye-seen loom, a real collision-timed burst (busiest 100 ms ~40 Hz, median of 8), from 3/8 to 1/8. 40 Hz
+# over 100 ms would keep the loom (6/8) but lets the lamp back in (5/8, 8/8) and the walking floor (5.6% of chunks).
 ESCAPE_MS = 100
+assert ESCAPE_MS == 2 * CHUNK_MS, 'World.react keeps one previous chunk (run_prev)'
 # frustration (an added layer on top of the connectome model; per 50 ms brain update)
 FRUSTRATE_BLOCKED, FRUSTRATE_BUMP, CALM_EATING, CALM_DECAY = 0.012, 0.08, 0.03, 0.995
 GIVE_UP_AT, GIVE_UP_FOR = 0.8, 80       # gives up at 80% and ignores food for 4 s
@@ -200,7 +203,7 @@ class World:
         self.touch = 0             # chunks of touch input left after a bump
         self.eating = False
         self.escaped = 0
-        self.run_prev = 0.0         # the escape neuron's rate in the chunk before (ESCAPE_MS)
+        self.run_prev = self.run_100 = 0.0   # escape neuron: last chunk's rate, and its mean over ESCAPE_MS (the meters)
         self.eaten = 0
         self.probing = False
         self.motor = None          # 'back' (MDN) or 'fwd' (DNp09) while a walking command neuron fires
@@ -469,6 +472,7 @@ class World:
         events = []
         cmd = cmd or {}
         gf, self.run_prev = (run_hz + self.run_prev) / 2, run_hz      # its 100 ms mean (ESCAPE_MS)
+        self.run_100 = gf
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
         self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
@@ -1158,7 +1162,7 @@ class LabScreen(Screen):
         self.query_one(BrainMap).show(idx, np.maximum(rates[idx], 30), self.colour[idx])
         if 'escape' in events:
             self.flash = f'[b {VOID}]It ran! Its escape neuron fired at {run:.0f} Hz and it jumped clear of the shadow.[/]'
-        self.paint_boxes(eat, run)
+        self.paint_boxes(eat, w.run_100)                 # RUN: the 100 ms mean the jump is decided on
         self.query_one('#why', Static).update(self.explain(eat, run))
         self.draw_signals(int((rates > 0).sum()))
         self.draw_memory()

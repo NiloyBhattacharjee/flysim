@@ -2675,7 +2675,7 @@ func update_ui(m: Dictionary) -> void:
     var hh := float(m["clock"])
     ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
     var eat := float(m["eat"])
-    var run := float(m["run"])
+    var run := float(m.get("run_100", m["run"]))      # the giant fiber over 100 ms: what the jump is decided on
     ui.bar_eat.value = clampf(eat / 1.5, 0, 100)
     ui.val_eat.text = ("latched  " if m.get("latch", false) else ("yes  " if eat >= 20 else "")) + "%d Hz" % int(eat)
     ui.bar_run.value = clampf(run / 2.0, 0, 100)
