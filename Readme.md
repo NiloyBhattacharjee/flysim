@@ -510,8 +510,9 @@ What is added on top, and labelled as such in the game:
   faster with warmth and silent with cold through the wiring, and in the morning their firing counts as a wake vote
   (a rule; Alpert et al. 2020, see *Cold mornings*).
 - **The male** is scripted. Only her response is the brain: his song drives her hearing organ at about
-  360 Hz and her escape neuron to about 60 Hz. A nearby male (song at 150 Hz) still startles her into a jump
-  within 100 ms; a distant one (75 Hz) did so in 8 of 8 runs under the old 50 ms readout and now in 2 of 8 within 5 s. Her courtship-decision neurons (pC1, vpoEN) never respond.
+  360 Hz and, from a male beside her (150 Hz into the hearing cells), her escape neuron to ~67 Hz on average
+  (`experiments/false_escape.py`), so she jumps within 100 ms. A distant male (75 Hz into the hearing cells) drives it
+  to ~40 Hz: she jumped in 8 of 8 runs under the old 50 ms readout and now in 2 of 8 within 5 s. Her courtship-decision neurons (pC1, vpoEN) never respond.
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 
@@ -723,12 +724,29 @@ the first chance jump came within 0.3-2 s in half the seeds beside it and 0.1-2.
 60-80 Hz from the wiring. Real flies don't jump from innocuous warmth (Xu et al. 2006, Genes
 Brain Behav 5:602), and the giant fiber is the high-threshold escape (von Reyn et al. 2014, Nat Neurosci 17:962). The
 game now jumps when DNp01's mean over 100 ms (this chunk and the one before: 6 spikes) reaches 60 Hz, a readout rule
-picked from a pilot, not a property of the giant fiber, which adds 50 ms to every escape. `experiments/false_escape.py`
-(seeds 4-11, 5 s each, the game's brain), jumps with the old / new readout: lamp beside it (117 Hz) 4/8 / 0/8, lamp
-under it (150 Hz) 8/8 / 0/8, the shadow 8/8 at 50 ms / 8/8 at 100 ms, the male's song at 150 Hz 8/8 at 50 ms / 8/8 at
-100 ms, at 75 Hz 8/8 / 2/8, nothing 0 / 0. Seen through the eyes (`false_escape.py eyes`, vision.py's loom at the
-game's gains) the loom drives DNp01 only ~5 Hz on average and jumped 3/8 / 1/8: those eye-only jumps were mostly the
-same counting noise; the game's shadow drives LPLC2 directly and still jumps every time, 50 ms later.
+picked from a pilot, not a property of the giant fiber, which adds 50 ms to every escape. Neither readout is
+physiological: in real flies the timing of the giant fiber's spikes relative to parallel escape circuits, not a rate
+held over 50 or 100 ms, selects the short-mode takeoff, and the giant fiber has the higher activation threshold (von
+Reyn et al. 2014). `experiments/false_escape.py` (seeds 4-11, 5 s each, the game's brain) counts jumps under three
+readouts, 60 Hz over 50 ms (old) / 60 Hz over 100 ms (now) / 40 Hz over 100 ms (tested):
+
+| | old | now | 40 Hz / 100 ms |
+|---|---|---|---|
+| lamp beside it (117 Hz) | 4/8 | 0/8 | 5/8 |
+| lamp under it (150 Hz) | 8/8 | 0/8 | 8/8 |
+| shadow | 8/8 at 50 ms | 8/8 at 100 ms | 8/8 at 50-100 ms |
+| male's song 150 Hz | 8/8 at 50 ms | 8/8 at 100 ms | 8/8 at 100 ms |
+| male's song 75 Hz | 8/8 | 2/8 | 8/8 |
+| loom seen through the eyes | 3/8 | 1/8 | 6/8 |
+| walking floor (6.7 mm/s, share of 50 ms chunks) | 2.9% | 0.0% | 5.6% |
+| nothing, eye-seen recede or sweep | 0 | 0 | 0 |
+
+The cost of "now" is the eye-seen loom (`false_escape.py eyes`, vision.py's loom at the game's gains): its DNp01 is a
+real collision-timed burst in the last ~250 ms before contact (busiest 100 ms 20-60 Hz, median 40; recede and sweep 0
+there), and the old jumps came at 1000-1050 ms, locked to collision. 100 ms at 60 Hz loses most of it (3/8 -> 1/8).
+40 Hz over 100 ms would keep it (6/8) but lets the lamp and the walking floor back in, so the game keeps 60 Hz: no
+false jumps from warmth, at the price of a weaker eye-only loom escape. The game's shadow drives LPLC2 directly and
+still jumps every time, 50 ms later.
 
 **Escape direction** (tried and not used). Flies take off away from a looming stimulus (Card & Dickinson 2008, Curr
 Biol 18:1300, among others, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
