@@ -234,6 +234,7 @@ on the fly and its live brain. On the right:
 | **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. A cold room makes it sleep more in the morning through its clock neurons DN1a, and a warm one keeps it up (see *Cold mornings*). |
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
 | **Virgin or mated** | *Mate her / virgin again* toggles it (she starts a virgin). A virgin's SAG neurons drive her mating-status neurons pC1 and her acceptance neuron DNp37 (vpoDN) through the wiring; mated, they fall silent. |
+| **Provoke her** | Sets her aggressive arousal to 1; it decays over 25 s. While it lasts her pC1d fire, and through the wiring they drive her aIPg aggression neurons and DNa11. The loop holds nothing on its own, so the lasting part is the decay rule, not the wiring (see *Aggression*). |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
 | **Thirst** | Thirst rises slowly (a third as fast as hunger) and falls as it drinks. A thirsty fly on water drinks; a quenched one ignores it. Bitter in the water stops it. |
@@ -381,7 +382,7 @@ What is added on top, and labelled as such in the game:
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, and both its cells are on the right, so right-side taste runs away there
-  (philshiu/Drosophila_brain_model#11): 426 neurons vs 335 with il3LN6 fixed (`python sim.py`, one seed, and she is a
+  (philshiu/Drosophila_brain_model#11): 424 neurons vs 334 with il3LN6 fixed (`python sim.py`, one seed, and she is a
   virgin there, as the game ships), and 720 vs 298 on the same seed once mated. How far it runs swings with the seed
   and with her mating status: over seeds 1-7 (`set PYTHONPATH=. && .venv\Scripts\python experiments\mated.py`, last block) the
   right-side spread averages 456 published / 349 corrected in a virgin (ranges 359-696 / 299-381) and 797 / 304 mated
@@ -560,6 +561,25 @@ What is added on top, and labelled as such in the game:
   has SAG drive the GABA oviIN, which holds back the egg-laying DNs, but v783 has 0 SAG -> oviIN synapses, and with
   oviEN (candidate SMP550) at 100 Hz the oviDNs keep 86-100% of their mated rate in a virgin. One side effect: a
   virgin's SAG input shrinks the published wiring's right-taste runaway (*Corrected wiring*).
+- **Aggression: a loop that holds nothing.** pC1d is the top presynaptic input to the aIPg neurons, which drive female
+  aggression, and aIPg type 1 wires back onto pC1d (Schretter, Aso, Robie et al. 2020, eLife 9:e58942). Both halves are
+  in v783: pC1d -> aIPg1 +377 synapses, aIPg2 +350, aIPg3 +83, aIPg4 +12, and back aIPg1 -> pC1d +179, plus
+  pC1d -> DNa11 +215. aIPg is hemibrain_type only here (aIPg1 = CB2131, aIPg2 = CB1127 + CB2204, aIPg3 = CB2258,
+  aIPg4 = CB1877). pC1d's own inputs are mostly inhibitory AVLP/AOTU cells, so *Provoke her* is a rule: it sets anger
+  to 1, driving pC1d at 100 Hz, and anger decays to 0 over 25 s. In the game that gives pC1d 110 Hz, aIPg1 20 Hz and
+  DNa11 40 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at 60 Hz drives
+  aIPg1 13/14/11 Hz, aIPg2 25/19/22 and DNa11 26/18/21 (prediction aIPg1 >= 8, aIPg2 >= 15: PASS); aIPg1 at 100 Hz
+  drives pC1d back to 50/47/43 Hz (>= 30: PASS), so the loop closes. It is specific: her mating-status SAG input at
+  40 Hz leaves every aIPg type at 0 Hz while pC1a reaches 32/29/29 Hz (SAG -> aIPg1 and SAG -> pC1d are both 0
+  synapses). And it runs through pC1d: with pC1d silenced, aIPg1 at 100 Hz leaves aIPg2 at 0/0/0 and DNa11 at 0/0/0
+  (from 14/11/14 and 6/6/6) — DNa11 has no synapse from aIPg1 at all, it is reached only back through pC1d.
+  **The pre-registered negative is the finding**: after a 500 ms pC1d drive, every one of aIPg1-4, pC1d, pC1e and
+  DNa11 is at 0 Hz in the first 100 ms chunk and every chunk after, in 3/3 seeds. Schretter's persistence (females
+  kept fighting for tens of seconds after the light went off) was aIPg-driven and explicitly *not* seen from pC1d, and
+  this model has only fast synapses, so there is nothing to hold it: **the anger that lasts in the game is the decay
+  rule, not the wiring.** Other limits: aIPg3, aIPg4 and pC1e never fire at all here; no published function was found
+  for DNa11, so it is a readout, not a claim; DNa11 moves nothing (no nerve cord); and the game has no rival, so the
+  provocation is scripted and the fighting is not simulated.
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 
