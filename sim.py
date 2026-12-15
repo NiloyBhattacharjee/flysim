@@ -281,6 +281,8 @@ class Sim:
 
     # ---- player commands from the game
     def command(self, c):
+        if not isinstance(c, dict):         # parsed JSON from the game: `[]`, `5` or `"x"` must not kill the brain
+            return
         w, name = self.world, c.get('name', '')
         cmd = c.get('cmd')
         if cmd == 'action':
@@ -959,6 +961,7 @@ def self_check():
     print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
+    assert all(s.command(bad) is None for bad in ([], 5, 'x', None)), 'non-object JSON must not reach command()'
     s.command({'cmd': 'action', 'name': 'provoke'})
     peak = dict.fromkeys(('pc1d', 'aipg1', 'dna11'), 0.0)
     for _ in range(10):
