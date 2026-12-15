@@ -3,7 +3,7 @@
 Steck et al. 2018 eLife 7:e31625: taste-peg GRNs respond to yeast and are needed to sustain yeast feeding bursts
 (sensillar GRNs initiate them); amino-acid deprivation raises the gain of yeast GRNs. Pegs = claw_tpGRN + dorsal_tpGRN.
 Direct conditions drive the receptors at fixed rates; game conditions take their input from lab.World.senses() after
-give('yeast') at protein_hunger 0 / 0.5 / 1 (and weak sugar = World sugar at hunger 0). Seeds 1-3, 1 s from rest, the
+give('yeast') at protein_hunger 0 / 0.5 / 1 (and weak sugar = World sugar at hunger 0). Seeds 1-3, 1 s from rest,
 the game's wiring without the DN1a bias sim.py adds (a rerun with it changed no verdict); MN9 = max cell.
 Prediction (journal, 2026-12-14 item 13): weak sugar (LB3c 60) + pegs 60 drives MN9 >= 1.8x weak sugar alone in 3/3;
 pegs alone at 120 Hz stay < FEED_HZ in 3/3. Falsified if the ratio is < 1.3 in 2 of 3 seeds.

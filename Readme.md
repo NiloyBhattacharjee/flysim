@@ -713,7 +713,7 @@ equally (118-130 / 18-21 Hz left, 122-134 / 20-25 right), and matched drive does
 inhibits the right DNa01 (-1,525 rate x synapses); right heat holds DNg74_a to +6/+4 Hz through CB0534 (right, about
 -5,300); and DNg74_a(left) -> DNa01(right) has 73 inhibitory synapses against 46 in the mirror. Silencing DNg74_a (a
 lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives 1/10, 1/9, 0/8, like right heat (12/0,
-12/0, 11/0). But it is weak: 5-10 Hz at 117 Hz (right 14-16 at 200), against the 60 Hz the game's DNa02 rule needs
+12/0, 11/0). But it is weak: 5-11 Hz at 117 Hz (right 14-16 at 200), against the 60 Hz the game's DNa02 rule needs
 to turn, so the game does not read DNa01; a lamp is felt (DNb05, Mind) but not fled.
 Nor is it jumped from. Through the wiring a lamp does reach the escape neuron DNp01 (giant fiber), but only to 14-16 Hz
 on average (0 with nothing; a damp patch never made it jump in review runs): VP2_adPN (left) -> PVLP151 (97 synapses) -> DNp01 (190), and
