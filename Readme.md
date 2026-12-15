@@ -405,8 +405,23 @@ What is added on top, and labelled as such in the game:
   this model: sugar (LB3c) and bitter make 0 synapses onto any of the 307 PAM or 16 PPL1 cells, and at the game's
   150 Hz they leave every one of them at 0 Hz (3/3 seeds). A smell is different, and does drive them (next bullet);
   the labelled rule is there for the taste half, not because the dopamine cells are quiet. Memories fade
-  over time, and meeting a smell with nothing following weakens the memory (extinction) — a flat decay, not the
-  compartment-specific dopaminergic event Felsenberg et al. 2018 describe.
+  over time, and meeting a smell with nothing following weakens the memory (extinction).
+- **Extinction is driven by the dopamine the model is already computing**, per compartment, not by a flat constant
+  (`experiments/dan_extinction.py`, seeds 4-6). With no reward or punishment, each KC->output synapse now relaxes in
+  proportion to the dopamine arriving at its own output neuron in that same 50 ms. All 96 output neurons get PAM/PPL1
+  input; the dopamine onto them is spread over the types (PAM06 12.0%, PAM08 11.5%, PAM11 10.4%, PAM05 9.5%,
+  PPL103 9.4%), and PPL107 — the strongest odour-driven dopamine cell, and the one *not* fed by Kenyon cells — is only
+  1.34% of it (PPL102 0.72%), so the weighting is not a lateral-horn cell in disguise. Measured at the output neurons
+  that hold each memory: fruity 6.56 Hz per synapse, musty 0.56, sugar 0.00, bitter 0.00. So after the same 20 chunks
+  of smell + punishment, 40 chunks of the smell alone give fruity's memory back at 0.48-0.52% per chunk and musty's at
+  0.03-0.06% (7.7-15.9x, prediction >= 3x: PASS); with every PAM and PPL1 cell silenced fruity keeps 3.8-4.1% of its
+  rate (prediction <= 50%: PASS), i.e. the forgetting really is carried by the rates. On the old flat constant all
+  three read 1.00%/chunk. What is a rule, not wiring: the Hz-to-plasticity conversion itself (`fastbrain.DA_REF`, 7 Hz
+  per synapse counts as full extinction, rounded up from fruity's 6.56). What is not claimed: Felsenberg et al. 2018
+  (Cell 175(3):709) run extinction through *reward* dopamine cells, while this model's odour-driven pattern leans on
+  punishment cells; "dopamine" here is only the spike rate of a cell labelled dopaminergic, with no neuromodulation;
+  and FlyWire's PPL1xx numbering is not matched to hemibrain compartment names, so no compartment is named. A taste
+  drives no dopamine cell at all, so a taste-held memory can never be unlearned this way — it only decays at the floor.
 - **Dopamine answers a smell**, and a different set of cells per smell, through the wiring alone, with no teaching
   button pressed (`experiments/dan_odour.py`, seeds 4-6, 1 s, the game's 150 Hz on the receptors; per-seed max Hz,
   while the in-game chart reads one 50 ms chunk and so peaks higher, PPL106 around 80 Hz).
@@ -552,7 +567,7 @@ What is added on top, and labelled as such in the game:
   (Wang et al. 2021, Nature 589:577). The sensory neurons are in the nerve cord, not in v783, so the input is a rule:
   a virgin's SAG fire at 40 Hz (the real rate is unknown), a mated female's at 0; *Mate her / virgin again* toggles it. The rest is
   wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 382; vpoEN -> DNp37 169. In the game a virgin's
-  pC1a fire ~27 Hz and DNp37 ~22 Hz (`python sim.py`), a mated female's 0 and 0. `experiments/mated.py` (seeds 4-6,
+  pC1a fire ~36 Hz and DNp37 ~31 Hz (`python sim.py`), a mated female's 0 and 0. `experiments/mated.py` (seeds 4-6,
   vpoEN driven at 50 Hz in place of song): DNp37 15/15/12 Hz mated, 45/42/43 virgin (2.8-3.6x, prediction >= 2x:
   PASS), while DNp13, which vpoEN also drives but pC1 doesn't, stays the same (0.94-1.04x). Its pC1a clause passes
   with nothing to spare: virgin pC1a 30/32/33 Hz against a >= 30 Hz prediction, i.e. seed 4 is exactly on the line. Limits: the game's song
@@ -569,8 +584,8 @@ What is added on top, and labelled as such in the game:
   inhibitory), but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
   AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; `experiments/aggression.py` prints them), so there is nothing in
   there to drive a provocation and *Provoke her* is a rule: it sets anger to 1, driving pC1d at 100 Hz, and anger
-  decays to 0 over 25 s. Like her mating status, that drive ignores sleep. In the game it gives pC1d 110 Hz, aIPg1
-  20 Hz and DNa11 40 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at
+  decays to 0 over 25 s. Like her mating status, that drive ignores sleep. In the game it gives pC1d 160 Hz, aIPg1
+  37 Hz and DNa11 50 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at
   60 Hz drives aIPg1 13/14/11 Hz, aIPg2 25/19/22 and DNa11 26/18/21 (prediction aIPg1 >= 8, aIPg2 >= 15: PASS); at the
   game's own 100 Hz, aIPg1 28/27/25, aIPg2 44/34/35, DNa11 43/30/30; and aIPg1 at 100 Hz drives pC1d back to
   50/47/43 Hz (>= 30: PASS), so the loop closes. It is specific: her mating-status SAG input at 40 Hz leaves aIPg1 and
