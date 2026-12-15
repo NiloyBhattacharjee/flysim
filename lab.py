@@ -6,7 +6,7 @@ only, there is no leg circuitry), and its real brain decides when to override th
   RUN   escape neuron DNp01 (giant fiber) fires              -> it jumps away
   PAIN  its pain circuits light up (it stepped on bitter)    -> it turns away
   TOUCH its head-bristle touch neurons fire (it bumped into something) -> it backs off
-What it senses drives real sensory neurons: taste LB3c/LB1a-d/LB3d/LB3a, touch BM_*, looming LPLC2.
+What it senses drives real sensory neurons: taste LB3c/LB1a-d, salt LB3b (+ LB1e for brine), water (Shiu's 18 cells), touch BM_*, looming LPLC2.
 Pleasure/pain = neurons that respond only to good / only to bad things (see valence.py).
 Smell and heat are left out: in this model they set off a runaway in the antennal lobe.
 
@@ -29,6 +29,7 @@ from textual.widget import Widget
 from textual.widgets import Button, Footer, Static
 
 import valence
+from brain import WATER
 from brainmap import BrainMap, VOID, AMBER, BONE, DIM, BLOOD, PINK, RED, GREEN, YELLOW, RAINBOW
 
 BITTER = ['LB1a', 'LB1b', 'LB1c', 'LB1d']
@@ -49,25 +50,50 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 # (Gaudry et al. 2013) is already in the wiring, so the model adds no bias of its own.
 ANTENNA = 0.075
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
-SENSOR_TYPES = ['LB3c', 'LB3d', 'LB3a', 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
+PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg GRNs (yeast)
+SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, *PEGS, 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
-FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'bitter': RED, 'water': BLUE}
+FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'brine': '#ff8c1a', 'yeast': '#c89b5a', 'bitter': RED, 'water': BLUE}
 FOOD = {  # kind -> (taste neuron types, icon, floor colour)
     'sugar': (['LB3c'], '▓▓', '#4a2600'),
-    'salt': (['LB3d'], '▓▓', '#3a3300'),
+    # salt both ways (Jaeger et al. 2018 eLife 7:e37167): low salt excites sweet GRNs, high salt adds bitter and
+    # Ppk23-glut GRNs, which make it aversive. Weak salt: LB3b ('sugar/low_salt'). Brine adds LB1e, the only
+    # GRN class FlyWire labels 'glutamate' (our Ppk23-glut candidate; its predicted transmitter is acetylcholine). Bitter cells are left out of brine: LB1e alone vetoes it.
+    # LB3d is unused: v783 labels it 'high_salt/heavy_metal' but its wiring is MN9's strongest driver (label and
+    # wiring disagree).
+    'salt': (['LB3b'], '▓▓', '#3a3300'),
+    'brine': (['LB3b', 'LB1e'], '▓▓', '#3a1a00'),
+    # yeast (Steck et al. 2018 eLife 7:e31625): sensillar GRNs start a yeast meal, taste-peg GRNs sustain it, and
+    # amino-acid deprivation raises the pegs' gain. Its sugar part is LB3c at a low rate (a rule: yeast's sensillar
+    # receptors are not labelled in v783); pegs fire YEAST_HZ x (1 + protein hunger) (gain rule after Steck).
+    'yeast': (['LB3c'] + PEGS, '▓▓', '#3a2a10'),
     'bitter': (BITTER, '▓▓', '#4a0018'),
-    'water': (['LB3a'], '≈≈', '#002a5a'),
+    'water': ([WATER], '≈≈', '#002a5a'),
 }
 CHUNK_MS = 50
 FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating)
 FEED_HZ, ESCAPE_HZ, TOUCH_HZ, PAIN_AVOID = 20, 60, 30, 0.25
+# It jumps when the escape neuron's mean over the last ESCAPE_MS (two 50 ms chunks: 6 spikes) reaches ESCAPE_HZ. A
+# readout rule picked from a pilot, not a property of the giant fiber (in real flies the timing of its spikes, not a
+# rate held for 100 ms, selects the short takeoff: von Reyn et al. 2014), and it adds 50 ms of latency. Over one chunk (3 spikes) Poisson flicker crossed it: a heat lamp beside it
+# holds DNp01 at ~14 Hz and it jumped in 4/8 seeds within 5 s (150 Hz: 8/8); over 100 ms 0/8, while the shadow still
+# jumps 8/8 at 100 ms and song 150 Hz 8/8 (experiments/false_escape.py). The cost: song 75 Hz falls from 8/8 to 2/8,
+# and the eye-seen loom, a real collision-timed burst (busiest 100 ms ~40 Hz, median of 8), from 3/8 to 1/8. 40 Hz
+# over 100 ms would keep the loom (6/8) but lets the lamp back in (5/8, 8/8) and the walking floor (5.6% of chunks).
+ESCAPE_MS = 100
+assert ESCAPE_MS == 2 * CHUNK_MS, 'World.react keeps one previous chunk (run_prev)'
 # frustration (an added layer on top of the connectome model; per 50 ms brain update)
 FRUSTRATE_BLOCKED, FRUSTRATE_BUMP, CALM_EATING, CALM_DECAY = 0.012, 0.08, 0.03, 0.995
 GIVE_UP_AT, GIVE_UP_FOR = 0.8, 80       # gives up at 80% and ignores food for 4 s
 ATTENTION_LOSS = 0.6                    # at 100% frustration its taste input is cut by 60%
 STIM_HZ = 150
 # heat lamps and cold spots: felt by the antenna's temperature receptors, more on the side facing them
-TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b']}
+# and damp or dry patches, felt the same way by the hygroreceptors: moist (Ir68a, VP5) and dry (Ir40a, VP4) cells
+# (Knecht et al. 2017), at STIM_HZ at the source like heat and cold (a rule, like wind's). Through the wiring moist air
+# drives its own side's DNb05 (~75 Hz beside a patch; dry only 15-35, and heat and vision drive it too). DNp44 barely
+# fires at game rates (0-5 Hz; ~20 needs VP5 at 250 Hz) and dry air's GABA PNs (VP4_vPN) silence it
+# (experiments/humidity.py). Nothing reaches thirst; dry air raising thirst is a rule (dry_air).
+TEMP_TYPES = {'heat': ['TRN_VP2'], 'cold': ['TRN_VP3a', 'TRN_VP3b'], 'moist': ['HRN_VP5'], 'dry': ['HRN_VP4']}
 TEMP_RANGE = 4.0                                                      # fall-off in cells
 # room temperature (a rule): 25 C is neutral and drives nothing, as before. Warmer drives both antennae's heat
 # receptors, colder their cold receptors, reaching full strength ROOM_SPAN degrees away.
@@ -105,8 +131,34 @@ DN1A_TONIC_HZ, DN1A_MORNING_HZ, DN1A_WAKE, DN1A_HOURS, DN1A_BAND = 10.0, 11.0, 0
 SONG = ['JO-A*', 'JO-B*']
 MALE_SMELLS = ['ORN_DA1', 'ORN_VA1v']             # cVA, and male cuticle smells
 SONG_RANGE = 4
+# virgin or mated (a rule): in a virgin the ascending SAG neurons (FlyWire AN_SMP_2) fire, relaying her uterine sex-peptide
+# sensory neurons, which sit in the nerve cord, not in v783; the male's sex peptide silences both (Wang et al. 2020
+# Nature 579:101). So a virgin's SAG get SAG_HZ, tonic (the real rate is unknown: 40 is a choice), a mated female's 0.
+# What follows is wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 (vpoDN, vaginal plate opening,
+# i.e. accepting a male; Wang et al. 2021 Nature 589:577) 382 (experiments/mated.py).
+SAG, SAG_HZ = 'AN_SMP_2', 40
+# aggressive arousal (a rule). pC1d is the top presynaptic input to the aIPg neurons and aIPg1 wires back to it
+# (Schretter, Aso, Robie et al. 2020, eLife 9:e58942). Activating aIPg kept females fighting for tens of seconds
+# after the light went off; that persistence was explicitly NOT seen from pC1d, and this model has only fast synapses,
+# so the loop holds nothing past ~100 ms (experiments/aggression.py, the pre-registered negative). The lasting part is
+# therefore this decay, not wiring: provoking her sets anger to 1 and it falls to 0 over ANGER_SECONDS, driving pC1d at
+# PC1D_HZ * anger. pC1d's input is an even split by synapse count (+3387 excitatory, -3418 inhibitory, 50.2%
+# inhibitory) but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
+# AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; printed by experiments/aggression.py), so nothing in there is a
+# plausible provocation drive and its rate has to be a labelled choice, like SAG's 40 Hz.
+PC1D, PC1D_HZ, ANGER_SECONDS = 'pC1d', 100, 25
 # hunger: starved flies' sugar neurons respond more and their bitter neurons less (Inagaki et al. 2012, 2014)
 HUNGER_START, HUNGER_RISE, HUNGER_PER_BITE = 0.7, 0.0004, 0.005     # per 50 ms; 0 -> 1 in about 2 minutes
+# thirst (an added rule, like hunger): it scales the water cells' input, 45 Hz quenched to 255 Hz parched. Drinking
+# itself is wiring: Shiu's water cells reach MN9 only above ~190 Hz. Thirst also dims sugar (ISN logic, Jourjine et al.
+# 2016), a rule too: in this wiring the ISNs' 2-hop path to MN9 is -13 synapses and they slightly raise water's MN9.
+THIRST_START, THIRST_RISE, THIRST_PER_SIP = 0.3, HUNGER_RISE / 3, 0.01
+# protein hunger (a rule, like hunger): it scales only the taste pegs, 40 Hz sated to 80 Hz deprived (kept <= 80:
+# past that the pegs alone drive MN9 less, experiments/yeast.py). Rises over ~8 minutes, falls per yeast bite.
+PROTEIN_START, PROTEIN_RISE, PROTEIN_PER_BITE = 0.5, HUNGER_RISE / 4, 0.01
+# LB3c 30 (not 60): alone it gives MN9 0-3 Hz, so the pegs decide; with pegs 40 it hovers at FEED_HZ (13-20), with
+# pegs 80 it eats (32-45). At LB3c 60 the fly ate yeast as hard sated as starved (35-47 vs 41-52).
+YEAST_HZ = {'LB3c': 30, 'claw_tpGRN': 40, 'dorsal_tpGRN': 40}
 # descending command neurons that drive walking (Bidaye et al. 2014, 2020; Rayshubskiy et al. 2020)
 FLY_SPEED = 20                 # cells per 50 ms of flight: 0.8 m/s in the 2 mm-cell bedroom
 FLY_TURN = 1 / 600             # radians of course change per Hz of DNa02 left-right difference, per 50 ms
@@ -130,11 +182,15 @@ class World:
     def __init__(self, w=52, h=24):
         self.w, self.h = w, h
         self.hunger = HUNGER_START
+        self.thirst = THIRST_START
+        self.protein_hunger = PROTEIN_START
         self.clock, self.day = 8.0, 1    # hours; lights on 06:00-20:00
         self.pressure = 0.2              # sleep need 0..1.5 (over 1 = sleep-deprived)
         self.asleep = False
         self.keep_awake = False
         self.room_c = ROOM_C             # room temperature, C (see ROOM_C)
+        self.mated = False               # virgin until you mate her (see SAG_HZ)
+        self.anger = 0.0                 # aggressive arousal 0..1: provoke her and it decays (see ANGER_SECONDS)
         self.dn1a = DN1A_MORNING_HZ      # DN1a firing, smoothed (Hz): the morning wake vote
         self.solid = []                  # (x0, y0, x1, y1) cell rectangles, end exclusive: furniture its feet can't cross
         self.surfaces = []               # raised places it can fly to and walk on: {'name', 'z' (cells up), 'rect', 'solid'}
@@ -143,7 +199,7 @@ class World:
     def reset(self):
         self.items = {}            # (x, y) -> [kind, amount]; the fly can walk onto food and puddles
         self.glass, self.rocks = set(), set()
-        self.temps = {}            # (x, y) -> 'heat' | 'cold'
+        self.temps = {}            # (x, y) -> 'heat' | 'cold' | 'moist' | 'dry'
         self.smells = {}           # (x, y) -> odor: a smell source with no taste (a vinegar drop)
         self.wind = None           # (direction it blows from, map radians like DIRS; speed 0..1), or None
         self.male = None          # {'pos': (x, y), 'heading': k} while a male courts her
@@ -165,6 +221,7 @@ class World:
         self.touch = 0             # chunks of touch input left after a bump
         self.eating = False
         self.escaped = 0
+        self.run_prev = self.run_100 = 0.0   # escape neuron: last chunk's rate, and its mean over ESCAPE_MS (the meters)
         self.eaten = 0
         self.probing = False
         self.motor = None          # 'back' (MDN) or 'fwd' (DNp09) while a walking command neuron fires
@@ -277,10 +334,15 @@ class World:
     def senses(self):
         rates = {}
         attention = 1 - ATTENTION_LOSS * self.frustration
-        gain = {'sugar': attention * (0.35 + 0.65 * self.hunger), 'bitter': 1.0 - 0.5 * self.hunger}
+        gain = {'sugar': attention * (0.35 + 0.65 * self.hunger) * (1 - 0.4 * self.thirst),
+                'bitter': 1.0 - 0.5 * self.hunger, 'water': attention * (0.3 + 1.4 * self.thirst)}
+        # ponytail: 7 water cells are LB3c, so sugar + water touching at once gives them two summed Poisson
+        # trains (rare in play); take the max per neuron if that ever matters.
         for kind in self.contact():
             for t in FOOD[kind][0]:
-                rates[t] = STIM_HZ * gain.get(kind, attention)
+                hz = (YEAST_HZ[t] * (1 + self.protein_hunger * (t in PEGS)) * attention if kind == 'yeast'
+                      else STIM_HZ * gain.get(kind, attention))
+                rates[t] = max(rates.get(t, 0.0), hz)            # sugar beside yeast: sugar's LB3c wins
         if self.touch:
             for t in TOUCH:
                 rates[t] = STIM_HZ
@@ -304,10 +366,15 @@ class World:
             for t in MALE_SMELLS:
                 rates[t] = SMELL_HZ * math.exp(-d / SMELL_RANGE)
         sleepy = AROUSAL_ASLEEP if self.asleep else 1 - 0.4 * min(1.0, max(0.0, self.pressure - 1.0))
-        return {t: hz * sleepy for t, hz in rates.items()}
+        out = {t: hz * sleepy for t, hz in rates.items()}
+        if not self.mated:                        # mating status is tonic, not a sense: arousal doesn't scale it
+            out[SAG] = SAG_HZ
+        if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
+            out[PC1D] = PC1D_HZ * self.anger
+        return out
 
     def temp_levels(self):
-        """How warm / cold each antenna feels (0..1 per side), from the strongest source of each kind."""
+        """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
         fx, fy = self.fly
         hx, hy = DIRS[self.heading]
         lx, ly = hy, -hx                                               # its left, on a y-down map
@@ -322,6 +389,11 @@ class World:
             old = out.get(kind, (0.0, 0.0))
             out[kind] = (max(old[0], left), max(old[1], right))
         return {k: v for k, v in out.items() if max(v) >= 0.05}
+
+    def dry_air(self):
+        """Dry air outweighs moist: thirst rises 2x (a rule; in the wiring dry air does not reach thirst)."""
+        air = self.temp_levels()
+        return max(air.get('dry', (0,))) > max(air.get('moist', (0,)))
 
     def wind_levels(self):
         """JO-C and JO-E drive (left, right antenna), 0..1, from the wind relative to its head (see WIND_TYPES)."""
@@ -413,7 +485,8 @@ class World:
         reward (PAM) and punishment (PPL1) dopamine cells; in this model that path is too weak, so the
         signal is delivered directly."""
         tastes = self.contact()
-        return (1.0 if ('sugar' in tastes or 'salt' in tastes) else 0.0, 1.0 if 'bitter' in tastes else 0.0)
+        return (1.0 if ('sugar' in tastes or 'salt' in tastes or 'yeast' in tastes) else 0.0,
+                1.0 if ('bitter' in tastes or 'brine' in tastes) else 0.0)
 
     # ---- decisions out
     def react(self, eat_hz, run_hz, touch_hz=0.0, pain=0.0, values=None, cmd=None):
@@ -421,7 +494,12 @@ class World:
         cmd: walking command neurons, {'back': MDN Hz, 'fwd': DNp09 Hz, 'turn': DNa02 left - right Hz}."""
         events = []
         cmd = cmd or {}
+        gf, self.run_prev = (run_hz + self.run_prev) / 2, run_hz      # its 100 ms mean (ESCAPE_MS)
+        self.run_100 = gf
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
+        self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
+        self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
+        self.anger = max(0.0, self.anger - CHUNK_MS / 1000 / ANGER_SECONDS)
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
         if self.shadow is not None:
@@ -449,7 +527,7 @@ class World:
                 f', steering {self.turning} (DNa02)' if self.turning else '')
             return events
         self.probing = eat_hz >= FEED_HZ                 # the feeding command reaches its mouth
-        if run_hz >= ESCAPE_HZ:                          # the escape neuron fired: it jumps, threat or not
+        if gf >= ESCAPE_HZ:                              # the escape neuron fired for 100 ms: it jumps, threat or not
             self.jump()
             self.doing = 'jumping away (escape)'
             self.free_to_walk = True
@@ -523,8 +601,14 @@ class World:
             if p != self.fly:
                 self.heading = DIRS.index((p[0] - self.fly[0], p[1] - self.fly[1]))
             self.items[p][1] -= 1
-            self.eaten += 1
-            self.hunger = max(0.0, self.hunger - HUNGER_PER_BITE)
+            if self.items[p][0] == 'water':
+                self.thirst = max(0.0, self.thirst - THIRST_PER_SIP)
+            else:
+                self.eaten += 1                          # bites only: sips don't count toward "Feed the fly"
+                if self.items[p][0] == 'yeast':
+                    self.protein_hunger = max(0.0, self.protein_hunger - PROTEIN_PER_BITE)
+                else:
+                    self.hunger = max(0.0, self.hunger - HUNGER_PER_BITE)
             if self.items[p][1] <= 0:
                 del self.items[p]
                 events.append('finished')
@@ -932,7 +1016,7 @@ def gauge(frac, colour, width=18):
 
 
 ACTIONS = [  # (id, label, css class)
-    ('sugar', 'Give it sugar', 'food'), ('salt', 'Give it salt', 'food'),
+    ('sugar', 'Give it sugar', 'food'), ('salt', 'Give it salt', 'food'), ('brine', 'Give it brine', 'danger'), ('yeast', 'Give it yeast', 'food'),
     ('water', 'Give it water', 'food'), ('bitter', 'Give it bitter poison', 'danger'),
     ('scare', 'Scare it once', 'danger'), ('keep', 'Keep scaring it', 'danger'),
     ('mouth', 'Cover its mouth', 'ctl'), ('glass', 'Glass in front of food', 'ctl'),
@@ -964,8 +1048,8 @@ class LabScreen(Screen):
         Binding('left', 'move(-1,0)', show=False, priority=True), Binding('right', 'move(1,0)', show=False, priority=True),
         Binding('w', 'walk', 'Walk on/off'), Binding('f', 'speed', 'Speed'), Binding('space', 'pause', 'Pause'), Binding('ctrl+q', 'app.quit', 'Quit'),
     ]
-    SENSES = [('sugar', ['LB3c'], AMBER), ('bitter', BITTER, RED), ('salt', ['LB3d'], YELLOW),
-              ('water', ['LB3a'], BLUE), ('touch', TOUCH, CYAN), ('shadow', ['LPLC2'], VOID),
+    SENSES = [('sugar', ['LB3c'], AMBER), ('bitter', BITTER, RED), ('salt', ['LB3b'], YELLOW), ('salt alarm', ['LB1e'], '#ff8c1a'),
+              ('water', [WATER], BLUE), ('touch', TOUCH, CYAN), ('shadow', ['LPLC2'], VOID),
               ('fruity', FRUITY, GREEN), ('musty', MUSTY, '#c8b84a')]
 
     def __init__(self, brain, map_xy):
@@ -1102,7 +1186,7 @@ class LabScreen(Screen):
         self.query_one(BrainMap).show(idx, np.maximum(rates[idx], 30), self.colour[idx])
         if 'escape' in events:
             self.flash = f'[b {VOID}]It ran! Its escape neuron fired at {run:.0f} Hz and it jumped clear of the shadow.[/]'
-        self.paint_boxes(eat, run)
+        self.paint_boxes(eat, w.run_100)                 # RUN: the 100 ms mean the jump is decided on
         self.query_one('#why', Static).update(self.explain(eat, run))
         self.draw_signals(int((rates > 0).sum()))
         self.draw_memory()
@@ -1147,7 +1231,8 @@ class LabScreen(Screen):
         if self.hurt >= 0.2:
             lines.append(f'[{RED}]Its pain circuits are lit ({100 * self.hurt:.0f}%).[/]')
         if tastes == ['water']:
-            lines.append(f'[{DIM}]Water reaches its taste neurons but nothing downstream responds: this model has no thirst.[/]')
+            lines.append(f'[{DIM}]Thirst {100 * w.thirst:.0f}% sets how hard its water cells fire (an added rule); '
+                         'whether that reaches the feeding neuron is the wiring.[/]')
         if w.doing.startswith('avoiding the'):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means pain, so it turns away before touching anything.[/]')
         elif w.doing.startswith('following the'):
@@ -1262,7 +1347,7 @@ class LabScreen(Screen):
 def check():
     random.seed(1)
     w = World()
-    w.hunger = 1.0                                                   # starving: full sugar response
+    w.hunger, w.thirst = 1.0, 0.0                                    # starving, not thirsty: full sugar response
     assert w.give('sugar') and w.contact() == ['sugar'] and w.senses()['LB3c'] == STIM_HZ
     w.hunger = 0.0                                                   # full: sugar barely registers
     assert w.senses()['LB3c'] < 0.4 * STIM_HZ
@@ -1273,6 +1358,14 @@ def check():
     start = w.fly
     w.react(eat_hz=80, run_hz=0)
     assert not w.eating and w.fly == start, 'covered mouth: wants to eat, does not walk off'
+    w.reset()
+    w.give('water')
+    w.thirst = 1.0                                                   # parched: water at 1.7x, sugar dimmed
+    assert w.senses()[WATER] == 1.7 * STIM_HZ
+    hunger = w.hunger
+    w.react(eat_hz=80, run_hz=0)
+    assert w.eating and w.thirst < 1.0 and w.hunger > hunger, 'a sip quenches thirst, not hunger'
+    w.thirst = THIRST_START
     w.reset()
     for p in w.around():
         w.place(*p, 'rock')
@@ -1287,6 +1380,8 @@ def check():
     assert set(BITTER) <= set(w.senses())
     w.react(0, 0, pain=0.8)
     assert w.doing == 'turning away from pain' and abs(w.fly[0] + 1 - (fx + 1)) + abs(w.fly[1] - fy) > 1, 'pain -> moves away from the bitter'
+    w.reset()
+    assert 'escape' not in w.react(0, run_hz=100) and 'escape' not in w.react(0, run_hz=0), 'one chunk of 5 spikes: no jump (ESCAPE_MS)'
     w.reset()
     w.scare()
     start = w.fly

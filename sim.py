@@ -16,19 +16,20 @@ import numpy as np
 import room
 import valence
 from mind import Mind
-from brain import super_classes, annotation
+from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D)
 import math
 from fastbrain import W_SYN, tonic_mv
 
-SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3d'], 'water': ['LB3a'], 'touch': TOUCH,
+SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': ['LB1e'], 'taste pegs': PEGS, 'water': [WATER], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
-          'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
+          'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'moist': TEMP_TYPES['moist'],
+          'dry': TEMP_TYPES['dry'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
           'sight': ['L1', 'L2', 'Mi1', 'Tm3', 'Tm1', 'Tm2', 'T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']}
 MISSIONS = [  # id, title, how, points
-    ('feed', 'Feed the fly', 'Give it sugar and let it eat 10 bites.', 100),
+    ('feed', 'Feed the fly', 'Give it food and let it eat 10 bites.', 100),
     ('scare', 'Make it run', 'Scare it with a shadow until it jumps away.', 100),
     ('bliss', 'Pure pleasure', 'Get its pleasure circuits to 90%.', 150),
     ('veto', 'Bitter wins', 'Give it sugar and poison together: bitter cancels the urge to eat.', 150),
@@ -128,7 +129,19 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
-            ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)')]
+            ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)'),
+            ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
+            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter DN (DNp42)'),
+            ('pc1a', 'pC1a', 'mating status (pC1a)'), ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)'),
+            # dopamine: a smell drives these through the wiring (experiments/dan_odour.py); a taste reaches none of them.
+            # PPL106/PPL101 come through the Kenyon cells, PPL107 from the lateral horn. Not compartment names.
+            ('ppl101', 'PPL101', 'dopamine PPL101 (KCs)'), ('ppl106', 'PPL106', 'dopamine PPL106 (KCs)'),
+            ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)'),
+            # aggression: provocation drives pC1d (a rule, lab.PC1D_HZ), the wiring the rest (experiments/aggression.py)
+            ('pc1d', 'pC1d', 'provoked (pC1d)'), ('aipg1', 'aIPg1', 'aggression aIPg1'),
+            ('dna11', 'DNa11', 'aggression DN (DNa11)')]
+DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
+CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1')                 # nor are pC1d and aIPg1: only DNa11 descends
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -161,6 +174,37 @@ def head_step(yaw, left_hz, right_hz, dt=CHUNK_MS / 1000):
     return max(-HEAD_MAX, min(HEAD_MAX, yaw))
 
 
+OCELLUS_TAU = 1.0       # s: the ocelli's light adaptation (a rule): how fast a steady darkness stops counting
+OCELLUS_FLOOR = 0.1     # dark floor (semi-saturation): dimming of a near-black view fades with it instead of reading as
+                        # total darkening forever (calibration knob, not measured)
+
+
+class Ocelli:
+    """The three ocelli, from the eyes' facet stream (an approximation: Godot renders no ocellus of its own). Each lateral
+    ocellus sees what its side's compound eye sees more than 30 degrees above the horizon (facet_dirs: +y up), the
+    median one what both eyes see up there and ahead. A labelled transduction rule, a deliberate double inversion: real
+    ocellar receptors depolarise to light and inhibit the L-neurons with histamine, so the L-neurons and DNp28 fire at
+    light-off (Hu, Reichert & Stark 1978; Simmons 2002). The model makes 262 of the 273 receptors excitatory, so here
+    DIMMING drives them: an ocellus's darkening against its ~1 s running mean, (mean - light) / (mean + OCELLUS_FLOOR),
+    times STIM_HZ. Two inversions cancel, and DNp28 fires at light-off, the real sign.
+    """
+
+    def __init__(self):
+        from vision import facet_dirs
+        l, r = facet_dirs(True).mean(1), facet_dirs(False).mean(1)        # hexals x (x right, y up, z back)
+        up, no = lambda d: d[:, 1] > 0.5, np.zeros(len(l), bool)
+        ahead = lambda d: up(d) & (d[:, 2] < -0.3)
+        m = np.array([np.r_[up(l), no], np.r_[no, up(r)], np.r_[ahead(l), ahead(r)]], float)
+        self.w, self.hexals, self.mean = m / m.sum(1, keepdims=True), len(l), None   # OCELLI order: left, right, median
+
+    def step(self, sight, seconds):
+        """sight: each eye's facet brightness (0..1, flyvis order). Returns {ocellus group: Hz}."""
+        light = self.w @ np.concatenate(sight)
+        mean = light if self.mean is None else self.mean
+        self.mean = mean + (light - mean) * seconds / OCELLUS_TAU
+        return dict(zip(OCELLI.values(), STIM_HZ * np.clip((mean - light) / (mean + OCELLUS_FLOOR), 0, 1)))
+
+
 class Sim:
     def __init__(self, brain, eyes=None):
         if hasattr(brain, 'set_bias'):                 # DN1a's clock-driven pacemaking, as a steady current (lab.DN1A_TONIC_HZ)
@@ -168,6 +212,10 @@ class Sim:
         self.b, self.world = brain, room.world()
         self.eyes, self.sight, self.eye_job, self.eye_hz = eyes, None, None, None    # vision.Eyes: Godot sends what each eye sees
         self.vision = eyes is not None
+        try:
+            self.ocelli = Ocelli()
+        except ImportError:                                            # no flyvis: no eyes, so no facet stream either
+            self.ocelli = None
         self.pool = ThreadPoolExecutor(1)
         v = valence.load()
         self.val = v
@@ -181,6 +229,7 @@ class Sim:
         self.joy = self.hurt = 0.0
         self.latch_on = False
         self.head = 0.0                                        # head yaw, deg (head_step)
+        self.dnp42_ago = 99                     # steps since DNp42 last fired (keeps its Mind line from flickering)
         self.mind = Mind(brain)
         self.values, self.teach = {}, (0.0, 0.0)
         self.t, self.slow, self.speed, self.budget = 0.0, 1.0, 1, 0.0
@@ -191,7 +240,7 @@ class Sim:
         self.stim_types = {k: expand(ts) for k, _, ts, _ in STIM}
         self.stim_idx = {k: np.concatenate([self.idx(t) for t in ts]) for k, ts in self.stim_types.items()}
         self.cmd_idx = {k: self.idx(t) for k, t, _ in COMMANDS}
-        self.cat[np.concatenate(list(self.cmd_idx.values()))] = 12
+        self.cat[np.concatenate([ix for k, ix in self.cmd_idx.items() if k not in CHART_ONLY])] = 12
         for k in STIM:                                               # stimulated senses light up as senses
             if k[3] in ('temperature & air', 'eyes', 'smells'):
                 self.cat[self.stim_idx[k[0]]] = 6
@@ -213,7 +262,8 @@ class Sim:
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
                            'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
-        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+                                            + list(OCELLI.values())
                                             + (eyes.types if eyes else []))))
         if eyes:
             slot = {int(t): k for k, t in enumerate(brain.targets)}
@@ -221,7 +271,10 @@ class Sim:
             self.eye_w = np.where(eyes.motion, MOTION_GAIN, EYE_GAIN)
 
     def idx(self, t):
-        """Neurons of a type; 'TYPE@left' / 'TYPE@right' for one side."""
+        """Neurons of a type; 'TYPE@left' / 'TYPE@right' for one side; 'PREFIX*' for every type so named."""
+        if t.endswith('*'):
+            return np.concatenate([np.empty(0, np.int64)]
+                                  + [ix for g, ix in self.b.groups.items() if g.startswith(t[:-1])])
         t, _, side = t.partition('@')
         ix = self.b.groups.get(t, np.array([], np.int64))
         return ix[self.b.side[ix] == side] if side else ix
@@ -231,7 +284,7 @@ class Sim:
         w, name = self.world, c.get('name', '')
         cmd = c.get('cmd')
         if cmd == 'action':
-            if name in ('sugar', 'salt', 'water', 'bitter'):
+            if name in ('sugar', 'salt', 'brine', 'yeast', 'water', 'bitter'):
                 w.give(name)
             elif name == 'scare':
                 w.scare()
@@ -253,17 +306,26 @@ class Sim:
             elif name == 'male':
                 w.bring_male()
                 self.note_event('a male arrives and courts her' if w.male else 'the male leaves')
+            elif name == 'mate':                                       # virgin <-> mated (lab.SAG_HZ, a rule)
+                w.mated = not w.mated
+                self.note_event('she has mated: sex peptide silences her SAG neurons' if w.mated else 'she is a virgin again')
+            elif name == 'provoke':                                    # aggressive arousal (lab.ANGER_SECONDS, a rule)
+                w.anger = 1.0
+                self.note_event('provoked: her pC1d fire, driving the aIPg aggression neurons')
             elif name == 'awake':
                 w.keep_awake = not w.keep_awake
             elif name == 'pause':
                 self.paused = not self.paused
-        elif cmd == 'eyes' and self.eyes:                              # each facet's brightness per eye, 8-bit, flyvis order
-            sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
-            if all(len(f) == self.eyes.eye.hexals for f in sight):
+        elif cmd == 'eyes' and self.ocelli:                            # each facet's brightness per eye, 8-bit, flyvis order
+            try:
+                sight = [np.frombuffer(base64.b64decode(c[k]), np.uint8) / 255.0 for k in ('l', 'r')]
+            except (KeyError, TypeError, ValueError):                  # malformed packet (binascii.Error too): ignored
+                sight = [np.zeros(0)] * 2
+            if all(len(f) == self.ocelli.hexals for f in sight):
                 self.sight = sight
             elif not getattr(self, 'eye_warned', False):
                 self.eye_warned = True
-                print(f'eyes: {len(sight[0])} facets from the game, the eye model has {self.eyes.eye.hexals}: '
+                print(f'eyes: {len(sight[0])} facets from the game, the eye model has {self.ocelli.hexals}: '
                       'godot/main.gd EYE_EXTENT and vision.py EXTENT must match', flush=True)
         elif cmd == 'vision' and self.eyes:
             self.vision = not self.vision
@@ -274,7 +336,10 @@ class Sim:
             w.scene(name)
             self.note = SCENE_NOTE[name]
         elif cmd == 'place':
-            w.place(int(c['x']), int(c['y']), c.get('kind', 'rock'), int(c.get('level', 0)))
+            kind, xyl = c.get('kind', 'rock'), [c.get('x'), c.get('y'), c.get('level', 0)]   # malformed: ignored
+            if (isinstance(kind, str) and all(isinstance(v, (int, float)) and math.isfinite(v) for v in xyl)
+                    and 0 <= int(xyl[2]) <= len(w.surfaces)):
+                w.place(int(xyl[0]), int(xyl[1]), kind, int(xyl[2]))
         elif cmd == 'wind':                                            # {dir: degrees it blows from on the map, speed 0..1}
             d = float(c.get('dir', 0.0))
             d = (d + 180) % 360 - 180 if math.isfinite(d) else 0.0            # NaN/Infinity pass json.loads and would crash a step
@@ -426,6 +491,8 @@ class Sim:
                     senses[t] = 150.0
                 elif mode == 'silenced':
                     senses.pop(t, None)
+        if self.ocelli and self.sight is not None:                         # the ocelli see in flight too
+            senses.update(self.ocelli.step(self.sight, CHUNK_MS / 1000))
         if self.eye_job is not None:                                       # last step's pictures, seen while the brain ran
             hz = self.eye_job.result()
             self.eye_hz = hz if hz is not None and self.vision else self.eye_hz
@@ -458,6 +525,9 @@ class Sim:
         self.hurt += 0.35 * (min(1.0, max(level('pain_bitter'), level('pain_threat'))) - self.hurt)
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
+        cmds['pam'] = float(rates[self.cmd_idx['pam']].max())    # the busiest of the 307 PAM cells: their mean is ~0.2 Hz
+        self.cmds = cmds
+        self.dnp42_ago = 0 if cmds['bitter_dn'] > 0 else self.dnp42_ago + 1
         self.latch_on = cmds['latch'] >= LATCH_HZ
         self.head = head_step(self.head, cmds['head_l'], cmds['head_r'])
         self.track_spread(rates)
@@ -485,7 +555,8 @@ class Sim:
             'vision': self.vision if self.eyes else None,
             'eye_flow': (base64.b64encode(self.eyes.flow.tobytes()).decode()      # its motion detectors, per facet
                          if self.eyes and self.vision and self.eyes.flow is not None else None),
-            'eat': round(eat), 'run': round(run), 'joy': round(self.joy, 3), 'hurt': round(self.hurt, 3),
+            'eat': round(eat), 'run': round(run), 'run_100': round(w.run_100),   # run_100: what the jump reads (lab.ESCAPE_MS)
+            'joy': round(self.joy, 3), 'hurt': round(self.hurt, 3),
             'frus': round(w.frustration, 3), 'gave_up': bool(w.gave_up),
             'values': {k: round(x, 3) for k, x in self.values.items()}, 'teach': list(teach),
             'senses': {k: round(x) for k, x in sense.items()}, 'firing': int((rates > 0).sum()),
@@ -497,9 +568,9 @@ class Sim:
             'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
-            'hunger': round(w.hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
+            'hunger': round(w.hunger, 3), 'thirst': round(w.thirst, 3), 'protein': round(w.protein_hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
-            'room': w.room_c, 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
+            'room': w.room_c, 'mated': w.mated, 'anger': round(w.anger, 3), 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
@@ -664,8 +735,37 @@ class Sim:
             out.append(f'It is sleep-deprived (sleep need {100 * w.pressure:.0f}%): sluggish, and its senses are dulled.')
         if w.male is not None:
             out.append('A male is courting her (scripted). His wing song reaches her hearing organ and his cVA pheromone '
-                       'her antenna. In this model the song excites her escape neuron; her courtship-decision neurons '
-                       '(pC1) stay quiet.' if w.singing() else 'A male is following her (scripted).')
+                       'her antenna. In this model the song excites her escape neuron but never reaches her song-tuned vpoEN cells.'
+                       if w.singing() else 'A male is following her (scripted).')
+            pc1, vpo = self.rates[self.idx('pC1a')].mean(), self.cmds['vpodn']
+            out.append(f'She has mated (an added rule: his sex peptide has silenced her SAG neurons), so her mating-status '
+                       f'neurons pC1a fire at {pc1:.0f} Hz and her acceptance neuron DNp37 (vpoDN) at {vpo:.0f} Hz: in real '
+                       'flies a mated female is far less receptive.' if w.mated else
+                       f'She is a virgin (an added rule: her SAG neurons fire). Through the wiring they drive her '
+                       f'mating-status neurons pC1a ({pc1:.0f} Hz) and those her acceptance neuron DNp37 (vpoDN, '
+                       f'{vpo:.0f} Hz), which in real flies opens her to mating; here it moves nothing (no nerve cord).')
+        if w.odor_levels() and max(self.cmds[k] for k in DAN_ROWS) > 0:
+            firing = ' and '.join(f'{n} ({self.cmds[k]:.0f} Hz)' for k, n in
+                                  (('ppl106', 'PPL106'), ('ppl101', 'PPL101')) if self.cmds[k] > 0)
+            kc = (f'{firing} answer through the Kenyon cells of her mushroom body, which synapse back onto them'
+                  if firing else 'her Kenyon-cell-fed PPL106 and PPL101 stay quiet')
+            lh = (f'PPL107 ({self.cmds["ppl107"]:.0f} Hz) is driven straight from the lateral horn'
+                  if self.cmds['ppl107'] > 0 else 'PPL107 (lateral horn) is quiet')
+            out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
+                       'none of them, which is why the teaching signal is an added rule.')
+        if w.anger:
+            # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
+            # rows actually firing now (the discipline the musty-dopamine line above uses)
+            lit = [f'{n} {self.cmds[k]:.0f} Hz' for k, n in
+                   (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')) if self.cmds[k] > 0]
+            now = (' and '.join(lit) + ' in this 50 ms' if lit else
+                   'weakly now: none of pC1d, aIPg1 or DNa11 managed a spike in this 50 ms')
+            out.append(f'She is provoked (anger {100 * w.anger:.0f}%, an added rule: nothing in the wiring is angry, '
+                       'and the drive ignores sleep, as her mating status does). Her pC1d drive her aIPg aggression '
+                       f'neurons and DNa11 through the wiring, {now}; aIPg1 wires back onto pC1d. Real flies keep '
+                       'fighting for tens of seconds after aIPg is switched off, but this loop holds nothing past '
+                       '100 ms, so the anger that lasts here is the decay, not the wiring. There is no rival to '
+                       'fight, and DNa11 moves nothing (no nerve cord).')
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
@@ -677,11 +777,40 @@ class Sim:
                        'rule: it scales how strongly its sugar neurons answer).')
         elif w.hunger > 0.9:
             out.append('It is starving: hunger makes its sugar neurons more sensitive and bitter ones less (an added rule).')
-        felt = [f'{kind} on its {"left" if l > r + 0.05 else "right" if r > l + 0.05 else "both"} '
-                f'antenna{"e" if abs(l - r) <= 0.05 else ""}' for kind, (l, r) in w.temp_levels().items()]
+        air = w.temp_levels()
+        felt = [f'{kind}{" air" if kind in ("moist", "dry") else ""} '
+                + (f'on its {"left" if l > r else "right"} antenna' if abs(l - r) > 0.05 else 'on both antennae')
+                for kind, (l, r) in air.items()]
         if felt:
-            out.append(f'It feels {" and ".join(felt)}: temperature receptors reach DNb05, but in this model nothing '
-                       'leads from there to its legs.')
+            out.append(f'It feels {" and ".join(felt)}: these antennal receptors reach DNb05'
+                       + (', and moist air its DNp44' if 'moist' in air and self.cmds['humid'] > 0 else '')
+                       + ', but in this model nothing leads from there to its legs.'
+                       + (' The air is dry, so thirst rises twice as fast: an added rule, the wiring does not reach thirst.'
+                          if w.dry_air() else ''))
+        l, r = self.cmds['ocelli_l'], self.cmds['ocelli_r']
+        if l > 0 or r > 0:
+            out.append(('Its left ocellus' if l > 2 * r else 'Its right ocellus' if r > 2 * l else 'Its ocelli')
+                       + ' darkened (dimming drives the ocelli: an added rule). Through the wiring the ocellar receptors '
+                       f'drive DNp28 ({l:.0f} Hz left, {r:.0f} right), which in real flies helps right the head and body, '
+                       'but in this model it reaches none of the neurons that move it.')
+        if 'bitter' in tastes and self.dnp42_ago * CHUNK_MS <= 500:      # fired within the last ~0.5 s
+            out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
+                       'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
+                       'so it moves nothing.')
+        alarm = self.rates[self.idx('LB1e')].mean()
+        if alarm > 0:
+            out.append(f'Strong salt: besides its low-salt cells (LB3b) its salt-alarm cells fire (LB1e, {alarm:.0f} Hz), '
+                       'the taste cells FlyWire labels glutamate, our candidate for the Ppk23-glut cells real flies use to refuse '
+                       'high salt. Through the wiring they '
+                       + ('silence its feeding neuron (MN9): it will not eat here.' if eat < 2 else
+                          f'hold its feeding neuron (MN9) at {eat:.0f} Hz, below what it needs to eat.' if eat < FEED_HZ else
+                          f'dim its feeding neuron (MN9 {eat:.0f} Hz), but not enough to stop it.'))
+        if 'yeast' in tastes:
+            pegs = self.rates[self.idx('claw_tpGRN')].mean()
+            out.append(f'Protein hunger {100 * w.protein_hunger:.0f}% sets how hard its taste-peg cells fire on yeast (an added '
+                       f'rule after Steck et al. 2018; {pegs:.0f} Hz now). Through the wiring a weak sugar signal and the pegs '
+                       'together ' + (f'drive its feeding neuron (MN9) to {eat:.0f} Hz: it eats.' if eat >= FEED_HZ
+                                             else f'leave its feeding neuron (MN9) at {eat:.0f} Hz: it only tastes.'))
         vote = w.dn1a_vote()
         if abs(vote) > 0.03:
             out.append(f'Its DN1a clock neurons fire at {w.dn1a:.0f} Hz, ' + (
@@ -689,7 +818,9 @@ class Sim:
                 if vote > 0 else 'below their tonic rate, quieted by cold through the wiring: in the morning that '
                 'makes it sleepier') + f' (an added link: {100 * abs(vote):.0f}% of sleep need).')
         if tastes == ['water']:
-            out.append('Water reaches its taste neurons but nothing answers: this model has no thirst.')
+            out.append(f'Thirst {100 * w.thirst:.0f}% sets how hard its water taste neurons fire (an added rule). '
+                       + ('Through the wiring they drive its feeding neuron (MN9): it drinks.' if eat >= FEED_HZ else
+                          'At this thirst they stay below what its feeding neuron (MN9) needs, so it does not drink.'))
         if len(out) == 1:
             out.append(self.note)
         return ' '.join(out)
@@ -697,7 +828,7 @@ class Sim:
 
 def self_check():
     """Run a few seconds of the real brain: sugar -> eat -> 'feed' mission."""
-    from fastbrain import FastBrain
+    from fastbrain import FastBrain, _seed
     random.seed(1)                       # the lab world rolls stdlib dice (take-offs, turns, spots): same run every time
     b = FastBrain(seed=3, fix_smell=True, wiring='il3LN6')
     b.enable_learning(ODOR_ORNS, rate=0.15)
@@ -745,13 +876,27 @@ def self_check():
     s.world.heading = 0                                               # facing east: north (y - 1) is its left
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'heat'})   # on the map, either side
     for _ in range(10):
-        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False   # held beside it: it may try to walk off
+        # held beside it. Before lab.ESCAPE_MS a lamp here made it jump off now and then: single-chunk counting noise
+        # (DNp01 ~15 Hz from the wiring, 3 spikes in 50 ms), not a real escape; the 100 ms readout ends that
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
         st = s.step()
     l = s.rates[s.idx('TRN_VP2@left')].mean()
     r = s.rates[s.idx('TRN_VP2@right')].mean()
     lv = s.world.temp_levels()['heat']                               # it may have moved: check against what it feels now
     assert (l > r) == (lv[0] > lv[1]) and st['temps'], ('heat side', l, r, lv, st['run'], s.world.fly)
     print(f'heat beside it: VP2 left {l:.0f} Hz, right {r:.0f} Hz;', dict(st['cmds'])['heat/humidity (DNb05)'], 'Hz DNb05')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # a damp patch on its left: moist cells, its side only
+    s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'moist'})
+    for _ in range(10):
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
+        st = s.step()
+    lv = s.world.temp_levels()['moist']
+    l, r = (s.rates[s.idx('DNb05@' + k)].mean() for k in ('left', 'right'))
+    assert lv[0] > lv[1] and l > r + 20, ('moist DNb05 side', l, r, lv)   # held: the patch is on its left
+    print(f'damp patch beside it: DNb05 {l:.0f} Hz left, {r:.0f} Hz right; DNp44', dict(st['cmds'])['moist air (DNp44)'], 'Hz')
+    for bad in ({'kind': ['x'], 'x': 1, 'y': 1}, {'kind': 'rock', 'x': 'a', 'y': 1}, {'kind': 'rock', 'y': 1},
+                {'kind': 'rock', 'x': float('nan'), 'y': 1}, {'kind': 'sugar', 'x': 1, 'y': 1, 'level': 99}):
+        s.command(dict(bad, cmd='place'))                             # malformed place commands are ignored
     s.command({'cmd': 'scene', 'name': 'roam'})                       # a vinegar drop on its left: each antenna's
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'vinegar'})   # ORNs on their own
     s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
@@ -786,7 +931,59 @@ def self_check():
     print('male singing:', st['male'], 'hearing organ', round(jo), 'Hz, escape', st['run'], 'Hz')
     assert st['male'] and jo > 0, (st['male'], jo)
     print('serenade mission:', 'serenade' in s.done)
+    vote, says = {}, {}                                               # virgin vs mated: SAG -> pC1a -> DNp37, wiring
+    for mated in (False, True):
+        s.world.mated = mated
+        hz = np.mean([(s.step(), [s.rates[s.idx('pC1a')].mean(), s.cmds['vpodn']])[1] for _ in range(20)][5:], 0)
+        vote[mated], says[mated] = hz, s.explain(0, 0)
+    assert vote[False][0] > 10 > vote[True][0] + 8 and vote[False][1] > vote[True][1] + 5, vote
+    assert 'She is a virgin' in says[False] and 'She has mated' in says[True], (says[False], says[True])
+    print(f'virgin: pC1a {vote[False][0]:.0f} Hz, DNp37 {vote[False][1]:.0f}; mated: pC1a {vote[True][0]:.0f}, DNp37 {vote[True][1]:.0f}')
+    s.world.mated = False
     s.command({'cmd': 'action', 'name': 'male'})
+    # dopamine answers a smell but no taste (experiments/dan_odour.py): sugar leaves every DAN row at 0, fruity drives PPL106
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.walking = False
+    s.command({'cmd': 'stim', 'name': 'sugar_n', 'mode': 'on'})
+    taste = max((s.step(), max(s.cmds[k] for k in DAN_ROWS))[1] for _ in range(6))
+    s.command({'cmd': 'stim', 'name': 'sugar_n', 'mode': 'on'})
+    s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
+    smell = max((s.step(), s.cmds['ppl106'])[1] for _ in range(8))
+    s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
+    assert taste == 0 and smell >= 20, ('dopamine on taste/smell', taste, smell)
+    print(f'sugar taste: every dopamine row 0 Hz; fruity smell: PPL106 {smell:.0f} Hz (through the Kenyon cells)')
+    s.world.smells[s.world.fly] = 'musty'       # musty drives PPL107 alone: explain() must not claim the KC route too
+    for _ in range(10):
+        s.step()
+    says = s.explain(0, 0)
+    assert s.cmds['ppl107'] > 0 and 'PPL106 and PPL101 stay quiet' in says, (s.cmds, says)
+    s.world.smells.clear()
+    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
+    # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
+    # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
+    s.command({'cmd': 'action', 'name': 'provoke'})
+    peak = dict.fromkeys(('pc1d', 'aipg1', 'dna11'), 0.0)
+    for _ in range(10):
+        s.step()
+        peak = {k: max(v, s.cmds[k]) for k, v in peak.items()}
+    says = s.explain(0, 0)
+    s.world.anger = 0.2                     # low anger: a 50 ms chunk often holds no aIPg1 or DNa11 spike at all, so
+    seen = set()                            # explain() must name only the rows that are above 0 in the chunk it reads
+    for _ in range(12):
+        s.step()
+        low = s.explain(0, 0)
+        for k, n in (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')):
+            assert (f'{n} {s.cmds[k]:.0f} Hz' in low) == (s.cmds[k] > 0), (k, s.cmds[k], low)
+            seen.add(s.cmds[k] > 0)
+    assert seen == {True, False}, ('explain() never met a silent aggression row at anger 0.2', seen)
+    s.world.anger = 0.0
+    s.step()                                                          # the chunk the last spikes still land in
+    quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
+    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet == 0, (peak, quiet)
+    assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
+    print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
+          f'anger back to 0 -> all three at {quiet:.0f} Hz from the second 50 ms chunk on (the loop holds nothing)')
+    print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False
@@ -853,8 +1050,18 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
-    # left vs right: right-side taste spreads far further with the published wiring
-    for wiring, side in (('published', 'taste_l'), ('published', 'taste_r'), ('il3LN6', 'taste_r')):
+    random.seed(1)                                                    # seeded AND rested here, so the figures the README
+    _seed(1)                                                          # quotes hold when a check is added above (seeding
+    s.b.rest()                                                        # alone left the membrane state behind). Seeded is
+    #        not frozen: taste_l, which nothing quotes, still drifts a neuron or two with what runs before it.
+    # the published wiring's mis-signed il3LN6 pair is on the right, so right-side taste runs away there. Her tonic SAG
+    # input damps the runaway, so the gap is wide and tight once she has mated and narrow and noisy in the state the
+    # game ships in (virgin); the left-vs-right asymmetry itself only appears mated (experiments/mated.py).
+    spread = {}
+    for mated, wiring, side in ((False, 'published', 'taste_l'), (False, 'published', 'taste_r'),
+                                (False, 'il3LN6', 'taste_r'), (True, 'published', 'taste_r'),
+                                (True, 'il3LN6', 'taste_r')):
+        s.world.mated = mated
         s.command({'cmd': 'wiring', 'name': wiring})
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
         for _ in range(20):
@@ -862,8 +1069,14 @@ def self_check():
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
         for _ in range(20):                                            # let the activity die down
             s.step()
-    print('left vs right spread:', s.spread)
-    assert 'left_right' in s.done and s.spread[('taste_r', 'published')] > 1.5 * s.spread[('taste_r', 'il3LN6')], s.spread
+        spread[('mated' if mated else 'virgin', side, wiring)] = s.spread[(side, wiring)]
+    s.world.mated = False
+    print('taste spread, neurons firing in 1 s:', spread)
+    assert 'left_right' in s.done and \
+        spread[('mated', 'taste_r', 'published')] > 2 * spread[('mated', 'taste_r', 'il3LN6')], spread
+    # virgin (the default) only gets the direction: per-seed published/corrected runs 1.05-1.90 over seeds 1-7, as the
+    # damped runaway is the same size as the seed-to-seed swing (mated: 2.45-2.74, hence the 2x above)
+    assert spread[('virgin', 'taste_r', 'published')] > spread[('virgin', 'taste_r', 'il3LN6')], spread
     il3 = int(s.b.groups['il3LN6'][0])
     assert 'corrected now' in s.inspect(il3)['sign'], s.inspect(il3)
     # every wiring keeps the core behaviours: sugar -> MN9, the bitter veto, looming -> escape
@@ -893,7 +1106,8 @@ def self_check():
     s.command({'cmd': 'drug', 'name': 'isoflurane'})
     for k in ('sugar_n', 'fruity_n'):
         s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
-    # last, so the earlier checks see the same run as before (some, e.g. the left-vs-right spread, have little margin)
+    # wind, water, ocelli and bitter come last, so the earlier checks see the same run as before (some, e.g. the
+    # left-vs-right spread, have little margin)
     s.command({'cmd': 'scene', 'name': 'roam'})                       # wind from its left bends each antenna its own
     s.command({'cmd': 'wind', 'dir': -90, 'speed': 1})                # way: left pushed back (JO-E), right forward (JO-C)
     for _ in range(4):
@@ -950,6 +1164,49 @@ def self_check():
     s.command({'cmd': 'room', 'c': float('inf')})                     # bad input is ignored
     assert s.world.room_c == 15
     s.command({'cmd': 'room', 'c': 25})
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # a parched fly on water drinks, through the wiring
+    s.world.thirst = 1.0
+    s.command({'cmd': 'action', 'name': 'water'})
+    drank = 0
+    for _ in range(30):
+        st = s.step()
+        drank += st['eating']
+    assert drank and st['thirst'] < 1.0, ('thirsty fly did not drink', st['eat'], st['thirst'])
+    print(f'parched fly on water: drank {drank} of 30 steps, MN9 {st["eat"]} Hz, thirst now {st["thirst"]}')
+    from vision import facet_dirs                                     # a shadow over its left dorsal field, as packets
+    packet = lambda dark: {'cmd': 'eyes', **{k: base64.b64encode(np.round(255 * np.where(
+        dark & (d[..., 1] > 0.3) & (d[..., 0] < 0), 0.1, 0.5).mean(1)).astype(np.uint8).tobytes()).decode()
+        for k, d in zip('lr', (facet_dirs(True), facet_dirs(False)))}}
+    s.command({'cmd': 'eyes', 'l': '!!'})                            # malformed packets are ignored
+    s.command({'cmd': 'eyes', 'l': 'AAAA', 'r': 'AAAA'})
+    for dark in (False, True):
+        s.command(packet(dark))
+        dnp28 = np.mean([[s.rates[s.idx('DNp28@' + k)].mean() for k in ('left', 'right')] for _ in range(10)
+                         if s.step()], 0)
+    assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
+    print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
+    random.seed(1)                                                    # seeded here: not hostage to the checks before
+    _seed(1)
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.hunger = 0.0                                              # bitter at full strength (150 Hz) drives DNp42
+    s.command({'cmd': 'action', 'name': 'bitter'})
+    dnp42 = 0.0
+    for _ in range(3):                                                # it walks off after its taste pause (~4 steps)
+        st = s.step()
+        dnp42 += s.cmds['bitter_dn'] / 3
+    assert dnp42 >= 5 and 'DNp42' in st['why'], ('bitter DNp42', dnp42)
+    print(f'bitter at full strength: DNp42 {dnp42:.0f} Hz (mean of 3 steps)')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # brine: its salt-alarm cells veto eating
+    s.command({'cmd': 'action', 'name': 'brine'})
+    mn9 = max(s.step()['eat'] for _ in range(4))                    # 200 ms: sugar drives MN9 well within this
+    assert mn9 < 5 and 'LB1e' in s.explain(0, 0), ('brine', mn9)
+    print(f'brine: MN9 at most {mn9} Hz in 4 steps, LB1e {s.rates[s.idx("LB1e")].mean():.0f} Hz')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # yeast when protein-starved: the pegs make it eat
+    s.world.protein_hunger = 1.0
+    s.command({'cmd': 'action', 'name': 'yeast'})
+    mn9 = max(s.step()['eat'] for _ in range(4))
+    assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
+    print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

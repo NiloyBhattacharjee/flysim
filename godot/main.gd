@@ -69,7 +69,7 @@ const CMD_N := 200           # 10 s of 50 ms states
 const FEEL_N := 1200         # 60 s
 const CMD_MAX := 400.0       # Hz: one shared scale for every command row
 const FEEL := [["pleasure", "joy", "#e24d8b"], ["pain", "hurt", "#eb6263"], ["frustration", "frus", "#d28e05"],
-               ["hunger", "hunger", "#00a888"], ["sleep need", "sleep", "#9887ef"]]
+               ["hunger", "hunger", "#00a888"], ["thirst", "thirst", "#3d8bff"], ["protein hunger", "protein", "#c89b5a"], ["sleep need", "sleep", "#9887ef"]]
 const RASTER_ROWS := 180
 const SENSE_MAX := 200.0     # Hz: one shared scale for every sense row
 var sense_names := []
@@ -1263,8 +1263,7 @@ func make_thing(key: String, v: Array) -> Node3D:
         top.position.y = 1.0
         root.add_child(top)
     elif key.begins_with("temp:"):
-        var hot: bool = v[2] == "heat"
-        var col := "#ff7a2e" if hot else "#7fc8ff"
+        var col: String = {"heat": "#ff7a2e", "cold": "#7fc8ff", "moist": "#5fe0b0", "dry": "#d8b98a"}.get(v[2], "#7fc8ff")
         var core := mesh_node(cyl(0.22, 0.28, 0.12), mat(col, 0.4, 0.0, 1.0, 1.4))
         core.position.y = 0.06
         root.add_child(core)
@@ -1295,6 +1294,13 @@ func make_thing(key: String, v: Array) -> Node3D:
         elif kind == "salt":
             n = mesh_node(box(Vector3(0.3, 0.3, 0.3)), mat("#c9c9cf", 0.6))
             n.position.y = 0.15
+        elif kind == "brine":                               # strong salt: a bigger, wet-looking crust
+            n = mesh_node(box(Vector3(0.5, 0.22, 0.5)), mat("#dfe6ea", 0.15, 0.0, 0.9))
+            n.position.y = 0.11
+        elif kind == "yeast":                               # a low, crumbly tan heap of yeast paste
+            n = mesh_node(sphere(0.24), mat("#c89b5a", 0.85))
+            n.scale = Vector3(1.3, 0.45, 1.3)
+            n.position.y = 0.1
         elif kind == "bitter":
             n = mesh_node(sphere(0.26), mat("#050506", 0.08, 0.6))
             n.position.y = 0.26
@@ -1886,10 +1892,12 @@ func build_ui() -> void:
     lbox.add_child(sim_row)
     lbox.add_child(spacer(10))
     var pages := tabbed(lbox, ["Act", "Scenes", "Place"])
-    var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give water", "water"], ["Give bitter poison", "bitter"],
+    var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give brine (strong salt)", "brine"], ["Give yeast", "yeast"], ["Give water", "water"], ["Give bitter poison", "bitter"],
                     ["Scare once", "scare"], ["Keep scaring", "keep"], ["Cover its mouth", "mouth"], ["Glass in front of food", "glass"],
                     ["Take the food away", "take"], ["Forget what it learned", "forget"],
-                    ["Bring in a male / send him away", "male"], ["Keep it awake on / off", "awake"]]
+                    ["Bring in a male / send him away", "male"], ["Mate her / virgin again", "mate"],
+                    ["Provoke her (aggression)", "provoke"],
+                    ["Keep it awake on / off", "awake"]]
     for a in actions:
         var nm: String = a[1]
         pages[0].add_child(button(a[0], func(): send({"cmd": "action", "name": nm})))
@@ -1905,7 +1913,7 @@ func build_ui() -> void:
     place_note.custom_minimum_size.x = 190
     pages[2].add_child(place_note)
     var tools := HFlowContainer.new()
-    for kind in ["rock", "glass", "sugar", "bitter", "vinegar", "heat", "cold", "erase"]:
+    for kind in ["rock", "glass", "sugar", "bitter", "vinegar", "heat", "cold", "moist", "dry", "erase"]:
         var k: String = kind
         var tb := button(kind, func(): pick_tool(k))
         tb.custom_minimum_size = Vector2(62, 0)
@@ -2087,7 +2095,7 @@ func build_ui() -> void:
     var meters := HBoxContainer.new()
     meters.add_theme_constant_override("separation", 22)
     bbox.add_child(meters)
-    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
+    for mt in [["Eat", "eat"], ["Run", "run"], ["Pleasure", "joy"], ["Pain", "hurt"], ["Frustration", "frus"], ["Hunger", "hunger"], ["Thirst", "thirst"], ["Protein", "protein"], ["Sleep need", "sleep"], ["Mind", "mind"]]:
         var col := VBoxContainer.new()
         col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         col.add_theme_constant_override("separation", 4)
@@ -2214,16 +2222,20 @@ func draw_charts() -> void:
     var col2 := half + 28
     # top left: commands to its body, last 10 s, one shared Hz scale
     chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz" % int(CMD_MAX))
-    var rh := 26.0
+    var by := 240.0                                            # the regions chart below: command rows shrink to fit above it
+    var per := ceili(cmd_hist.size() / 2.0)                    # two columns: 21 rows don't fit one at a readable height
+    var cw := half / 2.0
+    var rh := minf(26.0, (by - 40.0) / maxf(1.0, per))
     for k in range(cmd_hist.size()):
-        var y := 26 + k * rh
+        var x := cw * floorf(float(k) / per)
+        var y := 26 + (k % per) * rh
         var now := float(cmd_hist[k][-1]) if cmd_hist[k].size() > 0 else 0.0
-        chart_text(c, Vector2(0, y + 15), cmd_names[k], INK if now > 0 else DIM)
-        sparkline(c, Rect2(150, y, half - 210, rh - 6), cmd_hist[k], CMD_N, CMD_MAX, Color(CAT[12]))
-        chart_text(c, Vector2(half, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
+        chart_text(c, Vector2(x, y + 15), cmd_names[k], INK if now > 0 else DIM)
+        sparkline(c, Rect2(x + 150, y, cw - 200, rh - 6), cmd_hist[k], CMD_N, CMD_MAX, Color(CAT[12]))
+        chart_text(c, Vector2(x + cw - 10, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
     # top right: feelings, last 60 s, one shared 0-100% scale
     chart_text(c, Vector2(col2, 12), "FEELINGS   last 60 s, 0-100%")
-    var fh := 36.0
+    var fh := minf(32.0, (by - 34.0) / FEEL.size())        # rows shrink to stay above the whole-brain raster
     for k in range(FEEL.size()):
         var y := 26 + k * fh
         var now := float(feel_hist[k][-1]) if feel_hist[k].size() > 0 else 0.0
@@ -2231,7 +2243,6 @@ func draw_charts() -> void:
         sparkline(c, Rect2(col2 + 90, y, half - 150, fh - 8), feel_hist[k], FEEL_N, 1.0, Color(FEEL[k][2]))
         chart_text(c, Vector2(w, y + 20), "%d%%" % int(round(now * 100)), INK, 11, true)
     # bottom left: share of each region's cells firing (smoothed), scale fits the busiest region
-    var by := 26.0 + cmd_hist.size() * rh + 12.0          # below however many command rows there are
     var top := 0.01
     for r in range(region_rate.size()):
         top = maxf(top, region_rate[r])
@@ -2252,13 +2263,16 @@ func draw_charts() -> void:
     # under the regions: what it senses, last 10 s, one shared Hz scale
     var sy := by + 12 + row * bh + 18
     chart_text(c, Vector2(0, sy), "SENSES   receptor firing, last 10 s, 0-%d Hz" % int(SENSE_MAX))
-    var sh := minf(22.0, (c.size.y - sy - 12) / maxf(1.0, sense_names.size()))
+    var per := ceili(sense_names.size() / 2.0)                # two columns: ~22 senses don't fit one at a readable height
+    var cw := half / 2.0
+    var sh := minf(22.0, (c.size.y - sy - 12) / maxf(1.0, per))
     for k in range(sense_names.size()):
-        var y := sy + 8 + k * sh
+        var x := cw * floorf(float(k) / per)
+        var y := sy + 8 + (k % per) * sh
         var now := float(sense_hist[k][-1]) if sense_hist[k].size() > 0 else 0.0
-        chart_text(c, Vector2(0, y + sh - 6), sense_names[k], INK if now > 0 else DIM)
-        sparkline(c, Rect2(150, y + 2, half - 210, sh - 6), sense_hist[k], CMD_N, SENSE_MAX, Color(CAT[6]))
-        chart_text(c, Vector2(half, y + sh - 6), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
+        chart_text(c, Vector2(x, y + sh - 6), sense_names[k], INK if now > 0 else DIM)
+        sparkline(c, Rect2(x + 80, y + 2, cw - 136, sh - 6), sense_hist[k], CMD_N, SENSE_MAX, Color(CAT[6]))
+        chart_text(c, Vector2(x + cw - 10, y + sh - 6), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
     # bottom right: whole-brain raster, last 10 s; rows = every neuron, grouped by region; newest on the right
     chart_text(c, Vector2(col2, by), "WHOLE BRAIN   all 138,639 neurons by region, last 10 s")
     var rr := Rect2(col2, by + 12, half, c.size.y - by - 14)
@@ -2664,9 +2678,9 @@ func update_ui(m: Dictionary) -> void:
     ui.score.text = "%d" % int(m["score"])
     var slow := float(m["slow"])
     var hh := float(m["clock"])
-    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
+    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + ("virgin" if not m.get("mated", false) else "mated") + "   ·   " + ("anger %d%%   ·   " % int(float(m.get("anger", 0.0)) * 100.0) if float(m.get("anger", 0.0)) > 0.0 else "") + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
     var eat := float(m["eat"])
-    var run := float(m["run"])
+    var run := float(m.get("run_100", m["run"]))      # the giant fiber over 100 ms: what the jump is decided on
     ui.bar_eat.value = clampf(eat / 1.5, 0, 100)
     ui.val_eat.text = ("latched  " if m.get("latch", false) else ("yes  " if eat >= 20 else "")) + "%d Hz" % int(eat)
     ui.bar_run.value = clampf(run / 2.0, 0, 100)
@@ -2677,7 +2691,7 @@ func update_ui(m: Dictionary) -> void:
         var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
         cm += "[color=%s]%4d Hz[/color]   %s%s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0], on]
     ui.cmds.text = cm
-    for k in ["joy", "hurt", "frus", "hunger", "sleep"]:
+    for k in ["joy", "hurt", "frus", "hunger", "thirst", "protein", "sleep"]:
         ui["bar_" + k].value = float(m[k]) * 100.0
         ui["val_" + k].text = "%d%%" % int(float(m[k]) * 100.0)
     ui.why.text = str(m["why"])

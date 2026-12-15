@@ -46,9 +46,11 @@ Tried and not used (the model can't support them):
                           likely the antennal-lobe runaway (philshiu/Drosophila_brain_model#11), not noticing.
   sense of heading        the central-complex compass (EPG ring attractor) stays at 0 Hz for every game input:
                           its landmark (ring) neurons are all GABA, so they can only inhibit, and real EPGs fire
-                          on their own, which model neurons don't. EPG drives no PEN_a, so the loop is open; a
-                          bump exists only while EPGs are driven directly and is gone within 50 ms. A heading
-                          readout would only echo the heading fed in.
+                          on their own, which model neurons don't. EPG wires onto PEN_a, but ExR6 (driven by the
+                          same EPGs) and GLNO inhibit PEN_a ~2.5-2.8x harder, so PEN_a stays at 0 Hz. PEN_b
+                          excites EPGs too and fires in the kicked wedge, yet a kicked bump is gone within 60 ms
+                          in every condition. Silencing ExR6/GLNO frees PEN_a, but the whole ring fires instead
+                          of a bump (experiments/compass.py). A heading readout would only echo the heading fed in.
   differentiation         spontaneous Lempel-Ziv complexity of the areas' activity (Schartner et al. 2015) sat at
                           the level of shuffled noise in every state, because the Poisson input dominates it.
 """

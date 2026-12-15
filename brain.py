@@ -18,6 +18,18 @@ ANN = './data/annotations/neuron_annotations.tsv'
 
 # FlyWire labels MN9 only as CB0701; the Shiu et al. paper identifies it as MN9.
 RENAME = {'CB0701': 'MN9'}
+# Shiu et al. 2024's 18 water taste neurons (figures.ipynb): 11 LB3a + 7 LB3c, all on one side. FlyWire has no clean
+# water type (the 7 LB3c are also in the game's sugar group), so they are driven as their own group, 'water_GRN'.
+WATER_IDS = [720575940612950568, 720575940631898285, 720575940606002609, 720575940612579053, 720575940622902535,
+             720575940616177458, 720575940660292225, 720575940622486922, 720575940613786774, 720575940629852866,
+             720575940625861168, 720575940613996959, 720575940617857694, 720575940644965399, 720575940625203504,
+             720575940630553415, 720575940635172191, 720575940634796536]
+WATER = 'water_GRN'
+# the ocellar photoreceptors have no cell_type: FlyWire's cell_sub_class 'ocellar', one group per ocellus (by side)
+OCELLI = {'left': 'ocellar_left', 'right': 'ocellar_right', 'center': 'ocellar_median'}
+# the female aggression neurons (Schretter, Aso, Robie et al. 2020, eLife 9:e58942): v783 labels them only by
+# hemibrain_type, and one aIPg type can be two CB groups, so they get named groups of their own
+AIPG = {'aIPg1': ['CB2131'], 'aIPg2': ['CB1127', 'CB2204'], 'aIPg3': ['CB2258'], 'aIPg4': ['CB1877']}
 
 
 class Atlas:
@@ -27,12 +39,18 @@ class Atlas:
         self.ids = pd.read_csv(COMP, index_col=0).index.to_numpy()
         self.n = len(self.ids)
         ann = pd.read_csv(ANN, sep='\t', dtype={'root_id': 'int64'}, low_memory=False,
-                          usecols=['root_id', 'cell_type', 'hemibrain_type', 'side'])
+                          usecols=['root_id', 'cell_type', 'hemibrain_type', 'side', 'cell_sub_class'])
         ann = ann.drop_duplicates('root_id').set_index('root_id').reindex(self.ids)
         label = ann.cell_type.fillna(ann.hemibrain_type).fillna('unlabeled').replace(RENAME)
         self.label = label.to_numpy()
         self.side = ann.side.fillna('').to_numpy()              # 'left' / 'right' / ''
         self.groups = {t: np.flatnonzero(self.label == t) for t in pd.unique(self.label) if t != 'unlabeled'}
+        self.groups[WATER] = np.flatnonzero(np.isin(self.ids, WATER_IDS))
+        for side, g in OCELLI.items():
+            self.groups[g] = np.flatnonzero((ann.cell_sub_class == 'ocellar').to_numpy() & (self.side == side))
+        for g, types in AIPG.items():
+            self.groups[g] = np.flatnonzero(np.isin(self.label, types))
+        assert [len(self.groups[g]) for g in AIPG] == [7, 8, 4, 4], 'aIPg CB groups changed: check AIPG above'
 
     def type_rate(self, rates, t):
         """Mean rate of the most active neuron of a type (Hz). Max, so one side firing counts."""

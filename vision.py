@@ -101,7 +101,6 @@ def facet_dirs(left, front=1):
     return d
 
 
-
 def column_types():
     import pandas as pd
     c = pd.read_csv(os.path.join(HERE, 'data', 'ol_columns.csv'))
@@ -392,8 +391,8 @@ def head_check(b, eyes, speed=60.0, secs=2.0, still=4.5):
     loop is closed. First a still textured scene (a checker floor and a striped wall, contrast 0.4) for `still` s after
     the eyes have faded in: the head should stay centred, but it doesn't. In this scene the right DNp15 fires ~40-60 Hz
     and the left 0 (the right HSE fires harder too; T4/T5-driven, gone with the motion channels off), so the head parks
-    at about +7 deg. A still drum, and other still scenes (finer or coarser checks, a near wall), give 0 Hz: it
-    depends on the scene. HS to DNp15 is lopsided like DNa02 (README). Nothing is subtracted to hide it. Then a striped drum (30 degree period, contrast 0.8) turns clockwise, then
+    at about +7 deg. Other still scenes (finer or coarser checks, a near wall) gave
+    0 Hz, and a still drum ~10 Hz left and ~5 right (experiments/optomotor.py): it depends on the scene. HS to DNp15 is lopsided like DNa02 (README). Nothing is subtracted to hide it. Then a striped drum (30 degree period, contrast 0.8) turns clockwise, then
     counter-clockwise: the head must follow it each way."""
     import random
     from sim import Sim, HEAD_MAX
@@ -448,6 +447,7 @@ def head_check(b, eyes, speed=60.0, secs=2.0, still=4.5):
         assert y[-10:].min() > 3, ('the head should follow the drum', sign, y)
         assert np.abs(y).max() <= HEAD_MAX
     print(f'the head follows the drum both ways (DNp15, gaze stabilisation); still room offset {offset:+.1f} deg')
+
 
 if __name__ == '__main__':
     self_check()

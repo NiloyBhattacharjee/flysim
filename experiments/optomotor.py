@@ -147,7 +147,7 @@ if WALK:
     print(f'{"Hz, mean over 3 s and seeds":30s}' + ''.join(f'{v:>9.1f}' for v in SPEEDS_MM) + '   mm/s')
     for k in pick:
         print(f'{k:30s}' + ''.join(f'{res[v][k].mean():9.1f}' for v in SPEEDS_MM))
-    from lab import TURN_HZ, TURN_GAIN, ESCAPE_HZ, CMD_HZ
+    from lab import TURN_HZ, TURN_GAIN, CMD_HZ, ESCAPE_HZ
     from sim import head_step
 
     def turns(lr):
@@ -163,12 +163,14 @@ if WALK:
                 acc -= 1 if acc > 0 else -1
         return n
     print(f'MOTION_GAIN {MOTION_GAIN}, EYE_GAIN {EYE_GAIN}, floor contrast {FLOOR_C}')
+    gf2 = lambda x: (x + np.pad(x, ((0, 0), (1, 0)))[:, :-1]) / 2   # this frame and the one before (lab.ESCAPE_MS)
     for v in SPEEDS_MM:
         lr = res[v]['DNa02 l'] - res[v]['DNa02 r']                                  # seeds x frames, what lab.py turns on
         print(f'{v:5.1f} mm/s: DNa02 L-R {lr.mean():+6.1f} +- {lr.mean(1).std(ddof=1):4.1f} (sd over seeds), '
               f'frames |L-R| >= {TURN_HZ} {np.mean(np.abs(lr) >= TURN_HZ):5.1%}, 45 deg turns per 3 s '
               f'{np.mean([turns(x) for x in lr]):+.2f} (+ left); DNp01 max {res[v]["DNp01"].max():4.0f} Hz, '
-              f'frames >= {ESCAPE_HZ} (jumps) {np.mean(res[v]["DNp01"] >= ESCAPE_HZ):5.1%}; frames >= {CMD_HZ}: '
+              f'frames >= {ESCAPE_HZ} (old 50 ms jumps) {np.mean(res[v]["DNp01"] >= ESCAPE_HZ):5.1%} '
+              f'(2-frame mean >= {ESCAPE_HZ} / >= 40: {np.mean(gf2(res[v]["DNp01"]) >= ESCAPE_HZ):5.1%} / {np.mean(gf2(res[v]["DNp01"]) >= 40):5.1%}); frames >= {CMD_HZ}: '
               f'DNp09 {np.mean(res[v]["DNp09"] >= CMD_HZ):5.1%}, MDN {np.mean(res[v]["MDN"] >= CMD_HZ):5.1%}')
         yaw = []                                 # sim.head_step from DNp15 L/R, open loop (here the eyes don't turn with it)
         for l, r in zip(res[v]['DNp15 l'], res[v]['DNp15 r']):
