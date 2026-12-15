@@ -233,6 +233,7 @@ on the fly and its live brain. On the right:
 |---|---|
 | **Day, night and sleep** | A 4-minute day. A calm fly falls asleep (sooner at night), senses less while asleep, and wakes when disturbed. Keep it awake and it gets sluggish, then sleeps longer to recover. A cold room makes it sleep more in the morning through its clock neurons DN1a, and a warm one keeps it up (see *Cold mornings*). |
 | **A courting male** | He follows her and sings. His song reaches her hearing organ and his cVA pheromone her antenna; in this model the song startles her into jumping away. |
+| **Virgin or mated** | *Mate her / virgin again* toggles it (she starts a virgin). A virgin's SAG neurons drive her mating-status neurons pC1 and her acceptance neuron DNp37 (vpoDN) through the wiring; mated, they fall silent. |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
 | **Thirst** | Thirst rises slowly (a third as fast as hunger) and falls as it drinks. A thirsty fly on water drinks; a quenched one ignores it. Bitter in the water stops it. |
@@ -380,7 +381,8 @@ What is added on top, and labelled as such in the game:
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, so taste on the right side spreads much further than on the left
-  (philshiu/Drosophila_brain_model#11). The game flips both il3LN6 cells by default. The full correction gives about
+  (philshiu/Drosophila_brain_model#11): ~770 neurons vs ~300 with il3LN6 fixed, measured mated. In a virgin the gap
+  is smaller (~460 vs ~350, seeds 1-3): her tonic SAG input shrinks the runaway, a path not traced. The game flips both il3LN6 cells by default. The full correction gives about
   2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
   glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
   same under all three settings (`python sim.py` checks them).
@@ -512,7 +514,23 @@ What is added on top, and labelled as such in the game:
 - **The male** is scripted. Only her response is the brain: his song drives her hearing organ at about
   360 Hz and, from a male beside her (150 Hz into the hearing cells), her escape neuron to ~67 Hz on average
   (`experiments/false_escape.py`), so she jumps within 100 ms. A distant male (75 Hz into the hearing cells) drives it
-  to ~40 Hz: she jumped in 8 of 8 runs under the old 50 ms readout and now in 2 of 8 within 5 s. Her courtship-decision neurons (pC1, vpoEN) never respond.
+  to ~40 Hz: she jumped in 8 of 8 runs under the old 50 ms readout and now in 2 of 8 within 5 s. Her song-tuned vpoEN cells never respond (0 Hz); her pC1 neurons fire
+  from her mating status, not from his song (below).
+- **Virgin or mated.** A virgin's SAG neurons (FlyWire AN_SMP_2, 2 ascending cells) relay her uterine sex-peptide
+  sensory neurons; the male's sex peptide silences both, and SAG directly excite the female pC1 neurons, most pC1a
+  (Wang et al. 2020, Nature 579:101). pC1, which encode mating status, and the song-tuned vpoEN both excite vpoDN
+  (DNp37), whose firing opens the vaginal plate to accept a male; after mating its response to song weakens
+  (Wang et al. 2021, Nature 589:577). The sensory neurons are in the nerve cord, not in v783, so the input is a rule:
+  a virgin's SAG fire at 40 Hz (the real rate is unknown), a mated female's at 0; *Mate her / virgin again* toggles it. The rest is
+  wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 382; vpoEN -> DNp37 169. In the game a virgin's
+  pC1a fire ~27 Hz and DNp37 ~22 Hz (`python sim.py`), a mated female's 0 and 0. `experiments/mated.py` (seeds 4-6,
+  vpoEN driven at 50 Hz in place of song): DNp37 15/15/12 Hz mated, 45/42/43 virgin (2.8-3.6x, prediction >= 2x:
+  PASS), while DNp13, which vpoEN also drives but pC1 doesn't, stays the same (0.94-1.04x). Limits: the game's song
+  never reaches vpoEN, so mating status changes no response to the male here (a song -> vpoEN rule would be an
+  added link, not made); DNp37 moves nothing (no nerve cord); and the egg-laying half fails in the wiring: Wang 2020
+  has SAG drive the GABA oviIN, which holds back the egg-laying DNs, but v783 has 0 SAG -> oviIN synapses, and with
+  oviEN (candidate SMP550) at 100 Hz the oviDNs keep 86-100% of their mated rate in a virgin. One side effect: a
+  virgin's SAG input shrinks the published wiring's right-taste runaway (*Corrected wiring*).
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 

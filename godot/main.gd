@@ -1895,7 +1895,8 @@ func build_ui() -> void:
     var actions := [["Give sugar", "sugar"], ["Give salt", "salt"], ["Give brine (strong salt)", "brine"], ["Give yeast", "yeast"], ["Give water", "water"], ["Give bitter poison", "bitter"],
                     ["Scare once", "scare"], ["Keep scaring", "keep"], ["Cover its mouth", "mouth"], ["Glass in front of food", "glass"],
                     ["Take the food away", "take"], ["Forget what it learned", "forget"],
-                    ["Bring in a male / send him away", "male"], ["Keep it awake on / off", "awake"]]
+                    ["Bring in a male / send him away", "male"], ["Mate her / virgin again", "mate"],
+                    ["Keep it awake on / off", "awake"]]
     for a in actions:
         var nm: String = a[1]
         pages[0].add_child(button(a[0], func(): send({"cmd": "action", "name": nm})))
