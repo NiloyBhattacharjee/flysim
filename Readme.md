@@ -742,8 +742,8 @@ readouts, 60 Hz over 50 ms (old) / 60 Hz over 100 ms (now) / 40 Hz over 100 ms (
 | nothing, eye-seen recede or sweep | 0 | 0 | 0 |
 
 The cost of "now" is the eye-seen loom (`false_escape.py eyes`, vision.py's loom at the game's gains): its DNp01 is a
-real collision-timed burst in the last ~250 ms before contact (busiest 100 ms 20-60 Hz, median 40; recede and sweep 0
-there), and the old jumps came at 1000-1050 ms, locked to collision. 100 ms at 60 Hz loses most of it (3/8 -> 1/8).
+real collision-timed burst in the last ~250 ms before contact (busiest 100 ms 20-60 Hz, median 40; recede and sweep are 0
+in the last ~250 ms, and their busiest 100 ms anywhere is <= 10 Hz, one spike at onset), and the old jumps came at 1000-1050 ms, locked to collision. 100 ms at 60 Hz loses most of it (3/8 -> 1/8).
 40 Hz over 100 ms would keep it (6/8) but lets the lamp and the walking floor back in, so the game keeps 60 Hz: no
 false jumps from warmth, at the price of a weaker eye-only loom escape. The game's shadow drives LPLC2 directly and
 still jumps every time, 50 ms later.
