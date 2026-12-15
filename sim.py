@@ -19,7 +19,7 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -136,8 +136,12 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             # dopamine: a smell drives these through the wiring (experiments/dan_odour.py); a taste reaches none of them.
             # PPL106/PPL101 come through the Kenyon cells, PPL107 from the lateral horn. Not compartment names.
             ('ppl101', 'PPL101', 'dopamine PPL101 (KCs)'), ('ppl106', 'PPL106', 'dopamine PPL106 (KCs)'),
-            ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)')]
+            ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)'),
+            # aggression: provocation drives pC1d (a rule, lab.PC1D_HZ), the wiring the rest (experiments/aggression.py)
+            ('pc1d', 'pC1d', 'provoked (pC1d)'), ('aipg1', 'aIPg1', 'aggression aIPg1'),
+            ('dna11', 'DNa11', 'aggression DN (DNa11)')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
+CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1')                 # nor are pC1d and aIPg1: only DNa11 descends
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -236,7 +240,7 @@ class Sim:
         self.stim_types = {k: expand(ts) for k, _, ts, _ in STIM}
         self.stim_idx = {k: np.concatenate([self.idx(t) for t in ts]) for k, ts in self.stim_types.items()}
         self.cmd_idx = {k: self.idx(t) for k, t, _ in COMMANDS}
-        self.cat[np.concatenate([ix for k, ix in self.cmd_idx.items() if k not in DAN_ROWS])] = 12
+        self.cat[np.concatenate([ix for k, ix in self.cmd_idx.items() if k not in CHART_ONLY])] = 12
         for k in STIM:                                               # stimulated senses light up as senses
             if k[3] in ('temperature & air', 'eyes', 'smells'):
                 self.cat[self.stim_idx[k[0]]] = 6
@@ -258,7 +262,7 @@ class Sim:
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
                            'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
-        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
                                             + list(OCELLI.values())
                                             + (eyes.types if eyes else []))))
         if eyes:
@@ -305,6 +309,9 @@ class Sim:
             elif name == 'mate':                                       # virgin <-> mated (lab.SAG_HZ, a rule)
                 w.mated = not w.mated
                 self.note_event('she has mated: sex peptide silences her SAG neurons' if w.mated else 'she is a virgin again')
+            elif name == 'provoke':                                    # aggressive arousal (lab.ANGER_SECONDS, a rule)
+                w.anger = 1.0
+                self.note_event('provoked: her pC1d fire, driving the aIPg aggression neurons')
             elif name == 'awake':
                 w.keep_awake = not w.keep_awake
             elif name == 'pause':
@@ -563,7 +570,7 @@ class Sim:
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'thirst': round(w.thirst, 3), 'protein': round(w.protein_hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
-            'room': w.room_c, 'mated': w.mated, 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
+            'room': w.room_c, 'mated': w.mated, 'anger': round(w.anger, 3), 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
@@ -746,6 +753,13 @@ class Sim:
                   if self.cmds['ppl107'] > 0 else 'PPL107 (lateral horn) is quiet')
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
+        if w.anger:
+            out.append(f'She is provoked (anger {100 * w.anger:.0f}%, an added rule: nothing in the wiring is angry). '
+                       f'Her pC1d fire at {self.cmds["pc1d"]:.0f} Hz and through the wiring drive her aIPg aggression '
+                       f'neurons (aIPg1 {self.cmds["aipg1"]:.0f} Hz) and DNa11 ({self.cmds["dna11"]:.0f} Hz); aIPg1 '
+                       'wires back onto pC1d. Real flies keep fighting for tens of seconds after aIPg is switched off, '
+                       'but this loop holds nothing past 100 ms, so the anger that lasts here is the decay, not the '
+                       'wiring. There is no rival to fight, and DNa11 moves nothing (no nerve cord).')
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
@@ -939,6 +953,21 @@ def self_check():
     assert s.cmds['ppl107'] > 0 and 'PPL106 and PPL101 stay quiet' in says, (s.cmds, says)
     s.world.smells.clear()
     print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
+    # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
+    # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
+    s.command({'cmd': 'action', 'name': 'provoke'})
+    peak = dict.fromkeys(('pc1d', 'aipg1', 'dna11'), 0.0)
+    for _ in range(10):
+        s.step()
+        peak = {k: max(v, s.cmds[k]) for k, v in peak.items()}
+    says = s.explain(0, 0)
+    s.world.anger = 0.0
+    s.step()                                                          # the chunk the last spikes still land in
+    quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
+    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet == 0, (peak, quiet)
+    assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
+    print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
+          f'anger back to 0 -> all three at {quiet:.0f} Hz from the second 50 ms chunk on (the loop holds nothing)')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False
@@ -1005,8 +1034,9 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
-    random.seed(1)                                                    # seeded here: the figures the README quotes must
-    _seed(1)                                                          # not shift when a check is added above
+    random.seed(1)                                                    # seeded AND rested here: the figures the README
+    _seed(1)                                                          # quotes must not shift when a check is added
+    s.b.rest()                                                        # above (seeding alone left the membranes behind)
     # the published wiring's mis-signed il3LN6 pair is on the right, so right-side taste runs away there. Her tonic SAG
     # input damps the runaway, so the gap is wide and tight once she has mated and narrow and noisy in the state the
     # game ships in (virgin); the left-vs-right asymmetry itself only appears mated (experiments/mated.py).

@@ -137,6 +137,13 @@ SONG_RANGE = 4
 # What follows is wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 (vpoDN, vaginal plate opening,
 # i.e. accepting a male; Wang et al. 2021 Nature 589:577) 382 (experiments/mated.py).
 SAG, SAG_HZ = 'AN_SMP_2', 40
+# aggressive arousal (a rule). pC1d is the top presynaptic input to the aIPg neurons and aIPg1 wires back to it
+# (Schretter, Aso, Robie et al. 2020, eLife 9:e58942). Activating aIPg kept females fighting for tens of seconds
+# after the light went off; that persistence was explicitly NOT seen from pC1d, and this model has only fast synapses,
+# so the loop holds nothing past ~100 ms (experiments/aggression.py, the pre-registered negative). The lasting part is
+# therefore this decay, not wiring: provoking her sets anger to 1 and it falls to 0 over ANGER_SECONDS, driving pC1d at
+# PC1D_HZ * anger. pC1d's own inputs are mostly inhibitory AVLP/AOTU cells, so its rate is a choice, like SAG's 40 Hz.
+PC1D, PC1D_HZ, ANGER_SECONDS = 'pC1d', 100, 25
 # hunger: starved flies' sugar neurons respond more and their bitter neurons less (Inagaki et al. 2012, 2014)
 HUNGER_START, HUNGER_RISE, HUNGER_PER_BITE = 0.7, 0.0004, 0.005     # per 50 ms; 0 -> 1 in about 2 minutes
 # thirst (an added rule, like hunger): it scales the water cells' input, 45 Hz quenched to 255 Hz parched. Drinking
@@ -180,6 +187,7 @@ class World:
         self.keep_awake = False
         self.room_c = ROOM_C             # room temperature, C (see ROOM_C)
         self.mated = False               # virgin until you mate her (see SAG_HZ)
+        self.anger = 0.0                 # aggressive arousal 0..1: provoke her and it decays (see ANGER_SECONDS)
         self.dn1a = DN1A_MORNING_HZ      # DN1a firing, smoothed (Hz): the morning wake vote
         self.solid = []                  # (x0, y0, x1, y1) cell rectangles, end exclusive: furniture its feet can't cross
         self.surfaces = []               # raised places it can fly to and walk on: {'name', 'z' (cells up), 'rect', 'solid'}
@@ -358,6 +366,8 @@ class World:
         out = {t: hz * sleepy for t, hz in rates.items()}
         if not self.mated:                        # mating status is tonic, not a sense: arousal doesn't scale it
             out[SAG] = SAG_HZ
+        if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
+            out[PC1D] = PC1D_HZ * self.anger
         return out
 
     def temp_levels(self):
@@ -486,6 +496,7 @@ class World:
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
         self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
+        self.anger = max(0.0, self.anger - CHUNK_MS / 1000 / ANGER_SECONDS)
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
         if self.shadow is not None:

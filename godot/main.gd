@@ -1896,6 +1896,7 @@ func build_ui() -> void:
                     ["Scare once", "scare"], ["Keep scaring", "keep"], ["Cover its mouth", "mouth"], ["Glass in front of food", "glass"],
                     ["Take the food away", "take"], ["Forget what it learned", "forget"],
                     ["Bring in a male / send him away", "male"], ["Mate her / virgin again", "mate"],
+                    ["Provoke her (aggression)", "provoke"],
                     ["Keep it awake on / off", "awake"]]
     for a in actions:
         var nm: String = a[1]
@@ -2677,7 +2678,7 @@ func update_ui(m: Dictionary) -> void:
     ui.score.text = "%d" % int(m["score"])
     var slow := float(m["slow"])
     var hh := float(m["clock"])
-    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + ("virgin" if not m.get("mated", false) else "mated") + "   ·   " + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
+    ui.clock.text = "day %d  %02d:%02d %s   ·   " % [int(m["day"]), int(hh), int(fmod(hh, 1.0) * 60.0), "night" if m["night"] else "day"] + "room %d C   ·   " % int(m.get("room", 25)) + ("virgin" if not m.get("mated", false) else "mated") + "   ·   " + ("anger %d%%   ·   " % int(float(m.get("anger", 0.0)) * 100.0) if float(m.get("anger", 0.0)) > 0.0 else "") + "%.1f s   ·   %s   ·   %d firing   ·   %s" % [float(m["t"]), "real time" if slow < 1.15 else "%.1fx slower" % slow, int(m["firing"]), str(m["speed"])]
     var eat := float(m["eat"])
     var run := float(m.get("run_100", m["run"]))      # the giant fiber over 100 ms: what the jump is decided on
     ui.bar_eat.value = clampf(eat / 1.5, 0, 100)
