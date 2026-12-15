@@ -3,8 +3,9 @@
 The game's learning uses a labelled teaching rule (a "reward"/"punish" button), and the README used to imply the
 model's dopamine cells are quiet. They are not: an odour alone drives specific DANs, and a different set per odour.
 Cervantes-Sandoval et al. 2017 (eLife 6:e23789) report reciprocal Kenyon-cell <-> DAN synapses forming a positive
-feedback loop required for learning; in v783 about 85% of DAN input is Kenyon cells, except PPL107, which is driven
-from the lateral horn (LHPV10d1, SMP178). So silencing every KC type should cut the KC-routed DANs and leave PPL107.
+feedback loop required for learning; in v783 61.2% of the synaptic input onto the PPL1 and PAM cells is Kenyon cells
+(printed below: PPL106 80.2%, PPL101 67.3%, PAM 67.3%, PPL102 27.6%, PPL107 0.0%), so PPL107 is driven from the
+lateral horn instead (LHPV10d1, SMP178). Silencing every KC type should cut the KC-routed DANs and leave PPL107.
 Taste is the other half: in v783 no taste pathway reaches a DAN at all, which is why the teaching signal has to stay
 a rule. Here: the game's own stimulus rate (lab.STIM_HZ), 1 s from rest, fresh seeds 4-6, the game's brain
 (il3LN6 + DN1a's bias as sim.py sets it). Per-seed max Hz over each type's cells.
@@ -29,18 +30,20 @@ b.live_start(FRUITY + MUSTY + VINEGAR + ['LB3c'] + BITTER)
 PPL1 = sorted(t for t in b.groups if t.startswith('PPL1'))
 PAM = sorted(t for t in b.groups if t.startswith('PAM'))
 KC = sorted(t for t in b.groups if t.startswith('KC'))
-PAM_IX, KC_IX = (np.concatenate([b.groups[t] for t in ts]) for ts in (PAM, KC))
-SHOW = PPL1 + ['PAM']
+OTHER = sorted(t for t in b.groups if t.startswith(('PPL2', 'PPM12', 'PAL0')))     # the other 30 dopamine cells
+PAM_IX, KC_IX, OTHER_IX = (np.concatenate([b.groups[t] for t in ts]) for ts in (PAM, KC, OTHER))
+SHOW = PPL1 + ['PAM', 'DAother']
 
 
 def hz(rates):
-    """Per seed: max Hz per PPL1 type, max over all 307 PAM cells, and the share of Kenyon cells that fired."""
+    """Per seed: max Hz per PPL1 type, over all 307 PAM and the other 30 DA cells, and the KC share that fired."""
     out = []
     for s in SEEDS:
         _seed(s); b.rest()
         r = b.live_step(rates, 1000)
         d = {t: r[b.groups[t]].max() for t in PPL1}
         d['PAM'] = r[PAM_IX].max()
+        d['DAother'] = r[OTHER_IX].max()
         d['PAM hottest'] = max(PAM, key=lambda t: r[b.groups[t]].max())
         d['KC%'] = 100 * (r[KC_IX] > 0).mean()
         out.append(d)
@@ -68,8 +71,23 @@ syn = lambda a, c: int(round(sum(b.w[(b.post >= 0) & np.isin(b.post, b.groups[c]
 print('\nsynapses: ' + ', '.join(f'{a} -> {c} {syn(a, c):+d}' for a, c in (
     ('KCab', 'PPL106'), ('KCg-m', 'PPL106'), ('KCab', 'PPL101'), ('KCab', 'PPL107'), ('KCg-m', 'PPL107'),
     ('LHPV10d1', 'PPL107'), ('SMP178', 'PPL107'), ('LB3c', 'PPL106'), ('LB3c', 'PPL101'))))
-print('taste -> PAM (307 cells): LB3c ' + f'{syn("LB3c", "PAM01"):+d}'.replace('+0', '0') + ' direct to PAM01, all PAM '
-      + f'{sum(syn("LB3c", t) for t in PAM):+d}' + ', bitter ' + f'{sum(syn(t2, t) for t2 in BITTER for t in PAM):+d}')
+print('taste -> dopamine: LB3c ' + f'{syn("LB3c", "PAM01"):+d}'.replace('+0', '0') + ' direct to PAM01, all 307 PAM '
+      + f'{sum(syn("LB3c", t) for t in PAM):+d}' + ', all 16 PPL1 ' + f'{sum(syn("LB3c", t) for t in PPL1):+d}'
+      + ', bitter -> PAM ' + f'{sum(syn(t2, t) for t2 in BITTER for t in PAM):+d}'
+      + ', bitter -> PPL1 ' + f'{sum(syn(t2, t) for t2 in BITTER for t in PPL1):+d}')
+PRE = np.repeat(np.arange(b.n), np.diff(b.ptr))                  # the reciprocal loop, as a share of each DAN's input
+
+
+def kc_in(cells):
+    """Share of the synaptic input onto these cells (by weight) that comes from Kenyon cells."""
+    m = (b.post >= 0) & np.isin(b.post, cells)
+    tot = np.abs(b.w[m]).sum()
+    return 100 * np.abs(b.w[m & np.isin(PRE, KC_IX)]).sum() / tot if tot else 0.0
+
+
+print('Kenyon-cell share of dopamine input: all PPL1+PAM '
+      f'{kc_in(np.concatenate([PAM_IX] + [b.groups[t] for t in PPL1])):.1f}%, '
+      + ', '.join(f'{t} {kc_in(b.groups[t]):.1f}%' for t in PPL1) + f', PAM {kc_in(PAM_IX):.1f}%')
 
 
 def over(v, m):                     # both silent: unchanged (1.0); only the baseline silent: no honest multiple
@@ -92,7 +110,7 @@ print(f'\n(a) fruity PPL106 ' + '/'.join(f'{f["PPL106"]:.0f}' for f in fruity) +
       + ('PASS' if a else 'FAIL'))
 print(f'(b) musty, loudest of seeds 4-6 per type: '
       + ', '.join(f'{t} {v:.0f}' for t, v in musty_worst.items()) + ' Hz -> ' + ('PASS' if bt else 'FAIL'))
-print('(c) sugar and bitter at 150 Hz: every PPL1 type and all 307 PAM cells at 0 Hz in 3/3 -> '
+print('(c) sugar and bitter at 150 Hz: every PPL1 type, all 307 PAM and the other 30 DA cells at 0 Hz in 3/3 -> '
       + ('PASS' if c else 'FAIL'))
 print(('FALSIFIED: ' if bad else 'not falsified (KC silencing cut PPL106 by >= 80%, musty drove no PAM over 10 Hz); ')
       + ('PASS' if a and bt and c and not bad else 'FAIL'))

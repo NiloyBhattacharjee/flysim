@@ -2222,13 +2222,16 @@ func draw_charts() -> void:
     # top left: commands to its body, last 10 s, one shared Hz scale
     chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz" % int(CMD_MAX))
     var by := 240.0                                            # the regions chart below: command rows shrink to fit above it
-    var rh := minf(26.0, (by - 40.0) / cmd_hist.size())
+    var per := ceili(cmd_hist.size() / 2.0)                    # two columns: 21 rows don't fit one at a readable height
+    var cw := half / 2.0
+    var rh := minf(26.0, (by - 40.0) / maxf(1.0, per))
     for k in range(cmd_hist.size()):
-        var y := 26 + k * rh
+        var x := cw * floorf(float(k) / per)
+        var y := 26 + (k % per) * rh
         var now := float(cmd_hist[k][-1]) if cmd_hist[k].size() > 0 else 0.0
-        chart_text(c, Vector2(0, y + 15), cmd_names[k], INK if now > 0 else DIM)
-        sparkline(c, Rect2(150, y, half - 210, rh - 6), cmd_hist[k], CMD_N, CMD_MAX, Color(CAT[12]))
-        chart_text(c, Vector2(half, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
+        chart_text(c, Vector2(x, y + 15), cmd_names[k], INK if now > 0 else DIM)
+        sparkline(c, Rect2(x + 150, y, cw - 200, rh - 6), cmd_hist[k], CMD_N, CMD_MAX, Color(CAT[12]))
+        chart_text(c, Vector2(x + cw - 10, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
     # top right: feelings, last 60 s, one shared 0-100% scale
     chart_text(c, Vector2(col2, 12), "FEELINGS   last 60 s, 0-100%")
     var fh := minf(32.0, (by - 34.0) / FEEL.size())        # rows shrink to stay above the whole-brain raster

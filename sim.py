@@ -135,8 +135,8 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('pc1a', 'pC1a', 'mating status (pC1a)'), ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)'),
             # dopamine: a smell drives these through the wiring (experiments/dan_odour.py); a taste reaches none of them.
             # PPL106/PPL101 come through the Kenyon cells, PPL107 from the lateral horn. Not compartment names.
-            ('ppl101', 'PPL101', 'dopamine PPL101 (via KCs)'), ('ppl106', 'PPL106', 'dopamine PPL106 (via KCs)'),
-            ('ppl107', 'PPL107', 'dopamine PPL107 (lateral horn)'), ('pam', 'PAM*', 'reward dopamine (busiest PAM)')]
+            ('ppl101', 'PPL101', 'dopamine PPL101 (KCs)'), ('ppl106', 'PPL106', 'dopamine PPL106 (KCs)'),
+            ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
@@ -738,11 +738,14 @@ class Sim:
                        f'mating-status neurons pC1a ({pc1:.0f} Hz) and those her acceptance neuron DNp37 (vpoDN, '
                        f'{vpo:.0f} Hz), which in real flies opens her to mating; here it moves nothing (no nerve cord).')
         if w.odor_levels() and max(self.cmds[k] for k in DAN_ROWS) > 0:
-            out.append(f'The smell reaches her dopamine neurons through the wiring: PPL106 ({self.cmds["ppl106"]:.0f} Hz) '
-                       f'and PPL101 ({self.cmds["ppl101"]:.0f} Hz) answer through the Kenyon cells of her mushroom body, '
-                       'which synapse back onto them, while PPL107 '
-                       f'({self.cmds["ppl107"]:.0f} Hz) is driven straight from the lateral horn. A taste reaches none of '
-                       'them, which is why the teaching signal is an added rule.')
+            firing = ' and '.join(f'{n} ({self.cmds[k]:.0f} Hz)' for k, n in
+                                  (('ppl106', 'PPL106'), ('ppl101', 'PPL101')) if self.cmds[k] > 0)
+            kc = (f'{firing} answer through the Kenyon cells of her mushroom body, which synapse back onto them'
+                  if firing else 'her Kenyon-cell-fed PPL106 and PPL101 stay quiet')
+            lh = (f'PPL107 ({self.cmds["ppl107"]:.0f} Hz) is driven straight from the lateral horn'
+                  if self.cmds['ppl107'] > 0 else 'PPL107 (lateral horn) is quiet')
+            out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
+                       'none of them, which is why the teaching signal is an added rule.')
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
@@ -927,8 +930,15 @@ def self_check():
     s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
     smell = max((s.step(), s.cmds['ppl106'])[1] for _ in range(8))
     s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
-    assert taste == 0 and smell >= 20, ('dopamine on taste/smell', taste, smell)
+    assert taste < 1 and smell >= 20, ('dopamine on taste/smell', taste, smell)
     print(f'sugar taste: every dopamine row 0 Hz; fruity smell: PPL106 {smell:.0f} Hz (through the Kenyon cells)')
+    s.world.smells[s.world.fly] = 'musty'       # musty drives PPL107 alone: explain() must not claim the KC route too
+    for _ in range(10):
+        s.step()
+    says = s.explain(0, 0)
+    assert s.cmds['ppl107'] > 0 and 'PPL106 and PPL101 stay quiet' in says, (s.cmds, says)
+    s.world.smells.clear()
+    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False

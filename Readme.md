@@ -407,15 +407,19 @@ What is added on top, and labelled as such in the game:
   over time, and meeting a smell with nothing following weakens the memory (extinction) — a flat decay, not the
   compartment-specific dopaminergic event Felsenberg et al. 2018 describe.
 - **Dopamine answers a smell**, and a different set of cells per smell, through the wiring alone, with no teaching
-  button pressed (`experiments/dan_odour.py`, seeds 4-6, 1 s, the game's 150 Hz on the receptors; per-seed max Hz).
-  Fruity drives PPL107 71/74/81, PPL106 64/62/63, PPL101 22/19/21 Hz and the busiest PAM cell (a PAM08) 16-17 Hz,
-  with 7.1-7.3% of the Kenyon cells firing; vinegar shifts the pattern (PPL107 91/97/96, PPL106 30/31/31,
-  PPL101 12/13/15); musty drives PPL107 alone (40/48/56), leaving every PAM and every other PPL1 type under 2 Hz.
-  Two routes: silencing all 11 Kenyon cell types takes PPL106 to 0/0/0 and PPL101 to 0/1/0 while PPL107 keeps
-  89-111% of its rate (72/79/79 Hz), which is what the counts say — KCab makes +7,089 synapses onto PPL106 and
-  +5,433 onto PPL101 and none onto PPL107, which is fed from the lateral horn instead (LHPV10d1 +306, SMP178 +291).
-  So about half of the odour-driven dopamine is the reciprocal Kenyon cell loop (Cervantes-Sandoval et al. 2017) and
-  the rest a parallel lateral-horn route that the mushroom body cannot gate. The game charts PPL101, PPL106, PPL107
+  button pressed (`experiments/dan_odour.py`, seeds 4-6, 1 s, the game's 150 Hz on the receptors; per-seed max Hz,
+  while the in-game chart reads one 50 ms chunk and so peaks higher, PPL106 around 80 Hz).
+  Fruity drives PPL107 71/74/81, PPL106 64/62/63, PPL101 22/19/21 Hz and the busiest PAM cell (a PAM08) 17/17/16 Hz,
+  with 7.1-7.3% of the Kenyon cells firing; vinegar shifts the pattern (PPL107 91/97/96, PPL106 31/31/30,
+  PPL101 13/15/12); musty drives PPL107 alone (48/40/56), leaving every PAM and every other PPL1 type under 2 Hz.
+  One route is pinned down: silencing all 11 Kenyon cell types takes PPL106 to 0/0/0 and PPL101 to 0/1/0 while PPL107
+  keeps 89-111% of its rate (79/79/72 Hz), which is what the counts say — KCab makes +7,089 synapses onto PPL106 and
+  +5,433 onto PPL101 and none onto PPL107, which is fed from the lateral horn instead (LHPV10d1 +306, SMP178 +291);
+  Kenyon cells are 61.2% of the synaptic input onto the PPL1 and PAM cells (PPL106 80.2%, PPL101 67.3%, PPL107 0.0%).
+  Only PPL106 and PPL101 are shown to be the reciprocal Kenyon cell loop (Cervantes-Sandoval et al. 2017), and only
+  PPL107 the parallel lateral-horn route. PPL102 (13-17 Hz) and the charted busiest PAM cell (17/17/16 → 18/19/15)
+  survive KC silencing unchanged, so the chart's PAM row is not a Kenyon-cell readout; what feeds those two is not
+  identified here. The game charts PPL101, PPL106, PPL107
   and the busiest PAM cell, but **nothing reads them**: learning still uses the labelled rule. Caveats: FlyWire's
   PPL1xx numbering is not matched to hemibrain compartment names here, so no compartment is claimed; and "dopamine"
   here is only a spike rate in a cell the connectome labels dopaminergic.
