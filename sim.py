@@ -755,6 +755,13 @@ class Sim:
                   if self.cmds['ppl107'] > 0 else 'PPL107 (lateral horn) is quiet')
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
+            if not any(self.teach):                  # no reward or punishment: that dopamine is what does the forgetting
+                hz = max((self.b.da_hz.get(o, 0.0), o) for o in w.odor_levels())
+                out.append(f'Nothing follows the smell, so the dopamine arriving at the mushroom-body output neurons '
+                           f'that hold the {hz[1]} memory ({hz[0]:.1f} Hz per synapse) is what fades it (extinction, '
+                           'Felsenberg et al. 2018) — the Hz-to-forgetting conversion is a rule.' if hz[0] > 0.05 else
+                           f'Nothing follows the smell, and no dopamine is arriving at the output neurons that hold '
+                           f'the {hz[1]} memory ({hz[0]:.1f} Hz per synapse), so it only decays at the slow floor rate.')
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name every row,
             # the quiet ones as quiet (the discipline the musty-dopamine line above uses), never silently dropped
@@ -957,8 +964,14 @@ def self_check():
         s.step()
     says = s.explain(0, 0)
     assert s.cmds['ppl107'] > 0 and 'PPL106 and PPL101 stay quiet' in says, (s.cmds, says)
+    # and the forgetting line quotes the dopamine really arriving at musty's own MBONs; a row reading 0.0 Hz there must
+    # be named as quiet, never dressed up as a drive (the standing defect: musty dopamine, aggression twice)
+    da = s.b.da_hz['musty']
+    assert f'the musty memory ({da:.1f} Hz per synapse)' in says and ('no dopamine is arriving' in says) == (da < 0.05), \
+        (s.b.da_hz, says)
     s.world.smells.clear()
-    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
+    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so; extinction '
+          f'dopamine at musty\'s own output neurons {da:.2f} Hz per synapse')
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
     assert all(s.command(bad) is None for bad in ([], 5, 'x', None)), 'non-object JSON must not reach command()'
@@ -970,11 +983,15 @@ def self_check():
     says = s.explain(0, 0)
     s.world.anger = 0.0
     s.step()                                                          # the chunk the last spikes still land in
-    quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
-    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet == 0, (peak, quiet)
+    after = [(s.step(), {k: s.cmds[k] for k in peak})[1] for _ in range(4)]
+    quiet = max(max(d.values()) for d in after)                       # a chunk read is a spike count: pC1d ticks over
+    aipg = max(d['aipg1'] for d in after)                              # on background at about a spike a chunk, as
+    # experiments/aggression.py (d) already reports (at most one spike per 100 ms); aIPg1, the relay, stays at 0.
+    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet <= 20 and aipg == 0, (peak, after)
     assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
     print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
-          f'anger back to 0 -> all three at {quiet:.0f} Hz from the second 50 ms chunk on (the loop holds nothing)')
+          f'anger back to 0 -> aIPg1 0 Hz and at most {quiet:.0f} Hz (a spike of background) on pC1d/DNa11 over the '
+          'next four 50 ms chunks (the loop holds nothing)')
     print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})

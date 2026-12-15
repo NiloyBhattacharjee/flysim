@@ -36,6 +36,7 @@ W_SYN = 0.275                                    # mV per synapse
 W_STIM = W_SYN * 250                             # Poisson input kick, mV (f_poi = 250)
 DELAY = round(1.8 / DT)                          # synaptic delay in steps
 REFRACTORY = round(2.2 / DT)                     # steps
+DA_REF = 7.0                                     # Hz of dopamine per synapse that counts as full extinction (a rule)
 
 EM, EG = math.exp(-DT / TAU_M), math.exp(-DT / TAU_S)
 K = TAU_S / (TAU_S - TAU_M) * (EG - EM)          # exact solution of dv/dt=(v0-v+g)/tm, dg/dt=-g/ts
@@ -391,6 +392,9 @@ class FastBrain(Atlas):
         self.pun_gain = np.where(tot > 0, pun / np.maximum(tot, 1e-9), 0.0)
         self.mbon_sign = np.where(self.pun_gain > self.rew_gain, -1.0, 1.0)   # -1 approach MBON, +1 avoid MBON
         self.mbon_sign[tot == 0] = 0.0
+        ds = np.flatnonzero((pam | ppl)[pre_of] & is_mbon[self.post])            # the dopamine arriving per MBON,
+        self.da_pre, self.da_post, self.da_w, self.da_tot = pre_of[ds], self.post[ds].astype(np.int64), \
+            np.abs(self.w0[ds]), np.maximum(tot, 1e-9)                           # weighted by synapse count (learn())
         self.ls = np.flatnonzero(is_kc[pre_of] & is_mbon[self.post] & (tot[self.post] > 0))
         self.ls_pre, self.ls_post = pre_of[self.ls], self.post[self.ls].astype(np.int64)
         self.w = self.w0.copy()
@@ -401,20 +405,33 @@ class FastBrain(Atlas):
             types = [t for t in types if t in self.groups]
             on = np.mean([(self.probe(wake=types, rate=80) > 0) for _ in range(3)], axis=0) >= 0.5
             self.odor_kc[name] = on & is_kc
+        self.odor_mbons = {n: np.unique(self.ls_post[k[self.ls_pre]]) for n, k in self.odor_kc.items()}
+        self.da_hz = {n: 0.0 for n in self.odor_kc}                  # last chunk's dopamine at each memory (explain())
         self.rest()
         return {'approach_mbons': int((self.mbon_sign < 0).sum()), 'avoid_mbons': int((self.mbon_sign > 0).sum()),
                 'kc_mbon_synapses': len(self.ls), 'odor_kcs': {k: int(v.sum()) for k, v in self.odor_kc.items()}}
 
-    def learn(self, kc_spiked, reward, punish):
-        """Teaching signal for one chunk: depress KC->MBON synapses from KCs that just spiked."""
+    def learn(self, kc_spiked, reward, punish, rates):
+        """Teaching signal for one chunk: depress KC->MBON synapses from KCs that just spiked.
+
+        With nothing following, extinction is driven by the dopamine actually arriving at each MBON this chunk
+        (Felsenberg et al. 2018: extinction needs specific DANs met by the cue without the punishment), so a smell
+        whose DANs answer forgets fast and one whose compartments are quiet barely forgets at all."""
         ls = self.ls
         w0 = self.w0[ls]
         self.w[ls] += (w0 - self.w[ls]) * self.recovery                          # memories slowly fade
         if not (reward or punish):
+            da = np.bincount(self.da_post, weights=self.da_w * rates[self.da_pre],
+                             minlength=self.n) / self.da_tot                     # Hz per synapse, per MBON
+            self.da_hz = {n: float(da[p].mean()) for n, p in self.odor_mbons.items()}
             on = kc_spiked[self.ls_pre]                                          # smelled with nothing following:
             if on.any():                                                         # extinction undoes part of the memory
                 idx = ls[on]
-                self.w[idx] += (w0[on] - self.w[idx]) * self.extinction
+                # Hz -> plasticity is a RULE, not biology. DA_REF is the dopamine an odour whose DANs do answer
+                # delivers (fruity 6.6 Hz per synapse, experiments/dan_extinction.py), rounded up: fruity extinguishes
+                # at about the old flat rate, musty (0.6 Hz) at a tenth of it, a taste (0 Hz) only at `recovery`.
+                gain = np.minimum(1.0, da[self.ls_post[on]] / DA_REF)
+                self.w[idx] += (w0[on] - self.w[idx]) * self.extinction * gain
         else:
             on = kc_spiked[self.ls_pre]
             if on.any():
@@ -513,7 +530,7 @@ class FastBrain(Atlas):
         self.last_r = r                                                  # what drives it now (mind.py's zap copies)
         counts = self.run(round(ms_run / DT), r)
         if hasattr(self, 'ls'):
-            self.learn(counts > 0, reward, punish)
+            self.learn(counts > 0, reward, punish, counts / (ms_run / 1000))
         return counts / (ms_run / 1000)
 
     def live_stop(self):
