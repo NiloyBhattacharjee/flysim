@@ -364,7 +364,7 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
   harder than the same disc receding or a bar sweeping past.
 - **The body is animated, not simulated.** The connectome is the brain only, so walking, eating and
   jumping are triggered by the brain's real command neurons: MN9 (eat), the giant fiber DNp01
-  (escape), MDN (backward), DNp09 (forward) and DNa02 (steer). The legs and wings are animation on
+  (escape, when its rate over 100 ms reaches 60 Hz: a readout rule, see *Heat avoidance*), MDN (backward), DNp09 (forward) and DNa02 (steer). The legs and wings are animation on
   top of that (inverse kinematics and a tripod gait), not a physics model of the fly's body.
 
 ## The science, and its limits
@@ -510,7 +510,8 @@ What is added on top, and labelled as such in the game:
   faster with warmth and silent with cold through the wiring, and in the morning their firing counts as a wake vote
   (a rule; Alpert et al. 2020, see *Cold mornings*).
 - **The male** is scripted. Only her response is the brain: his song drives her hearing organ at about
-  360 Hz and her escape neuron to about 60 Hz. Her courtship-decision neurons (pC1, vpoEN) never respond.
+  360 Hz and her escape neuron to about 60 Hz. A nearby male (song at 150 Hz) still startles her into a jump
+  within 100 ms; a distant one (75 Hz) did so in 8 of 8 runs under the old 50 ms readout and now in 2 of 8 within 5 s. Her courtship-decision neurons (pC1, vpoEN) never respond.
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 
@@ -560,8 +561,8 @@ What is added on top, and labelled as such in the game:
   Michelson with thin 45% seams, so c = 0.1 is an upper bound for its floor, and the plain arena floor is
   untextured (no floor flow). DNa02 L-R at slow / normal / fast (6.7 / 16.7 / 32 mm/s): c = 0.1: 0 / +7 / +10 Hz,
   no turns, no jumps. c = 0.2: +26 / +37 / +13 Hz, a left turn about every 12 s at normal speed. c = 0.4: +26 / +48
-  / +25 Hz, a left turn every ~3.4 s at normal speed, and at slow speed the escape neuron passes 60 Hz in 2.9% of
-  50 ms steps (jumps); standing still: 0. The veer comes from the motion channels alone (with them off: L-R ~0),
+  / +25 Hz, a left turn every ~3.4 s at normal speed, and at slow speed the escape neuron passed 60 Hz in 2.9% of
+  50 ms steps (jumps under the old one-chunk readout; 0% over the 100 ms now used, so it no longer jumps); standing still: 0. The veer comes from the motion channels alone (with them off: L-R ~0),
   the jumps from the brightness/form channels alone (with those off: none). Lowering MOTION_GAIN to 0.6, the lowest
   tested that still lets a loom beat a receding disc, leaves +29 Hz. The head (DNp15, below) leans ~+8 deg right in
   this scene whether it walks or stands (right DNp15 ~60 Hz, left ~0; open loop); in `python vision.py`'s still room,
@@ -714,10 +715,20 @@ inhibits the right DNa01 (-1,525 rate x synapses); right heat holds DNg74_a to +
 lesion, not the game's brain) closes the gap: left heat at 117 Hz then gives 1/10, 1/9, 0/8, like right heat (12/0,
 12/0, 11/0). But it is weak: 5-10 Hz at 117 Hz (right 14-16 at 200), against the 60 Hz the game's DNa02 rule needs
 to turn, so the game does not read DNa01; a lamp is felt (DNb05, Mind) but not fled.
-It is sometimes jumped from, though: in the game a heat lamp beside the fly drives its escape neuron DNp01 (giant
-fiber) to 60-80 Hz in about a third of seeds (2 of 6 in a review run, the same before and after merging), past the
-60 Hz jump threshold, so it jumps and takes off. That comes from the wiring (heat to DNp01; the path is not traced),
-not from a rule; a damp patch (0 of 6) and plain roaming do not do it.
+Nor is it jumped from. Through the wiring a lamp does reach the escape neuron DNp01 (giant fiber), but only to 14-16 Hz
+on average (0 with nothing; a damp patch never made it jump in review runs): VP2_adPN (left) -> PVLP151 (97 synapses) -> DNp01 (190), and
+DNp70 -> DNp01 (587 synapses, 322 onto the right cell). The game used to jump whenever one 50 ms chunk reached 60 Hz,
+which is just 3 spikes, so this ~15 Hz crossed it by chance in 1-3% of chunks (0.9% beside the lamp, 2.5% on it):
+the first chance jump came within 0.3-2 s in half the seeds beside it and 0.1-2.2 s in all on it. Counting noise, not
+60-80 Hz from the wiring. Real flies don't jump from innocuous warmth (Xu et al. 2006, Genes
+Brain Behav 5:602), and the giant fiber is the high-threshold escape (von Reyn et al. 2014, Nat Neurosci 17:962). The
+game now jumps when DNp01's mean over 100 ms (this chunk and the one before: 6 spikes) reaches 60 Hz, a readout rule
+picked from a pilot, not a property of the giant fiber, which adds 50 ms to every escape. `experiments/false_escape.py`
+(seeds 4-11, 5 s each, the game's brain), jumps with the old / new readout: lamp beside it (117 Hz) 4/8 / 0/8, lamp
+under it (150 Hz) 8/8 / 0/8, the shadow 8/8 at 50 ms / 8/8 at 100 ms, the male's song at 150 Hz 8/8 at 50 ms / 8/8 at
+100 ms, at 75 Hz 8/8 / 2/8, nothing 0 / 0. Seen through the eyes (`false_escape.py eyes`, vision.py's loom at the
+game's gains) the loom drives DNp01 only ~5 Hz on average and jumped 3/8 / 1/8: those eye-only jumps were mostly the
+same counting noise; the game's shadow drives LPLC2 directly and still jumps every time, 50 ms later.
 
 **Escape direction** (tried and not used). Flies take off away from a looming stimulus (Card & Dickinson 2008, Curr
 Biol 18:1300, among others, as quoted by Dombrovski et al. 2023, Nature 613:534, PMC9849133, whose Discussion speculates that left
@@ -732,7 +743,7 @@ needs ~40 Hz of LPLC2 (20 Hz: 0/0; 40 Hz: 0/2-6; 150 Hz: 0/25-35). Silencing PVL
 -> PVLP141 L -> DNa02 R) leaves DNa02 at 0/19-24 but cuts DNa01 to 0/12-13, so it carries part of the signal. The
 prediction passed, but the game cannot use it: with the shadow's real ramp (LPLC2 = 150 Hz x 1/8 ... 1 over 50 ms
 chunks) on one eye, the giant fiber passes the 60 Hz jump threshold in chunk 1 (50-100 ms) in 5 of 6 runs (chunk 0
-in 1), the far DNa02 first reaches 20 Hz in chunk 1-3, and the far-minus-near DNa02 summed up to the jump is 0 in 5/6
+in 1; measured with the old one-chunk readout, the 100 ms one jumps a chunk later, not rerun), the far DNa02 first reaches 20 Hz in chunk 1-3, and the far-minus-near DNa02 summed up to the jump is 0 in 5/6
 runs (+20 Hz in one). The fly jumps before its steering neurons carry a direction (DNa02 timed) (LPLC2 and PVLP141 are already one-sided),
 so the escape stays undirected. That fits the biology: the giant fiber's short-mode jump is not expected to set
 takeoff direction (Dombrovski 2023); real flies aim through pre-jump postural adjustments (Card & Dickinson 2008),
