@@ -132,7 +132,12 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)'),
             ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
             ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter DN (DNp42)'),
-            ('pc1a', 'pC1a', 'mating status (pC1a)'), ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)')]
+            ('pc1a', 'pC1a', 'mating status (pC1a)'), ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)'),
+            # dopamine: a smell drives these through the wiring (experiments/dan_odour.py); a taste reaches none of them.
+            # PPL106/PPL101 come through the Kenyon cells, PPL107 from the lateral horn. Not compartment names.
+            ('ppl101', 'PPL101', 'dopamine PPL101 (via KCs)'), ('ppl106', 'PPL106', 'dopamine PPL106 (via KCs)'),
+            ('ppl107', 'PPL107', 'dopamine PPL107 (lateral horn)'), ('pam', 'PAM*', 'reward dopamine (busiest PAM)')]
+DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -231,7 +236,7 @@ class Sim:
         self.stim_types = {k: expand(ts) for k, _, ts, _ in STIM}
         self.stim_idx = {k: np.concatenate([self.idx(t) for t in ts]) for k, ts in self.stim_types.items()}
         self.cmd_idx = {k: self.idx(t) for k, t, _ in COMMANDS}
-        self.cat[np.concatenate(list(self.cmd_idx.values()))] = 12
+        self.cat[np.concatenate([ix for k, ix in self.cmd_idx.items() if k not in DAN_ROWS])] = 12
         for k in STIM:                                               # stimulated senses light up as senses
             if k[3] in ('temperature & air', 'eyes', 'smells'):
                 self.cat[self.stim_idx[k[0]]] = 6
@@ -262,7 +267,10 @@ class Sim:
             self.eye_w = np.where(eyes.motion, MOTION_GAIN, EYE_GAIN)
 
     def idx(self, t):
-        """Neurons of a type; 'TYPE@left' / 'TYPE@right' for one side."""
+        """Neurons of a type; 'TYPE@left' / 'TYPE@right' for one side; 'PREFIX*' for every type so named."""
+        if t.endswith('*'):
+            return np.concatenate([np.empty(0, np.int64)]
+                                  + [ix for g, ix in self.b.groups.items() if g.startswith(t[:-1])])
         t, _, side = t.partition('@')
         ix = self.b.groups.get(t, np.array([], np.int64))
         return ix[self.b.side[ix] == side] if side else ix
@@ -510,6 +518,7 @@ class Sim:
         self.hurt += 0.35 * (min(1.0, max(level('pain_bitter'), level('pain_threat'))) - self.hurt)
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
+        cmds['pam'] = float(rates[self.cmd_idx['pam']].max())    # the busiest of the 307 PAM cells: their mean is ~0.2 Hz
         self.cmds = cmds
         self.dnp42_ago = 0 if cmds['bitter_dn'] > 0 else self.dnp42_ago + 1
         self.latch_on = cmds['latch'] >= LATCH_HZ
@@ -728,6 +737,12 @@ class Sim:
                        f'She is a virgin (an added rule: her SAG neurons fire). Through the wiring they drive her '
                        f'mating-status neurons pC1a ({pc1:.0f} Hz) and those her acceptance neuron DNp37 (vpoDN, '
                        f'{vpo:.0f} Hz), which in real flies opens her to mating; here it moves nothing (no nerve cord).')
+        if w.odor_levels() and max(self.cmds[k] for k in DAN_ROWS) > 0:
+            out.append(f'The smell reaches her dopamine neurons through the wiring: PPL106 ({self.cmds["ppl106"]:.0f} Hz) '
+                       f'and PPL101 ({self.cmds["ppl101"]:.0f} Hz) answer through the Kenyon cells of her mushroom body, '
+                       'which synapse back onto them, while PPL107 '
+                       f'({self.cmds["ppl107"]:.0f} Hz) is driven straight from the lateral horn. A taste reaches none of '
+                       'them, which is why the teaching signal is an added rule.')
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
@@ -903,6 +918,17 @@ def self_check():
     print(f'virgin: pC1a {vote[False][0]:.0f} Hz, DNp37 {vote[False][1]:.0f}; mated: pC1a {vote[True][0]:.0f}, DNp37 {vote[True][1]:.0f}')
     s.world.mated = False
     s.command({'cmd': 'action', 'name': 'male'})
+    # dopamine answers a smell but no taste (experiments/dan_odour.py): sugar leaves every DAN row at 0, fruity drives PPL106
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.walking = False
+    s.command({'cmd': 'stim', 'name': 'sugar_n', 'mode': 'on'})
+    taste = max((s.step(), max(s.cmds[k] for k in DAN_ROWS))[1] for _ in range(6))
+    s.command({'cmd': 'stim', 'name': 'sugar_n', 'mode': 'on'})
+    s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
+    smell = max((s.step(), s.cmds['ppl106'])[1] for _ in range(8))
+    s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
+    assert taste == 0 and smell >= 20, ('dopamine on taste/smell', taste, smell)
+    print(f'sugar taste: every dopamine row 0 Hz; fruity smell: PPL106 {smell:.0f} Hz (through the Kenyon cells)')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False
