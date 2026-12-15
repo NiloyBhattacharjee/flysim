@@ -930,7 +930,7 @@ def self_check():
     s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
     smell = max((s.step(), s.cmds['ppl106'])[1] for _ in range(8))
     s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
-    assert taste < 1 and smell >= 20, ('dopamine on taste/smell', taste, smell)
+    assert taste == 0 and smell >= 20, ('dopamine on taste/smell', taste, smell)
     print(f'sugar taste: every dopamine row 0 Hz; fruity smell: PPL106 {smell:.0f} Hz (through the Kenyon cells)')
     s.world.smells[s.world.fly] = 'musty'       # musty drives PPL107 alone: explain() must not claim the KC route too
     for _ in range(10):
@@ -1005,6 +1005,8 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
+    random.seed(1)                                                    # seeded here: the figures the README quotes must
+    _seed(1)                                                          # not shift when a check is added above
     # the published wiring's mis-signed il3LN6 pair is on the right, so right-side taste runs away there. Her tonic SAG
     # input damps the runaway, so the gap is wide and tight once she has mated and narrow and noisy in the state the
     # game ships in (virgin); the left-vs-right asymmetry itself only appears mated (experiments/mated.py).

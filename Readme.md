@@ -381,8 +381,8 @@ What is added on top, and labelled as such in the game:
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, and both its cells are on the right, so right-side taste runs away there
-  (philshiu/Drosophila_brain_model#11): 424 neurons vs 296 with il3LN6 fixed (`python sim.py`, one seed, and she is a
-  virgin there, as the game ships), and 774 vs 300 on the same seed once mated. How far it runs swings with the seed
+  (philshiu/Drosophila_brain_model#11): 426 neurons vs 335 with il3LN6 fixed (`python sim.py`, one seed, and she is a
+  virgin there, as the game ships), and 720 vs 298 on the same seed once mated. How far it runs swings with the seed
   and with her mating status: over seeds 1-7 (`set PYTHONPATH=. && .venv\Scripts\python experiments\mated.py`, last block) the
   right-side spread averages 456 published / 349 corrected in a virgin (ranges 359-696 / 299-381) and 797 / 304 mated
   (742-840 / 296-313) — her tonic SAG input shrinks the published runaway, a path not traced. The left-vs-right
