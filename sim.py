@@ -132,7 +132,7 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)'),
             ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
             ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter DN (DNp42)'),
-            ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)')]
+            ('pc1a', 'pC1a', 'mating status (pC1a)'), ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -893,12 +893,13 @@ def self_check():
     print('male singing:', st['male'], 'hearing organ', round(jo), 'Hz, escape', st['run'], 'Hz')
     assert st['male'] and jo > 0, (st['male'], jo)
     print('serenade mission:', 'serenade' in s.done)
-    vote = {}                                                         # virgin vs mated: SAG -> pC1a -> DNp37, wiring
+    vote, says = {}, {}                                               # virgin vs mated: SAG -> pC1a -> DNp37, wiring
     for mated in (False, True):
         s.world.mated = mated
         hz = np.mean([(s.step(), [s.rates[s.idx('pC1a')].mean(), s.cmds['vpodn']])[1] for _ in range(20)][5:], 0)
-        vote[mated] = hz
-    assert vote[False][0] > 10 > vote[True][0] + 8 and vote[False][1] > vote[True][1] + 5 and 'virgin' not in s.explain(0, 0), vote
+        vote[mated], says[mated] = hz, s.explain(0, 0)
+    assert vote[False][0] > 10 > vote[True][0] + 8 and vote[False][1] > vote[True][1] + 5, vote
+    assert 'She is a virgin' in says[False] and 'She has mated' in says[True], (says[False], says[True])
     print(f'virgin: pC1a {vote[False][0]:.0f} Hz, DNp37 {vote[False][1]:.0f}; mated: pC1a {vote[True][0]:.0f}, DNp37 {vote[True][1]:.0f}')
     s.world.mated = False
     s.command({'cmd': 'action', 'name': 'male'})
@@ -968,9 +969,9 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
-    # left vs right: right-side taste spreads far further with the published wiring. Measured mated (SAG off): a
-    # virgin's tonic SAG input shrinks the published runaway (right ~460 vs ~770 cells, il3LN6 ~350 vs ~300; seeds 1-3)
-    s.world.mated = True
+    # left vs right: right-side taste spreads far further with the published wiring. Run in the state the game ships
+    # in (virgin, SAG on): her tonic SAG input shrinks the published runaway, so the virgin ratio is smaller than the
+    # mated one (experiments/mated.py measures both; why SAG damps it is not traced), hence the 1.25x threshold.
     for wiring, side in (('published', 'taste_l'), ('published', 'taste_r'), ('il3LN6', 'taste_r')):
         s.command({'cmd': 'wiring', 'name': wiring})
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
@@ -979,9 +980,8 @@ def self_check():
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
         for _ in range(20):                                            # let the activity die down
             s.step()
-    print('left vs right spread (mated):', s.spread)
-    s.world.mated = False
-    assert 'left_right' in s.done and s.spread[('taste_r', 'published')] > 1.5 * s.spread[('taste_r', 'il3LN6')], s.spread
+    print('left vs right spread (virgin, the default):', s.spread)
+    assert 'left_right' in s.done and s.spread[('taste_r', 'published')] > 1.25 * s.spread[('taste_r', 'il3LN6')], s.spread
     il3 = int(s.b.groups['il3LN6'][0])
     assert 'corrected now' in s.inspect(il3)['sign'], s.inspect(il3)
     # every wiring keeps the core behaviours: sugar -> MN9, the bitter veto, looming -> escape

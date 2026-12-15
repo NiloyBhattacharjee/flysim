@@ -350,14 +350,15 @@ class World:
         if song:
             for t in SONG:
                 rates[t] = STIM_HZ * song
-        if not self.mated:
-            rates[SAG] = SAG_HZ
         if self.male is not None:
             d = self.male_dist()
             for t in MALE_SMELLS:
                 rates[t] = SMELL_HZ * math.exp(-d / SMELL_RANGE)
         sleepy = AROUSAL_ASLEEP if self.asleep else 1 - 0.4 * min(1.0, max(0.0, self.pressure - 1.0))
-        return {t: hz * sleepy for t, hz in rates.items()}
+        out = {t: hz * sleepy for t, hz in rates.items()}
+        if not self.mated:                        # mating status is tonic, not a sense: arousal doesn't scale it
+            out[SAG] = SAG_HZ
+        return out
 
     def temp_levels(self):
         """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""

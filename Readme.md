@@ -381,8 +381,11 @@ What is added on top, and labelled as such in the game:
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, so taste on the right side spreads much further than on the left
-  (philshiu/Drosophila_brain_model#11): ~770 neurons vs ~300 with il3LN6 fixed, measured mated. In a virgin the gap
-  is smaller (~460 vs ~350, seeds 1-3): her tonic SAG input shrinks the runaway, a path not traced. The game flips both il3LN6 cells by default. The full correction gives about
+  (philshiu/Drosophila_brain_model#11): 424 neurons vs 296 with il3LN6 fixed (`python sim.py`, one seed, and she is a
+  virgin there, as the game ships). The gap swings a lot with the seed and with her mating status: over seeds 1-7
+  (`set PYTHONPATH=. && .venv\Scripts\python experiments\mated.py`, last block) the right-side spread averages 456
+  published / 349 corrected in a virgin (ranges 359-696 / 299-381) and 797 / 304 once mated (742-840 / 296-313) — her
+  tonic SAG input shrinks the published runaway, a path not traced. The game flips both il3LN6 cells by default. The full correction gives about
   2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
   glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
   same under all three settings (`python sim.py` checks them).
@@ -525,7 +528,8 @@ What is added on top, and labelled as such in the game:
   wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 382; vpoEN -> DNp37 169. In the game a virgin's
   pC1a fire ~27 Hz and DNp37 ~22 Hz (`python sim.py`), a mated female's 0 and 0. `experiments/mated.py` (seeds 4-6,
   vpoEN driven at 50 Hz in place of song): DNp37 15/15/12 Hz mated, 45/42/43 virgin (2.8-3.6x, prediction >= 2x:
-  PASS), while DNp13, which vpoEN also drives but pC1 doesn't, stays the same (0.94-1.04x). Limits: the game's song
+  PASS), while DNp13, which vpoEN also drives but pC1 doesn't, stays the same (0.94-1.04x). Its pC1a clause passes
+  with nothing to spare: virgin pC1a 30/32/33 Hz against a >= 30 Hz prediction, i.e. seed 4 is exactly on the line. Limits: the game's song
   never reaches vpoEN, so mating status changes no response to the male here (a song -> vpoEN rule would be an
   added link, not made); DNp37 moves nothing (no nerve cord); and the egg-laying half fails in the wiring: Wang 2020
   has SAG drive the GABA oviIN, which holds back the egg-laying DNs, but v783 has 0 SAG -> oviIN synapses, and with
