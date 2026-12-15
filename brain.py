@@ -27,6 +27,9 @@ WATER_IDS = [720575940612950568, 720575940631898285, 720575940606002609, 7205759
 WATER = 'water_GRN'
 # the ocellar photoreceptors have no cell_type: FlyWire's cell_sub_class 'ocellar', one group per ocellus (by side)
 OCELLI = {'left': 'ocellar_left', 'right': 'ocellar_right', 'center': 'ocellar_median'}
+# the female aggression neurons (Schretter, Aso, Robie et al. 2020, eLife 9:e58942): v783 labels them only by
+# hemibrain_type, and one aIPg type can be two CB groups, so they get named groups of their own
+AIPG = {'aIPg1': ['CB2131'], 'aIPg2': ['CB1127', 'CB2204'], 'aIPg3': ['CB2258'], 'aIPg4': ['CB1877']}
 
 
 class Atlas:
@@ -45,6 +48,8 @@ class Atlas:
         self.groups[WATER] = np.flatnonzero(np.isin(self.ids, WATER_IDS))
         for side, g in OCELLI.items():
             self.groups[g] = np.flatnonzero((ann.cell_sub_class == 'ocellar').to_numpy() & (self.side == side))
+        for g, types in AIPG.items():
+            self.groups[g] = np.flatnonzero(np.isin(self.label, types))
 
     def type_rate(self, rates, t):
         """Mean rate of the most active neuron of a type (Hz). Max, so one side firing counts."""
