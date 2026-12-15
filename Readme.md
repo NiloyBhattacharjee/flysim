@@ -380,12 +380,16 @@ What is added on top, and labelled as such in the game:
   inhibitory. Without that, any odor floods the brain; with it, 3-6% of Kenyon cells respond, as in a
   real fly.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
-  file, so taste on the right side spreads much further than on the left
+  file, and both its cells are on the right, so right-side taste runs away there
   (philshiu/Drosophila_brain_model#11): 424 neurons vs 296 with il3LN6 fixed (`python sim.py`, one seed, and she is a
-  virgin there, as the game ships). The gap swings a lot with the seed and with her mating status: over seeds 1-7
-  (`set PYTHONPATH=. && .venv\Scripts\python experiments\mated.py`, last block) the right-side spread averages 456
-  published / 349 corrected in a virgin (ranges 359-696 / 299-381) and 797 / 304 once mated (742-840 / 296-313) — her
-  tonic SAG input shrinks the published runaway, a path not traced. The game flips both il3LN6 cells by default. The full correction gives about
+  virgin there, as the game ships), and 774 vs 300 on the same seed once mated. How far it runs swings with the seed
+  and with her mating status: over seeds 1-7 (`set PYTHONPATH=. && .venv\Scripts\python experiments\mated.py`, last block) the
+  right-side spread averages 456 published / 349 corrected in a virgin (ranges 359-696 / 299-381) and 797 / 304 mated
+  (742-840 / 296-313) — her tonic SAG input shrinks the published runaway, a path not traced. The left-vs-right
+  asymmetry only shows up once she has mated: left-side taste barely notices the sign (the same protocol run with
+  `taste_l`: virgin 514 published / 524 corrected, mated 467 / 472), so in the shipped virgin state the left side
+  still spreads further than the right (514 vs 456) and only a mated female is lopsided (797 right vs 467 left).
+  The game flips both il3LN6 cells by default. The full correction gives about
   2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
   glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
   same under all three settings (`python sim.py` checks them).

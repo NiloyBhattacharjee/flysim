@@ -969,10 +969,14 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
-    # left vs right: right-side taste spreads far further with the published wiring. Run in the state the game ships
-    # in (virgin, SAG on): her tonic SAG input shrinks the published runaway, so the virgin ratio is smaller than the
-    # mated one (experiments/mated.py measures both; why SAG damps it is not traced), hence the 1.25x threshold.
-    for wiring, side in (('published', 'taste_l'), ('published', 'taste_r'), ('il3LN6', 'taste_r')):
+    # the published wiring's mis-signed il3LN6 pair is on the right, so right-side taste runs away there. Her tonic SAG
+    # input damps the runaway, so the gap is wide and tight once she has mated and narrow and noisy in the state the
+    # game ships in (virgin); the left-vs-right asymmetry itself only appears mated (experiments/mated.py).
+    spread = {}
+    for mated, wiring, side in ((False, 'published', 'taste_l'), (False, 'published', 'taste_r'),
+                                (False, 'il3LN6', 'taste_r'), (True, 'published', 'taste_r'),
+                                (True, 'il3LN6', 'taste_r')):
+        s.world.mated = mated
         s.command({'cmd': 'wiring', 'name': wiring})
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
         for _ in range(20):
@@ -980,8 +984,14 @@ def self_check():
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
         for _ in range(20):                                            # let the activity die down
             s.step()
-    print('left vs right spread (virgin, the default):', s.spread)
-    assert 'left_right' in s.done and s.spread[('taste_r', 'published')] > 1.25 * s.spread[('taste_r', 'il3LN6')], s.spread
+        spread[('mated' if mated else 'virgin', side, wiring)] = s.spread[(side, wiring)]
+    s.world.mated = False
+    print('taste spread, neurons firing in 1 s:', spread)
+    assert 'left_right' in s.done and \
+        spread[('mated', 'taste_r', 'published')] > 2 * spread[('mated', 'taste_r', 'il3LN6')], spread
+    # virgin (the default) only gets the direction: per-seed published/corrected runs 1.05-1.90 over seeds 1-7, as the
+    # damped runaway is the same size as the seed-to-seed swing (mated: 2.45-2.74, hence the 2x above)
+    assert spread[('virgin', 'taste_r', 'published')] > spread[('virgin', 'taste_r', 'il3LN6')], spread
     il3 = int(s.b.groups['il3LN6'][0])
     assert 'corrected now' in s.inspect(il3)['sign'], s.inspect(il3)
     # every wiring keeps the core behaviours: sugar -> MN9, the bitter veto, looming -> escape
