@@ -684,3 +684,257 @@ normalise \r\n either way.
   2. User decisions pending: per-type looming thresholds (item 8), a DNa01 heat-turn term that would only work for
      right-side lamps (item 15), rule-made escape direction (item 16).
   3. Small nits listed in items 5, 11-14 "Open nits".
+
+## Run 2026-12-15 (session 92514d) — neuroscientist round
+Neuroscientist, 2026-12-15. FastBrain (fix_smell, il3LN6, DN1a bias 10 Hz as sim.py), 1 s from rest unless chunked, Hz =
+faster cell (max over the type) as sim.py's type_rate. Every citation below was fetched (FlyBase / Europe PMC / PMC full
+text) this session. Pilot scripts (heat_gf.py, heat_chunks.py, heat_path.py, gfrule.py, side.py, sag.py, mated.py,
+song.py) are in the session scratchpad; nothing committed, no code touched.
+
+**The heat-lamp jump is an artefact, not biology.** Asked: does a lamp beside the fly drive DNp01 60-80 Hz and a jump
+in ~1/3 of seeds through real biology? No, on both counts.
+   - Biology: adult flies do jump away from NOXIOUS heat (hot plate > 45 C, or a laser on the abdomen), but "innocuous
+     warmth does not trigger the jump", and the response needs painless in peripheral/thoracic neurons, not antennal
+     cells (Xu, Cang, Liu, Peng, Ye, Zhao & Guo 2006 Genes Brain Behav 5:602, PMID 17081265, abstract via FlyBase
+     FBrf0195065). The antennal hot cells (TRN_VP2, Gr28B.d) serve mild-heat avoidance by TURNING (Simoes et al. 2021,
+     already cited in item 15). The GF circuit "has a higher activation threshold" than the parallel escape DNs (von
+     Reyn et al. 2014 Nat Neurosci 17:962, PMID 24908103, abstract). Nothing published puts warmth onto the GF.
+   - Model: heat only ever drives DNp01 to ~14 Hz MEAN. 1 s, seeds 1-3, DNp01 L/R: left lamp side (VP2 left 117 Hz)
+     0/14, 0/14, 0/12 (bias on: 0/14, 0/16, 0/11); right 117: 1-3/0-1; right 150: 1-3/0; both 75 or 150: 0-4; cold or
+     moist R 150: 0/0. So only a LEFT lamp, and only the RIGHT GF.
+   - Why the game jumps: sim.py reads DNp01 as spikes in one 50 ms chunk (max of 2 cells), and ESCAPE_HZ 60 = 3 spikes
+     in 50 ms; "60-80 Hz" is 3-4 spikes. A 14 Hz cell crosses that by chance: left lamp 117 Hz, 6 seeds x 3 s, 2.2% of
+     chunks >= 60, first jump at 100/450/2000/250 ms in 4/6 seeds (90 Hz: 0.8%; 60 Hz: 0.8%; right lamp, both sides:
+     0%). Over 5 s (8 seeds): 6/8 jump at 117 Hz, 8/8 at 150.
+   - Path (rate x synapses, left heat): TRN_VP2(l) -> VP2_adPN(l) (418 syn; +123 Hz) -> PVLP151(l) (36 syn; +35 Hz;
+     also from M_l2PN3t18 60, PVLP076 106) -> DNp01(r) (PVLP151 crosses: l->r 103 syn, r->l 86, ipsi 0-1; ACh) plus
+     PVLP069(r) -> AVLP498 -> AVLP396 -> DNp70(r) -> DNp01(r) (322). The near (left) GF is held at 0 by CB0010(r)
+     (-111 syn onto DNp01 L, driven by DNb05(l) +94 Hz) and PVLP010(l) (-113). The wiring is near-symmetric
+     (PVLP151 r->l 86, DNp70 r->r 322 vs l->l 232), so right heat's silence is inhibition (not traced further).
+
+17. **Escape readout over 100 ms, not one 50 ms chunk: stop chance jumps from tonic DNp01 firing (heat lamp), keep
+    every loom jump**. Feasibility 85.
+   - Why: a real fly does not take off from innocuous warmth (Xu et al. 2006), and the GF is the high-threshold escape
+     path (von Reyn et al. 2014), yet in the game a lamp on its left makes it jump within seconds, and the player reads
+     that as "heat scared it". The cause is the readout, not the wiring's threat code: 3 spikes in any 50 ms from a cell
+     whose mean rate is 14 Hz. The fix asks for the GF's rate to be sustained for 100 ms (two chunks' mean >= ESCAPE_HZ,
+     i.e. 6 spikes), which separates a burst-driven threat from Poisson flicker.
+   - Cells: DNp01 2 (L/R), PVLP151 4, DNp70 2, VP2_adPN 2, TRN_VP2 7 (3 L / 4 R), LPLC2 210 (loom control), JO-A1-5 /
+     JO-B* (song control). Key synapses above.
+   - Pilot (gfrule.py, 8 seeds, 50 ms chunks like sim.py; "now" = any chunk >= 60, "new" = 2-chunk mean >= 60):
+     heat L 117 Hz for 5 s: now 6/8 jump, new 0/8. Heat L 150: now 8/8, new 0/8. Loom ramp (LPLC2 150 x k/8, as the
+     shadow): now 8/8 at 50 ms, new 8/8 at 100 ms. Half loom (75 x k/8): now 8/8 at 100 ms, new 8/8 at 100-150 ms.
+     Song 150 (the 'serenade' mission): now 8/8 at 50 ms, new 8/8 at 100 ms (kept). Song 75: now 8/8 within 1 s, new
+     4/8 within 5 s (a quieter male startles her less: acceptable, and say so). Rest: 0.
+   - Prediction (experiments/false_escape.py, fresh seeds 4-11, 5 s per condition, the game's chunking): with the
+     100 ms rule, left lamp at 117 and 150 Hz jumps in <= 1/8 seeds (now >= 6/8), and the shadow ramp and song 150 jump
+     in 8/8 within 150 ms. Falsified if the lamp still jumps in >= 3/8, or any shadow run fails to jump within 200 ms.
+   - Must also check (risks): (a) vision-driven escapes: `python vision.py` reports DNp01 ~10 Hz MEAN for a loom
+     through the eyes, so eye-only jumps may themselves be single-chunk flicker; print chunk traces for vision.py's
+     loom/recede/sweep with both rules and report (if the eye loom stops jumping, that is a finding, not a reason to
+     drop the rule). (b) the walking-floor jumps in README (2.9% of 50 ms steps at slow speed, c = 0.4; from the
+     form channels) should mostly vanish too; rerun `experiments/optomotor.py 8 60 walk` and quote. (c) sim.py
+     self-checks 'scare', 'opto_jump' (GF stim on: sustained) and 'serenade' must still pass.
+   - Why it matters: the fly's escape is its one all-or-none decision, the clearest "it noticed and was afraid" moment
+     the player sees. A jump that comes from rate noise misattributes fear to heat; after the fix a lamp is felt (DNb05,
+     Mind line) and its GF flickers on the brain map, but it doesn't flee, as real flies at warm-but-safe temperatures.
+     The Mind/README can then say why: warmth leaks into the GF through PVLP151, below its threshold.
+   - Build: lab.py react() takes a short history: World keeps `self.run_prev`; jump when (run_hz + run_prev) / 2 >=
+     ESCAPE_HZ (one comment: rule, why, numbers). Same in lab.py's terminal path if it calls react directly (line
+     ~1136 reads DNp01 for the flash). experiments/false_escape.py (~70 lines: conditions above, both rules, per-chunk
+     traces, the PVLP151/DNp70 path printed with synapse counts, one-line verdict). README: a short "Heat and the
+     escape neuron" note under the escape text with the path and the Xu 2006 line, plus the song-75 change.
+     About 100 lines in all. Effort: under 1 run.
+   - Caveat: the 100 ms window is a readout rule chosen by this pilot (it is not a GF property: the model has no gap
+     junctions and the real GF fires one or few spikes). Escape latency grows by one chunk (50 ms).
+
+18. **Virgin or mated: the ascending SAG neurons set her pC1 "mating status" and how hard the receptivity DN (vpoDN,
+    DNp37) answers; sex peptide would switch SAG off**. Feasibility 50.
+   - Why: a female fly's most important internal state after hunger is whether she has mated; it changes what she
+     accepts, eats and does with her day. The circuit is in v783 and works through the wiring. Wang, Wang, Forknall,
+     Patrick, Yang, Parekh, Bock & Dickson 2020 Nature 579:101 (PMC7687045, full text read): sex peptide "silences both
+     SPSNs and their postsynaptic SAG ascending neurons"; "SAG neurons directly activate the female-specific pC1
+     neurons" (strongest pC1a, weaker pC1b, little in c-e); pC1 excites GABAergic oviIN, which inhibits the egg-laying
+     DNs (oviDN); oviEN excite oviDN; mating disinhibits oviDN. Wang, Wang, Forknall, Yang, Patrick, Parekh & Dickson
+     2021 Nature 589:577 (PMID 33239786, abstract): vpoDNs (vaginal plate opening = acceptance) take excitatory input
+     from song-tuned vpoENs and from pC1, which encode mating status; after mating vpoDN responses to song weaken while
+     vpoEN responses don't, via pC1.
+   - Cells (v783 hemibrain_type): SAG = AN_SMP_2 2 (ascending, top_nt serotonin; Wang: cholinergic; excitatory in the
+     model either way), pC1a-e 2 each, vpoDN = DNp37 2 (ACh), vpoEN 4, oviIN 2 (GABA), oviDNa_a/a_b/b 2 each, SMP550 2
+     (top excitatory input to oviDNa_a +163/+128 per cell; our oviEN candidate, unconfirmed). Synapses: SAG -> pC1a 387,
+     pC1b 312, pC1c 166, pC1d 0, pC1e 7, oviIN 0 (Wang's SAG -> oviIN input is not in v783), DNp37 0. pC1a -> DNp37
+     382, pC1c 106; vpoEN -> DNp37 169, DNp13 275; pC1d -> oviIN 33, pC1e 19, pC1a 0; oviIN -> oviDNa_a -37, a_b -47.
+   - Pilot (mated.py, seeds 1-3, per-seed max Hz). SAG 30 / 50 / 100 / 200 Hz: pC1a ~26 / 42 / 69 / 101, DNp37 ~20 /
+     35 / 59 / 87, oviIN 2 / 9 / 19 / 32, oviDN 0. Song-gating, with vpoEN driven directly: vpoEN 50 -> DNp37
+     18/13/17 (DNp13 28-34); + SAG 30 -> 46/40/38; + SAG 50 -> 54/56/53 (3x, the virgin boost Wang 2021 describes;
+     DNp13 unchanged 29-36, so it is pC1-specific to vpoDN). vpoEN 100 -> 45-47, + SAG 50 -> 69-77.
+     Egg-laying half FAILS in the wiring: oviEN (SMP550) 100 -> oviDNa_a 39-58, + SAG 50 -> 46-57, + SAG 100 -> 42-52
+     (no suppression: SAG barely recruits oviIN through pC1d/e, and oviEN already drives oviIN 43-59 Hz itself).
+     Gap: the game's song (all JO-A/B at 150) never reaches vpoEN (0 Hz; its inputs CB1484 x6 +87..+154 syn stay
+     0-3 Hz) though it drives DNp01 67 Hz. So vpoEN needs a labelled rule (song -> vpoEN rate) or the item stays
+     experiment-only.
+   - Prediction (experiments/mated.py, fresh seeds 4-6, 1 s): with vpoEN at 50 Hz, virgin (SAG 50) DNp37 >= 2x mated
+     (SAG 0) in 3/3 (pilot 3x), DNp13 ratio within 0.8-1.25 (specificity), and pC1a >= 30 Hz virgin vs < 2 mated.
+     Falsified if the DNp37 ratio < 1.3 in 2 of 3 seeds. Report the egg-laying half as a negative (oviDN not reduced by
+     SAG: >= 80% of the mated rate predicted to persist; it would be a positive surprise if not).
+   - Why it matters: it is the first INTERNAL state in the model that comes from the body through real ascending
+     neurons into a real state-coding hub (pC1), rather than a gain rule on sensory input; the Mind tab could say
+     "she is a virgin: her SAG neurons keep pC1 awake, so a male's song would open her to mating" and after mating
+     "sex peptide has quieted SAG; pC1 is silent". pC1 is also the hub for female aggression and arousal in the
+     literature (not checked here; do not claim it).
+   - Build: lab.py: World.mated (False at start; a male's successful courtship or a "mate" action sets it, a rule) and
+     SAG drive = 40 Hz virgin / 0 mated (rule: the uterine SPSNs are in the nerve cord, not in v783). If the user accepts
+     it, a labelled song -> vpoEN rule (vpoEN Hz = 50 x song loudness), otherwise no vpoEN. sim.py: SENSES 'SAG'
+     (AN_SMP_2), COMMANDS rows ('pC1a', 'mating status (pC1)') and ('DNp37', 'acceptance (vpoDN)'); Mind line; a
+     self-check virgin pC1 > mated. Godot: one meter/row by name, maybe a wing-spread/acceptance pose only if DNp37 is
+     shown to move something (it can't: VNC target), so no animation. experiments/mated.py ~80 lines. About 140 lines.
+     Effort: 1 run; vpoEN rule is the user's call.
+   - Caveats: SAG tonic rate in virgins is unknown (40 Hz is a choice); oviDN/egg laying is not reproduced; mated
+     females' yeast preference (README limit) is not addressed here (would need its own fetched citation).
+
+Rejected this round, one line each:
+- Pleasure-meter rescaling: a normalisation choice with no new biology. At the game's real sugar rates the meter is not
+  stuck (start hunger 0.7, thirst 0.3: LB3c = 150 x 0.805 x 0.88 = 106 Hz); 60 Hz is a near-sated fly, where a low meter
+  is the honest reading. Cosmetic.
+- Lateralised shadow: re-tested with item 17's 100 ms rule (side.py, one-eye LPLC2 ramp, seeds 1-6): the jump comes at
+  chunk 2 (100-150 ms) in 6/6, while the far DNa02 first leads at chunk 3; far-minus-near vote up to the jump 0 in 5/6
+  (20 in 1). Still undirected; a direction would need a rule-made delay (user's call, as item 16).
+- Song -> GF (JO-A/B 150 drives DNp01 67 Hz): the 'serenade' mission depends on it and JO -> GF wiring is in the
+  connectome; no fetched paper says courtship song should or shouldn't startle a female, so not proposed.
+- SAG -> oviDN egg laying in the game: falsified in the pilot (above); folded into item 18 as a reported negative.
+
+### Run 2026-12-15 10:11 (session 92514d), branch auto/2026-12-15 (worktree C:\Users\Niloy\flybrain-auto\wt-2026-12-15), PR https://github.com/NiloyBhattacharjee/flysim/pull/7
+- Found: auto/2026-12-14 (76 commits) had no PR and conflicted with main, which had merged PR #6 (head gaze, cold -> DN1a, set_bias).
+  Today's branch was made from main, and auto/2026-12-14 is merged into it.
+#### Item A: reconcile auto/2026-12-14 with main. DONE (code 90 -> 92, sim 88 -> 86) [11:10]
+- Commits: c203ae0 (merge; set_bias = main's + finite guard; vision.py = main's; COMMANDS combined; self-check
+  holds the fly down for the heat/damp checks), 71df749 (experiments say "game's wiring without DN1a bias"), 8ff92e5 (heat_turn 16 seeds
+  with bias: right 10.2±1.9, left 5.4±1.1, 16/16 PASS; nobias 14/16 PASS: item 15's FAIL was 3 unlucky seeds),
+  f982cd1 (heat-jump doc; the simulator calls it inaccurate, fixed in item 17), f672432, 30b1d32 (chart by=240, Senses 2 columns).
+- Simulator: 11 experiments match the journal and parents exactly or within noise. Godot --check-only OK; charts screenshot OK.
+- Open: the heat-lamp jump wording (DNp01 ~15 Hz mean; 3 spikes in one 50 ms chunk = 60 Hz, so it's flicker). Handed to item 17.
+#### Item 17: escape readout over 100 ms. DONE (code 90 -> 93, sim 84 -> 90) [~11:45]
+- Commits: 3cd6fc1 (lab.World.run_prev, react(): mean of 2 chunks >= ESCAPE_HZ; experiments/false_escape.py; flight=None hold removed),
+  39fcb51 (README), e1ae604 (nits), 4dc50af (run_100 to the Godot and lab RUN meters; ESCAPE_MS assert; 3-rule comparison), 7b41946 (README trade-off, von Reyn).
+- Numbers (seeds 4-11), old 60/50ms | new 60/100ms | 40/100ms: lamp beside 4|0|5, under 8|0|8, shadow 8|8|8, song150 8|8|8,
+  song75 8|2|8, eye loom 3|1|6 (real collision-timed burst, median 40 Hz peak), walk floor 2.9%|0%|5.6%. Kept 60/100ms.
+- Open nits: README recede wording ("0 in the last ~250 ms; busiest 100 ms <= 10 Hz at onset"); optomotor.py:172 hard-codes 60;
+  eyetune/lab flash text print the one-chunk rate. Future: the model under-drives the GF from the eye loom; no threshold fixes both.
+
+#### Item 18: Virgin or mated (SAG -> pC1 -> vpoDN/DNp37). DONE (code 78 -> 84, sim 82 -> 86) [16:00]
+- Built by the previous run (5988dca, e10d784, 1ffb796), reviewed and fixed by this one: bb26b45 (review/judge must-fixes),
+  8958772 (the taste-spread claim).
+- Numbers (experiments/mated.py, seeds 4-6, vpoEN 50 Hz standing in for song): DNp37 mated 15/15/12 Hz, virgin 45/42/43
+  (2.8-3.6x, prediction >= 2x PASS); DNp13 control 0.94-1.04x (vpoEN feeds it, pC1a does not: 0 synapses) PASS;
+  pC1a virgin 30/32/33 vs mated 0/0/0 (the >= 30 clause is met EXACTLY at seed 4, no margin); game figures pC1a 27 Hz,
+  DNp37 22 (sim.py). Egg-laying half is the pre-registered NEGATIVE: v783 has 0 SAG -> oviIN synapses, so with oviEN
+  (candidate SMP550) at 100 Hz the oviDNs keep 86-100% of their mated rate.
+- Fixed this run: the spread self-check had been retargeted to the mated state so it kept passing (now runs in the
+  shipped virgin default); the explain() assertion was vacuous (now positive in both states); mated.py's max(x,1e-9)
+  made the verdict lie at zero and min() could raise on an empty sequence; the README's spread figures were
+  unreproducible (now from a committed block in mated.py, seeds 1-7, means + ranges); SAG was being dulled by the
+  sleepy multiplier (mating status is tonic); 'mated' was sent but unread (now on the Godot status line); pC1a got a
+  COMMANDS row.
+- The README's old "right-side taste spreads much further than left" was FALSE in the shipped virgin state
+  (virgin taste_l 514 > taste_r 456; mated taste_r 797 > taste_l 467). Reworded: the claim that survives is the
+  published-vs-corrected runaway on the right (424 vs 296 virgin, 774 vs 300 mated, same seed), and the left/right
+  flip is mated-only. The strong assert now sits on the mated pair (> 2x, measured 2.45-2.74); the virgin default
+  asserts only published > corrected, because its ratio (1.05-1.90) is the size of the seed-to-seed swing.
+- Open nits (optional): mated.py's oviDN `default=1.0` would print "SAG does not hold the oviDNs down" if nothing fired;
+  the pC1a >= 30 Hz clause is post-hoc (restate as >= 25); sim.py:724 recomputes pC1a that cmds['pc1a'] already holds;
+  the Godot status-line change is unrun (no Godot binary here).
+
+### Neuroscientist round 2, 2026-12-15 [16:00] — two items added to the backlog
+19. **Female aggression and arousal: pC1d <-> aIPg, a reciprocal loop that holds nothing.** Feasibility 65.
+   Schretter, Aso, Robie et al. 2020 eLife 9:e58942, PMID 33141021 (read via PMC7787668): "pC1d is the top pre-synaptic
+   input to aIPg neurons, devoting ~13% of its output synapses to them"; "Reciprocal connectivity was observed between
+   pC1d and aIPg type 1 neurons"; activated females "continued to perform these behaviors ... for tens of seconds
+   post-stimulation", but they "did not observe similar persistence with pC1d".
+   Cells (v783, hemibrain_type only): aIPg1 = CB2131 (7), aIPg2 = CB1127 + CB2204 (8), aIPg3 = CB2258 (4), aIPg4 =
+   CB1877 (4), all ACh; pC1d 2, pC1e 2, DNa11 2, SMP555/556. Synapses: pC1d -> aIPg1 +377, aIPg2 +350, aIPg3 +83,
+   aIPg4 +12; back aIPg1 -> pC1d +179; pC1d -> DNa11 +215, SMP555/6 +835. pC1d's own inputs are mostly inhibitory
+   AVLP/AOTU cells, so its rate must be a labelled rule (like SAG's 40 Hz).
+   Pilot: pC1d 60 Hz -> aIPg1 18/12/10, aIPg2 27/24/20, pC1d 70/60/55, DNa11 25/21/20. aIPg1 at 100 -> pC1d 47/53/49
+   (reciprocity works). Mechanism: silencing pC1d takes everything aIPg1 reaches to 0 in 3/3. PERSISTENCE IS THE
+   NEGATIVE: after a 500 ms pC1d drive, no aIPg or pC1d cell exceeds one spike in the first 100 ms chunk and 0 after,
+   3/3 (same after a 2 s hold) — fast synapses only, as item 5's compass.
+   Prediction (experiments/aggression.py, seeds 4-6): (a) pC1d 60 -> aIPg1 >= 8, aIPg2 >= 15 Hz 3/3 and aIPg1 100 ->
+   pC1d >= 30 Hz 3/3; (b) specificity: SAG 40 leaves aIPg at 0 while pC1a >= 25 (measured pC1d only 3-8 Hz); (c)
+   silencing pC1d drops aIPg1-driven aIPg2/DNa11 to 0 3/3; (d) pre-registered negative: nothing above 10 Hz past the
+   first chunk. Falsified if (a) or (c) fails in 2 of 3 seeds.
+   Build: brain.py AIPG dict (~8 lines, like OCELLI); lab.World.anger 0..1 (a rule: a provocation button, ~20-30 s
+   decay, standing in for the persistence the wiring lacks) -> rates['pC1d'] = 100 * anger; sim.py rows for pC1d,
+   aIPg1, DNa11 + a Mind line + one self-check; a Godot meter by name, no animation. ~150 lines, 1-2 runs.
+   Caveats: no published function found for DNa11 (readout only); pC1d rate and the decay are choices; Schretter's
+   persistence is aIPg-driven and explicitly NOT seen from pC1d; the game has no rival, so the provocation is scripted.
+20. **The dopamine neurons already answer a smell, and differently per smell — the game's learning throws that away.**
+   Feasibility 55. Cervantes-Sandoval et al. 2017 eLife 6:e23789, PMC5425253 (KC<->DAN "reciprocal synapses ... form a
+   positive feedback loop required for learning"); Felsenberg et al. 2018 Cell 175(3):709, PMC6198041 ("extinction of
+   aversive memories in Drosophila requires specific dopaminergic neurons", from "experiencing predictive cues without
+   punishment") — i.e. the model's extinction branch is a dopaminergic event in named compartments, not a flat decay.
+   Cells: PAM 307, PPL1 16, KC 5,177. DAN input is ~85% Kenyon cells (onto PAM: KCab +29,699, KCg-m +21,734, ...;
+   onto PPL1: KCab +15,397, KCg-m +12,724), except PPL107, which is lateral-horn-driven (LHPV10d1 +306, SMP178 +291).
+   Taste reaches no DAN: LB3c -> PAM 0 direct, +3 over two hops; bitter -> PPL1/PAM 0; OA-VUMa1 -> PAM 4.
+   Pilot (game smell rate 150 Hz, seeds 1-3): fruity -> PPL107 71-77, PPL106 63-64, PPL101 18-22, PAM08 16-18, KC 7.1-7.6%;
+   vinegar -> PPL107 91-100, PPL106 30-33, PAM08 20-23; musty -> PPL107 ONLY (43-64), every PAM 0; sugar and bitter at
+   150 -> all 323 dopamine cells 0 in 3/3. Silencing every KC type takes PPL106 63 -> 0 and PPL101 18 -> 0 while
+   PPL107 is untouched: about half the odour-driven dopamine is the reciprocal KC loop, the rest a parallel LH route.
+   Prediction (experiments/dan_odour.py, seeds 4-6): (a) fruity -> PPL106 >= 40, PPL101 >= 10 Hz 3/3, and KC silencing
+   drops both below 2 while PPL107 keeps >= 80%; (b) musty leaves every PAM and every PPL1 but PPL107 under 4 Hz 3/3;
+   (c) sugar and bitter leave all DANs at 0 3/3, so the teaching signal CANNOT be made wiring-driven and stays a rule.
+   Falsified if KC silencing does not cut PPL106 by >= 80%, or musty drives any PAM above 10 Hz.
+   Build in two steps: STEP 1 (safe, ~50 lines + the experiment) exposes it — sim.py rows for PPL101/PPL106/PPL107 and
+   a PAM mean, a Mind line, experiments/dan_odour.py, a README bullet, and the learning bullet stops implying the DANs
+   are quiet. STEP 2 (~70 lines, needs a regression check) makes extinction compartment-specific: weight learn()'s
+   no-reinforcement branch by the live DAN rates (already simulated) per MBON, label the Hz->plasticity mapping a rule,
+   and re-run the odor_values self-checks before/after.
+   Caveats: the strongest odour-driven DAN (PPL107) is not KC-driven, so a compartment weighting would be dominated by
+   a lateral-horn cell; FlyWire's PPL1xx numbering is not matched to hemibrain compartment names here; Felsenberg's
+   extinction runs through REWARD DANs while this model's odour-driven pattern is biased toward punishment DANs — do
+   not overclaim; "dopamine" here is just a spike rate in a cell labelled dopaminergic.
+   Rejected this round: mated-female salt/yeast appetite (Walker et al. 2015 PMID 26412135 — negative twice: SAG 40 vs 0
+   leaves MN9 unchanged for salt/sugar/yeast/brine in 3/3, and MN9 saturates so a gain rule cannot rescue it);
+   sleep homeostasis R5 -> helicon -> dFB (Donlea et al. 2018 PMC5779612 — candidate helicon ExR1 fails both links in
+   v783: ExR1 -> FB* only -72, ExR1 -> ER2 -54 where Donlea has excitation, ER5 -> ExR1 -4,974); a wiring-made reward
+   signal for learning (dead, folded into item 20 as control (c)); grooming (still no aDN in v783 to test).
+
+#### Item 20 step 1: the dopamine neurons answer a smell. DONE (code 72 -> 76 -> 93, sim 88) [17:10]
+- Commits: 909a6e7 (sim.py rows PPL101/PPL106/PPL107 + busiest PAM, idx() takes 'PREFIX*', explain() line, self-check,
+  experiments/dan_odour.py, README bullet), f9a1af7 (must-fixes), bab05c2 (the spread-figure regression, by the orchestrator).
+- Finding: the simulated DANs are NOT silent. Fruity 150 Hz (seeds 4-6, 1 s max Hz): PPL107 71/74/81, PPL106 64/62/63,
+  PPL101 22/19/21, busiest PAM (a PAM08) 17/17/16, KC firing 7.1-7.3%. Vinegar: PPL107 91/97/96, PPL106 31/31/30,
+  PPL101 13/15/12. Musty: PPL107 ONLY (48/40/56). Sugar and bitter at 150: every PPL1, all 307 PAM, and (added on the
+  judge's note) PPL2*/PPM12*/PAL0* at 0 Hz in 3/3 — so the teaching signal cannot be made wiring-driven, by measurement.
+  Silencing all 11 KC types: PPL106 64 -> 0, PPL101 22 -> 0/1/0, while PPL107 keeps 89-111%. Kenyon cells are 61.2% of
+  the synaptic input onto PPL1+PAM (PPL106 80.2%, PPL101 67.3%, PAM 67.3%, PPL102 27.6%, PPL107 0.0%), computed and
+  printed by the script. All three registered clauses PASS, neither falsifier tripped.
+- Honest limits now in the README: only PPL106/PPL101 are shown to be the KC loop and only PPL107 the lateral-horn
+  route; PPL102 (13-17 Hz) and the charted PAM row (17/17/16 -> 18/19/15) SURVIVE KC silencing, so the "reward
+  dopamine (PAM)" row is not a Kenyon-cell readout and what feeds it is not identified here. The earlier
+  "two routes / about half" framing was dropped: the arithmetic is 44% fruity, 24% vinegar.
+- Caught and fixed in review: a FABRICATED "85% of DAN input is Kenyon cells" (measured 61.2%); explain() asserting
+  PPL106/PPL101 "answer through the Kenyon cells" on musty, where both are 0 Hz (now assembled from the rows that
+  fire, with its own self-check); four transposed per-seed triples in the README; the Godot COMMANDS chart unreadable
+  at 21 rows (9.5 px/row against an 11 px font, labels overdrawing the sparkline) -> two columns like SENSES, 18.2 px
+  per row, the four new labels shortened to <= 21 chars, row KEYS untouched, CRLF verified 2911/0.
+- REGRESSION found by the reviewer and fixed: Readme.md's "Corrected wiring" quotes a one-seed spread from
+  `python sim.py`, and every self-check inserted upstream shifted the RNG and with it those figures (424/296/774/300 ->
+  671/327/766/314). random.seed(1) + _seed(1) before the spread loop (the pattern the ocelli check above already uses);
+  the quoted figures are now virgin 426 / 335, mated 720 / 298 and will not drift again. Lesson for later runs:
+  any README number quoted from sim.py needs a seeded check, or it decays silently.
+- Open nits (optional): the sparkline is now 67.5 px for 200 samples (readable rows, flat trace); the chart geometry is
+  reasoned, not rendered (no Godot binary here); dan_odour.py is LF where most of experiments/ is CRLF; explain()'s
+  verb agreement in the single-row case. For step 2: PPL102 and PAM08 being KC-independent means a compartment
+  weighting would inherit a lateral-horn-dominated signal — decide and state which DANs feed the rule.
+
+### Run 2026-12-15 15:11 (session f4e81b) — end summary [17:15]
+- Branch auto/2026-12-15 (worktree wt-2026-12-15), pushed; main untouched. PR https://github.com/NiloyBhattacharjee/flysim/pull/7, body updated.
+- Items this run: 18 (virgin/mated — reviewed, fixed and closed: code 84, sim 86), a neuroscientist round (items 19 and
+  20 added to the backlog), 20 step 1 (dopamine answers a smell: code 93, sim 88).
+- Commits: bb26b45, 8958772 (item 18 fixes), 909a6e7, f9a1af7, bab05c2 (item 20 step 1).
+- No open must-fixes. Both items' numbers are reproducible from a named command; the Godot changes (status line, the
+  two-column COMMANDS chart) are unrun — no Godot binary on this machine, so the chart wants one screenshot.
+- Next steps: (1) item 19, female aggression pC1d <-> aIPg (feasibility 65, with a pre-registered NEGATIVE: the loop
+  holds nothing past 100 ms); (2) item 20 step 2, compartment-specific extinction (~70 lines, needs a learning
+  regression check, and must settle the PPL102/PAM08 problem above); (3) user decisions still pending from 2026-12-14:
+  per-type looming thresholds (item 8), the DNa01 heat-turn term (item 15), rule-made escape direction (item 16).
