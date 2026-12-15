@@ -584,7 +584,7 @@ What is added on top, and labelled as such in the game:
   hold at 100 Hz. Schretter's persistence (females kept fighting for tens of seconds after the light went off) was
   aIPg-driven and explicitly *not* seen from pC1d, and this model has only fast synapses, so there is nothing to hold
   it: **the anger that lasts in the game is the decay rule, not the wiring.** Other limits: aIPg4 never fires at any
-  drive probed, aIPg3 only trickles (2/2/1 Hz at the game's 100 Hz, 0 at 60 Hz) and pC1e reaches at most 0/3/2 Hz
+  drive probed, aIPg3 only trickles at the drives probed (2/2/1 Hz at the game's 100 Hz, 0 at 60 Hz, but 22/15/17 Hz at 220 Hz) and pC1e reaches at most 0/3/2 Hz
   (pC1d -> pC1e is only +25 synapses), so the aIPg half the game shows is really aIPg1 and aIPg2; no published
   function was found for DNa11, so it is a readout, not a claim; DNa11 moves nothing (no nerve cord); and the game has
   no rival, so the provocation is scripted and the fighting is not simulated.
