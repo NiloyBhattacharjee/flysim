@@ -131,6 +131,12 @@ DN1A_TONIC_HZ, DN1A_MORNING_HZ, DN1A_WAKE, DN1A_HOURS, DN1A_BAND = 10.0, 11.0, 0
 SONG = ['JO-A*', 'JO-B*']
 MALE_SMELLS = ['ORN_DA1', 'ORN_VA1v']             # cVA, and male cuticle smells
 SONG_RANGE = 4
+# virgin or mated (a rule): in a virgin the ascending SAG neurons (FlyWire AN_SMP_2) fire, relaying her uterine sex-peptide
+# sensory neurons, which sit in the nerve cord, not in v783; the male's sex peptide silences both (Wang et al. 2020
+# Nature 579:101). So a virgin's SAG get SAG_HZ, tonic (the real rate is unknown: 40 is a choice), a mated female's 0.
+# What follows is wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 (vpoDN, vaginal plate opening,
+# i.e. accepting a male; Wang et al. 2021 Nature 589:577) 382 (experiments/mated.py).
+SAG, SAG_HZ = 'AN_SMP_2', 40
 # hunger: starved flies' sugar neurons respond more and their bitter neurons less (Inagaki et al. 2012, 2014)
 HUNGER_START, HUNGER_RISE, HUNGER_PER_BITE = 0.7, 0.0004, 0.005     # per 50 ms; 0 -> 1 in about 2 minutes
 # thirst (an added rule, like hunger): it scales the water cells' input, 45 Hz quenched to 255 Hz parched. Drinking
@@ -173,6 +179,7 @@ class World:
         self.asleep = False
         self.keep_awake = False
         self.room_c = ROOM_C             # room temperature, C (see ROOM_C)
+        self.mated = False               # virgin until you mate her (see SAG_HZ)
         self.dn1a = DN1A_MORNING_HZ      # DN1a firing, smoothed (Hz): the morning wake vote
         self.solid = []                  # (x0, y0, x1, y1) cell rectangles, end exclusive: furniture its feet can't cross
         self.surfaces = []               # raised places it can fly to and walk on: {'name', 'z' (cells up), 'rect', 'solid'}
@@ -343,6 +350,8 @@ class World:
         if song:
             for t in SONG:
                 rates[t] = STIM_HZ * song
+        if not self.mated:
+            rates[SAG] = SAG_HZ
         if self.male is not None:
             d = self.male_dist()
             for t in MALE_SMELLS:

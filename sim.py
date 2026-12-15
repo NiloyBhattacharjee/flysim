@@ -19,7 +19,7 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -131,7 +131,8 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
             ('head_l', 'DNp15@left', 'head left (DNp15 L)'), ('head_r', 'DNp15@right', 'head right (DNp15 R)'),
             ('humid', 'DNp44', 'moist air (DNp44)'), ('ocelli_l', 'DNp28@left', 'ocellus dimmed L (DNp28 L)'),
-            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter DN (DNp42)')]
+            ('ocelli_r', 'DNp28@right', 'ocellus dimmed R (DNp28 R)'), ('bitter_dn', 'DNp42', 'bitter DN (DNp42)'),
+            ('vpodn', 'DNp37', 'acceptance (vpoDN DNp37)')]
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -252,7 +253,7 @@ class Sim:
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
                            'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
-        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
                                             + list(OCELLI.values())
                                             + (eyes.types if eyes else []))))
         if eyes:
@@ -293,6 +294,9 @@ class Sim:
             elif name == 'male':
                 w.bring_male()
                 self.note_event('a male arrives and courts her' if w.male else 'the male leaves')
+            elif name == 'mate':                                       # virgin <-> mated (lab.SAG_HZ, a rule)
+                w.mated = not w.mated
+                self.note_event('she has mated: sex peptide silences her SAG neurons' if w.mated else 'she is a virgin again')
             elif name == 'awake':
                 w.keep_awake = not w.keep_awake
             elif name == 'pause':
@@ -550,7 +554,7 @@ class Sim:
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'thirst': round(w.thirst, 3), 'protein': round(w.protein_hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
             'asleep': w.asleep, 'sleep': round(w.pressure, 3), 'keep_awake': w.keep_awake,
-            'room': w.room_c, 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
+            'room': w.room_c, 'mated': w.mated, 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
             'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
@@ -715,8 +719,15 @@ class Sim:
             out.append(f'It is sleep-deprived (sleep need {100 * w.pressure:.0f}%): sluggish, and its senses are dulled.')
         if w.male is not None:
             out.append('A male is courting her (scripted). His wing song reaches her hearing organ and his cVA pheromone '
-                       'her antenna. In this model the song excites her escape neuron; her courtship-decision neurons '
-                       '(pC1) stay quiet.' if w.singing() else 'A male is following her (scripted).')
+                       'her antenna. In this model the song excites her escape neuron but never reaches her song-tuned vpoEN cells.'
+                       if w.singing() else 'A male is following her (scripted).')
+            pc1, vpo = self.rates[self.idx('pC1a')].mean(), self.cmds['vpodn']
+            out.append(f'She has mated (an added rule: his sex peptide has silenced her SAG neurons), so her mating-status '
+                       f'neurons pC1a fire at {pc1:.0f} Hz and her acceptance neuron DNp37 (vpoDN) at {vpo:.0f} Hz: in real '
+                       'flies a mated female is far less receptive.' if w.mated else
+                       f'She is a virgin (an added rule: her SAG neurons fire). Through the wiring they drive her '
+                       f'mating-status neurons pC1a ({pc1:.0f} Hz) and those her acceptance neuron DNp37 (vpoDN, '
+                       f'{vpo:.0f} Hz), which in real flies opens her to mating; here it moves nothing (no nerve cord).')
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
@@ -882,6 +893,14 @@ def self_check():
     print('male singing:', st['male'], 'hearing organ', round(jo), 'Hz, escape', st['run'], 'Hz')
     assert st['male'] and jo > 0, (st['male'], jo)
     print('serenade mission:', 'serenade' in s.done)
+    vote = {}                                                         # virgin vs mated: SAG -> pC1a -> DNp37, wiring
+    for mated in (False, True):
+        s.world.mated = mated
+        hz = np.mean([(s.step(), [s.rates[s.idx('pC1a')].mean(), s.cmds['vpodn']])[1] for _ in range(20)][5:], 0)
+        vote[mated] = hz
+    assert vote[False][0] > 10 > vote[True][0] + 8 and vote[False][1] > vote[True][1] + 5 and 'virgin' not in s.explain(0, 0), vote
+    print(f'virgin: pC1a {vote[False][0]:.0f} Hz, DNp37 {vote[False][1]:.0f}; mated: pC1a {vote[True][0]:.0f}, DNp37 {vote[True][1]:.0f}')
+    s.world.mated = False
     s.command({'cmd': 'action', 'name': 'male'})
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -949,7 +968,9 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
-    # left vs right: right-side taste spreads far further with the published wiring
+    # left vs right: right-side taste spreads far further with the published wiring. Measured mated (SAG off): a
+    # virgin's tonic SAG input shrinks the published runaway (right ~460 vs ~770 cells, il3LN6 ~350 vs ~300; seeds 1-3)
+    s.world.mated = True
     for wiring, side in (('published', 'taste_l'), ('published', 'taste_r'), ('il3LN6', 'taste_r')):
         s.command({'cmd': 'wiring', 'name': wiring})
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
@@ -958,7 +979,8 @@ def self_check():
         s.command({'cmd': 'stim', 'name': side, 'mode': 'on'})
         for _ in range(20):                                            # let the activity die down
             s.step()
-    print('left vs right spread:', s.spread)
+    print('left vs right spread (mated):', s.spread)
+    s.world.mated = False
     assert 'left_right' in s.done and s.spread[('taste_r', 'published')] > 1.5 * s.spread[('taste_r', 'il3LN6')], s.spread
     il3 = int(s.b.groups['il3LN6'][0])
     assert 'corrected now' in s.inspect(il3)['sign'], s.inspect(il3)
