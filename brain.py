@@ -50,6 +50,7 @@ class Atlas:
             self.groups[g] = np.flatnonzero((ann.cell_sub_class == 'ocellar').to_numpy() & (self.side == side))
         for g, types in AIPG.items():
             self.groups[g] = np.flatnonzero(np.isin(self.label, types))
+        assert [len(self.groups[g]) for g in AIPG] == [7, 8, 4, 4], 'aIPg CB groups changed: check AIPG above'
 
     def type_rate(self, rates, t):
         """Mean rate of the most active neuron of a type (Hz). Max, so one side firing counts."""

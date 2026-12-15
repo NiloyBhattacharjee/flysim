@@ -565,21 +565,29 @@ What is added on top, and labelled as such in the game:
   aggression, and aIPg type 1 wires back onto pC1d (Schretter, Aso, Robie et al. 2020, eLife 9:e58942). Both halves are
   in v783: pC1d -> aIPg1 +377 synapses, aIPg2 +350, aIPg3 +83, aIPg4 +12, and back aIPg1 -> pC1d +179, plus
   pC1d -> DNa11 +215. aIPg is hemibrain_type only here (aIPg1 = CB2131, aIPg2 = CB1127 + CB2204, aIPg3 = CB2258,
-  aIPg4 = CB1877). pC1d's own inputs are mostly inhibitory AVLP/AOTU cells, so *Provoke her* is a rule: it sets anger
-  to 1, driving pC1d at 100 Hz, and anger decays to 0 over 25 s. In the game that gives pC1d 110 Hz, aIPg1 20 Hz and
-  DNa11 40 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at 60 Hz drives
-  aIPg1 13/14/11 Hz, aIPg2 25/19/22 and DNa11 26/18/21 (prediction aIPg1 >= 8, aIPg2 >= 15: PASS); aIPg1 at 100 Hz
-  drives pC1d back to 50/47/43 Hz (>= 30: PASS), so the loop closes. It is specific: her mating-status SAG input at
-  40 Hz leaves every aIPg type at 0 Hz while pC1a reaches 32/29/29 Hz (SAG -> aIPg1 and SAG -> pC1d are both 0
-  synapses). And it runs through pC1d: with pC1d silenced, aIPg1 at 100 Hz leaves aIPg2 at 0/0/0 and DNa11 at 0/0/0
-  (from 14/11/14 and 6/6/6) — DNa11 has no synapse from aIPg1 at all, it is reached only back through pC1d.
-  **The pre-registered negative is the finding**: after a 500 ms pC1d drive, every one of aIPg1-4, pC1d, pC1e and
-  DNa11 is at 0 Hz in the first 100 ms chunk and every chunk after, in 3/3 seeds. Schretter's persistence (females
-  kept fighting for tens of seconds after the light went off) was aIPg-driven and explicitly *not* seen from pC1d, and
-  this model has only fast synapses, so there is nothing to hold it: **the anger that lasts in the game is the decay
-  rule, not the wiring.** Other limits: aIPg3, aIPg4 and pC1e never fire at all here; no published function was found
-  for DNa11, so it is a readout, not a claim; DNa11 moves nothing (no nerve cord); and the game has no rival, so the
-  provocation is scripted and the fighting is not simulated.
+  aIPg4 = CB1877). pC1d's own input is an even split by synapse count (+3387 excitatory against -3418 inhibitory, 50.2%
+  inhibitory), but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
+  AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; `experiments/aggression.py` prints them), so there is nothing in
+  there to drive a provocation and *Provoke her* is a rule: it sets anger to 1, driving pC1d at 100 Hz, and anger
+  decays to 0 over 25 s. Like her mating status, that drive ignores sleep. In the game it gives pC1d 110 Hz, aIPg1
+  20 Hz and DNa11 40 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at
+  60 Hz drives aIPg1 13/14/11 Hz, aIPg2 25/19/22 and DNa11 26/18/21 (prediction aIPg1 >= 8, aIPg2 >= 15: PASS); at the
+  game's own 100 Hz, aIPg1 28/27/25, aIPg2 44/34/35, DNa11 43/30/30; and aIPg1 at 100 Hz drives pC1d back to
+  50/47/43 Hz (>= 30: PASS), so the loop closes. It is specific: her mating-status SAG input at 40 Hz leaves aIPg1 and
+  aIPg2 at 0 Hz while pC1a reaches 32/29/29 Hz — SAG -> aIPg1 and SAG -> pC1d are both 0 synapses, though pC1d itself
+  still reaches 7/8/6 Hz by an indirect route. And it runs through pC1d: with pC1d silenced, aIPg1 at 100 Hz leaves
+  aIPg2 at 0/0/0 and DNa11 at 0/0/0 (from 14/11/14 and 6/6/6) — DNa11 has no synapse from aIPg1 at all, it is reached
+  only back through pC1d.
+  **The pre-registered negative is the finding**: once the drive stops, aIPg1-4, pC1d, pC1e and DNa11 together manage
+  at most one spike per 100 ms chunk (10 Hz is exactly one spike) in the first chunk and nothing at all in the four
+  after it, in 3/3 seeds — the same after a 500 ms drive at 60 Hz, after 500 ms at the game's 100 Hz, and after a 2 s
+  hold at 100 Hz. Schretter's persistence (females kept fighting for tens of seconds after the light went off) was
+  aIPg-driven and explicitly *not* seen from pC1d, and this model has only fast synapses, so there is nothing to hold
+  it: **the anger that lasts in the game is the decay rule, not the wiring.** Other limits: aIPg4 never fires at any
+  drive probed, aIPg3 only trickles (2/2/1 Hz at the game's 100 Hz, 0 at 60 Hz) and pC1e reaches at most 0/3/2 Hz
+  (pC1d -> pC1e is only +25 synapses), so the aIPg half the game shows is really aIPg1 and aIPg2; no published
+  function was found for DNa11, so it is a readout, not a claim; DNa11 moves nothing (no nerve cord); and the game has
+  no rival, so the provocation is scripted and the fighting is not simulated.
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 

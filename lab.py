@@ -142,7 +142,10 @@ SAG, SAG_HZ = 'AN_SMP_2', 40
 # after the light went off; that persistence was explicitly NOT seen from pC1d, and this model has only fast synapses,
 # so the loop holds nothing past ~100 ms (experiments/aggression.py, the pre-registered negative). The lasting part is
 # therefore this decay, not wiring: provoking her sets anger to 1 and it falls to 0 over ANGER_SECONDS, driving pC1d at
-# PC1D_HZ * anger. pC1d's own inputs are mostly inhibitory AVLP/AOTU cells, so its rate is a choice, like SAG's 40 Hz.
+# PC1D_HZ * anger. pC1d's input is an even split by synapse count (+3387 excitatory, -3418 inhibitory, 50.2%
+# inhibitory) but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
+# AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; printed by experiments/aggression.py), so nothing in there is a
+# plausible provocation drive and its rate has to be a labelled choice, like SAG's 40 Hz.
 PC1D, PC1D_HZ, ANGER_SECONDS = 'pC1d', 100, 25
 # hunger: starved flies' sugar neurons respond more and their bitter neurons less (Inagaki et al. 2012, 2014)
 HUNGER_START, HUNGER_RISE, HUNGER_PER_BITE = 0.7, 0.0004, 0.005     # per 50 ms; 0 -> 1 in about 2 minutes

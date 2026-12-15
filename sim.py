@@ -754,12 +754,18 @@ class Sim:
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
         if w.anger:
-            out.append(f'She is provoked (anger {100 * w.anger:.0f}%, an added rule: nothing in the wiring is angry). '
-                       f'Her pC1d fire at {self.cmds["pc1d"]:.0f} Hz and through the wiring drive her aIPg aggression '
-                       f'neurons (aIPg1 {self.cmds["aipg1"]:.0f} Hz) and DNa11 ({self.cmds["dna11"]:.0f} Hz); aIPg1 '
-                       'wires back onto pC1d. Real flies keep fighting for tens of seconds after aIPg is switched off, '
-                       'but this loop holds nothing past 100 ms, so the anger that lasts here is the decay, not the '
-                       'wiring. There is no rival to fight, and DNa11 moves nothing (no nerve cord).')
+            # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
+            # rows actually firing now (the discipline the musty-dopamine line above uses)
+            lit = [f'{n} {self.cmds[k]:.0f} Hz' for k, n in
+                   (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')) if self.cmds[k] > 0]
+            now = (' and '.join(lit) + ' in this 50 ms' if lit else
+                   'weakly now: none of pC1d, aIPg1 or DNa11 managed a spike in this 50 ms')
+            out.append(f'She is provoked (anger {100 * w.anger:.0f}%, an added rule: nothing in the wiring is angry, '
+                       'and the drive ignores sleep, as her mating status does). Her pC1d drive her aIPg aggression '
+                       f'neurons and DNa11 through the wiring, {now}; aIPg1 wires back onto pC1d. Real flies keep '
+                       'fighting for tens of seconds after aIPg is switched off, but this loop holds nothing past '
+                       '100 ms, so the anger that lasts here is the decay, not the wiring. There is no rival to '
+                       'fight, and DNa11 moves nothing (no nerve cord).')
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
@@ -961,6 +967,15 @@ def self_check():
         s.step()
         peak = {k: max(v, s.cmds[k]) for k, v in peak.items()}
     says = s.explain(0, 0)
+    s.world.anger = 0.2                     # low anger: a 50 ms chunk often holds no aIPg1 or DNa11 spike at all, so
+    seen = set()                            # explain() must name only the rows that are above 0 in the chunk it reads
+    for _ in range(12):
+        s.step()
+        low = s.explain(0, 0)
+        for k, n in (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')):
+            assert (f'{n} {s.cmds[k]:.0f} Hz' in low) == (s.cmds[k] > 0), (k, s.cmds[k], low)
+            seen.add(s.cmds[k] > 0)
+    assert seen == {True, False}, ('explain() never met a silent aggression row at anger 0.2', seen)
     s.world.anger = 0.0
     s.step()                                                          # the chunk the last spikes still land in
     quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
@@ -968,6 +983,7 @@ def self_check():
     assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
     print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
           f'anger back to 0 -> all three at {quiet:.0f} Hz from the second 50 ms chunk on (the loop holds nothing)')
+    print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False
@@ -1034,9 +1050,10 @@ def self_check():
         st = s.step()
     assert not st['latch'] and 'latch' in s.done, ('latch not reset', st['cmds'], s.done)
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
-    random.seed(1)                                                    # seeded AND rested here: the figures the README
-    _seed(1)                                                          # quotes must not shift when a check is added
-    s.b.rest()                                                        # above (seeding alone left the membranes behind)
+    random.seed(1)                                                    # seeded AND rested here, so the figures the README
+    _seed(1)                                                          # quotes hold when a check is added above (seeding
+    s.b.rest()                                                        # alone left the membrane state behind). Seeded is
+    #        not frozen: taste_l, which nothing quotes, still drifts a neuron or two with what runs before it.
     # the published wiring's mis-signed il3LN6 pair is on the right, so right-side taste runs away there. Her tonic SAG
     # input damps the runaway, so the gap is wide and tight once she has mated and narrow and noisy in the state the
     # game ships in (virgin); the left-vs-right asymmetry itself only appears mated (experiments/mated.py).
