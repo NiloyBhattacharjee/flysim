@@ -754,12 +754,10 @@ class Sim:
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
         if w.anger:
-            # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
-            # rows actually firing now (the discipline the musty-dopamine line above uses)
-            lit = [f'{n} {self.cmds[k]:.0f} Hz' for k, n in
-                   (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')) if self.cmds[k] > 0]
-            now = (' and '.join(lit) + ' in this 50 ms' if lit else
-                   'weakly now: none of pC1d, aIPg1 or DNa11 managed a spike in this 50 ms')
+            # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name every row,
+            # the quiet ones as quiet (the discipline the musty-dopamine line above uses), never silently dropped
+            now = ', '.join(f'{n} {self.cmds[k]:.0f} Hz' if self.cmds[k] > 0 else f'{n} quiet' for k, n in
+                            (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11'))) + ' in this 50 ms'
             out.append(f'She is provoked (anger {100 * w.anger:.0f}%, an added rule: nothing in the wiring is angry, '
                        'and the drive ignores sleep, as her mating status does). Her pC1d drive her aIPg aggression '
                        f'neurons and DNa11 through the wiring, {now}; aIPg1 wires back onto pC1d. Real flies keep '
@@ -967,15 +965,6 @@ def self_check():
         s.step()
         peak = {k: max(v, s.cmds[k]) for k, v in peak.items()}
     says = s.explain(0, 0)
-    s.world.anger = 0.2                     # low anger: a 50 ms chunk often holds no aIPg1 or DNa11 spike at all, so
-    seen = set()                            # explain() must name only the rows that are above 0 in the chunk it reads
-    for _ in range(12):
-        s.step()
-        low = s.explain(0, 0)
-        for k, n in (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')):
-            assert (f'{n} {s.cmds[k]:.0f} Hz' in low) == (s.cmds[k] > 0), (k, s.cmds[k], low)
-            seen.add(s.cmds[k] > 0)
-    assert seen == {True, False}, ('explain() never met a silent aggression row at anger 0.2', seen)
     s.world.anger = 0.0
     s.step()                                                          # the chunk the last spikes still land in
     quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
@@ -1207,6 +1196,20 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    seen = {}       # a chunk is a 50 ms spike count, so at low anger a row often reads 0: explain() must then name it
+    for anger in (0.02, 0.2, 1.0):  # 0.02: even pC1d falls silent; 0.2: DNa11 flips; 1.0: the sparse aIPg1 fires too
+        for _ in range(12):
+            s.world.anger = anger           # held against the decay, so all 12 chunks probe the same drive
+            s.step()
+            low = s.explain(0, 0)
+            for k, n in (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')):
+                fired = s.cmds[k] > 0
+                assert (f'{n} {s.cmds[k]:.0f} Hz' in low) == fired, (k, s.cmds[k], low)
+                assert fired or f'{n} quiet' in low, ('explain() dropped a silent aggression row', k, low)
+                seen.setdefault(n, set()).add(fired)
+    assert all(v == {True, False} for v in seen.values()), ('a row never flipped: the check is vacuous', seen)
+    s.world.anger = 0.0
+    print('explain() names every aggression row at anger 0.02, 0.2 and 1.0, the quiet ones as quiet')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
