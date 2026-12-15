@@ -73,6 +73,12 @@ FOOD = {  # kind -> (taste neuron types, icon, floor colour)
 CHUNK_MS = 50
 FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating)
 FEED_HZ, ESCAPE_HZ, TOUCH_HZ, PAIN_AVOID = 20, 60, 30, 0.25
+# It jumps when the escape neuron's mean over the last ESCAPE_MS (two 50 ms chunks: 6 spikes) reaches ESCAPE_HZ. A
+# readout rule picked from a pilot, not a property of the giant fiber, and it adds 50 ms of latency. Over one chunk
+# (3 spikes) Poisson flicker crossed it: a heat lamp beside it holds DNp01 at ~14 Hz and it jumped in 4/8 seeds within
+# 5 s (150 Hz: 8/8); over 100 ms 0/8, while the shadow still jumps 8/8 at 100 ms and song 150 Hz 8/8
+# (experiments/false_escape.py). Song 75 Hz falls from 8/8 to 2/8 in 5 s, and the eye-seen loom (~5 Hz mean) 3/8 to 1/8.
+ESCAPE_MS = 100
 # frustration (an added layer on top of the connectome model; per 50 ms brain update)
 FRUSTRATE_BLOCKED, FRUSTRATE_BUMP, CALM_EATING, CALM_DECAY = 0.012, 0.08, 0.03, 0.995
 GIVE_UP_AT, GIVE_UP_FOR = 0.8, 80       # gives up at 80% and ignores food for 4 s
@@ -194,6 +200,7 @@ class World:
         self.touch = 0             # chunks of touch input left after a bump
         self.eating = False
         self.escaped = 0
+        self.run_prev = 0.0         # the escape neuron's rate in the chunk before (ESCAPE_MS)
         self.eaten = 0
         self.probing = False
         self.motor = None          # 'back' (MDN) or 'fwd' (DNp09) while a walking command neuron fires
@@ -461,6 +468,7 @@ class World:
         cmd: walking command neurons, {'back': MDN Hz, 'fwd': DNp09 Hz, 'turn': DNa02 left - right Hz}."""
         events = []
         cmd = cmd or {}
+        gf, self.run_prev = (run_hz + self.run_prev) / 2, run_hz      # its 100 ms mean (ESCAPE_MS)
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
         self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
@@ -491,7 +499,7 @@ class World:
                 f', steering {self.turning} (DNa02)' if self.turning else '')
             return events
         self.probing = eat_hz >= FEED_HZ                 # the feeding command reaches its mouth
-        if run_hz >= ESCAPE_HZ:                          # the escape neuron fired: it jumps, threat or not
+        if gf >= ESCAPE_HZ:                              # the escape neuron fired for 100 ms: it jumps, threat or not
             self.jump()
             self.doing = 'jumping away (escape)'
             self.free_to_walk = True
@@ -1344,6 +1352,8 @@ def check():
     assert set(BITTER) <= set(w.senses())
     w.react(0, 0, pain=0.8)
     assert w.doing == 'turning away from pain' and abs(w.fly[0] + 1 - (fx + 1)) + abs(w.fly[1] - fy) > 1, 'pain -> moves away from the bitter'
+    w.reset()
+    assert 'escape' not in w.react(0, run_hz=100) and 'escape' not in w.react(0, run_hz=0), 'one chunk of 5 spikes: no jump (ESCAPE_MS)'
     w.reset()
     w.scare()
     start = w.fly

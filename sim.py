@@ -826,10 +826,9 @@ def self_check():
     s.world.heading = 0                                               # facing east: north (y - 1) is its left
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'heat'})   # on the map, either side
     for _ in range(10):
-        # held beside it and grounded (flight = None): a heat lamp beside it drives DNp01 to 60-80 Hz in about a third of
-        # seeds, on both parents (main and auto/2026-12-14), so it may jump and take off; that is the wiring (README,
-        # Heat avoidance), not what this check tests
-        s.world.fly, s.world.heading, s.world.walking, s.world.flight = (fx, fy), 0, False, None
+        # held beside it. Before lab.ESCAPE_MS a lamp here made it jump off now and then: single-chunk counting noise
+        # (DNp01 ~15 Hz from the wiring, 3 spikes in 50 ms), not a real escape; the 100 ms readout ends that
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
         st = s.step()
     l = s.rates[s.idx('TRN_VP2@left')].mean()
     r = s.rates[s.idx('TRN_VP2@right')].mean()
@@ -839,7 +838,7 @@ def self_check():
     s.command({'cmd': 'scene', 'name': 'roam'})                       # a damp patch on its left: moist cells, its side only
     s.command({'cmd': 'place', 'x': fx, 'y': fy - 2 if fy >= 2 else fy + 2, 'kind': 'moist'})
     for _ in range(10):
-        s.world.fly, s.world.heading, s.world.walking, s.world.flight = (fx, fy), 0, False, None
+        s.world.fly, s.world.heading, s.world.walking = (fx, fy), 0, False
         st = s.step()
     lv = s.world.temp_levels()['moist']
     l, r = (s.rates[s.idx('DNb05@' + k)].mean() for k in ('left', 'right'))
