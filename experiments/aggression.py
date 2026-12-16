@@ -53,6 +53,7 @@ def show(name, res):
 
 drive = show('pC1d 60', hz({PC1D: 60}))
 show(f'pC1d {PC1D_HZ} (the game)', hz({PC1D: PC1D_HZ}))
+show('pC1d 220 (aIPg3 needs this much)', hz({PC1D: 220}))    # the only committed source for the README's aIPg3 figure
 back = show('aIPg1 100', hz({'aIPg1': 100}))
 sag = show(f'SAG {SAG_HZ} (mating, not anger)', hz({SAG: SAG_HZ}))
 base = show('nothing', hz({}))

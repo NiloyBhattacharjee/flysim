@@ -7,8 +7,10 @@ dopamine rates were being computed in the same chunk (experiments/dan_odour.py: 
 drives PPL107 alone, a taste drives nothing). This asks whether weighting that relaxation by the dopamine actually
 arriving at each MBON carries any information, and then whether the rule built on it behaves.
 
-Measured here from the connectome (printed below, nothing hand-typed): how each MBON's dopaminergic input splits over
-the DAN types, and how much of it is PPL107 - the strongest odour-driven DAN, and the one that is NOT Kenyon-cell-fed.
+Measured here from the connectome and the rates (printed below, nothing hand-typed): how each MBON's dopaminergic
+input splits over the DAN types by SYNAPSE count and, because the rule is rate-weighted, by ARRIVING RATE per odour;
+how many KC synapses each of those DANs gets; what the flat constant this replaced actually measures; whether the
+per-MBON weighting beats one global scalar; and whether any of it is specific to the odour being smelled.
 
 Prediction (journal 2026-12-16 item 20 step 2), registered before the rule was written:
 (a) fruity's memory sits in MBONs that get >= 5 Hz of mean dopamine (weighted by synapse count) while musty's get
@@ -23,7 +25,9 @@ Falsified if fruity and musty extinguish within 1.5x of each other, or if silenc
 by less than 50%. Either outcome means the weighting carries nothing and the flat constant should come back.
 NOTE (added 2026-12-16 after review): the 1.5x clause turned out to be too weak to discriminate - the flat constant it
 replaced ALSO separates the two odours by about 2.6x, because fruity's KC pattern is larger. The flat baseline is now
-measured here rather than quoted from the `extinction` parameter, and the honest delta is 2.6x -> 9-11x, not 1x -> 9x.
+measured here rather than quoted from the `extinction` parameter: the flat rule gives 2.4/2.5/3.1x, the new one
+7.7/8.7/15.9x, so the honest delta is about 2.6x -> 9-11x, not 1x -> 9-11x. (a)'s own >= 3x clause does discriminate:
+the flat rule fails it in 2 of 3 seeds.
 
 (d) Registered 2026-12-16 BEFORE running it - cue specificity, which is Felsenberg's actual point. Load MUSTY's memory
     (20 chunks of musty + punishment), then present FRUITY alone for 40 chunks and read musty's value. The rule's
@@ -33,15 +37,34 @@ measured here rather than quoted from the `extinction` parameter, and the honest
     than extinction-by-the-predictive-cue. Falsified (= the model does have cue specificity) if presenting the wrong
     odour extinguishes a memory at under 1.5x the rate its own odour does, in 3/3 of seeds 4-6. Either way it is
     documented, not deleted: the odour-driven weighting still does something the flat constant did not.
+    RESULT: (d) is FALSIFIED - the prediction was wrong and the model does have cue specificity. Presenting the wrong
+    odour returns the memory at 0.38-0.76x (musty under fruity) and 0.04-0.05x (fruity under musty) of the rate its own
+    odour does, i.e. at the `recovery` floor. The dopamine term really is odour-global, but it is multiplied by a KC
+    gate: only the synapses of Kenyon cells that just spiked are eligible, and the two odours' KC patterns barely
+    overlap (their MBON sets overlap in 60 of 69/61 cells, their KCs do not). So the specificity in this model comes
+    from the sparse KC code, not from the dopamine - which is a narrower claim than Felsenberg's, and is what gets
+    written down.
 
-Not claimed: the Hz -> plasticity mapping is a rule (fastbrain.learn, DA_REF), Felsenberg's extinction runs through
-REWARD DANs while this model's odour-driven pattern leans on punishment DANs, "dopamine" here is only the spike rate
-of a cell labelled dopaminergic, and FlyWire's PPL1xx numbering is not matched to hemibrain compartment names.
+NOT a compartment effect, measured, not argued: with fruity presented the dopamine per synapse at MUSTY's 61 MBONs is
+HIGHER (7.45 Hz) than at fruity's own 69 (6.56); the two sets overlap in 60 cells; and replacing the per-MBON weighting
+with ONE global scalar leaves the gain ratio alone (5.2x vs 4.3x per-MBON). The per-MBON weighting therefore buys
+nothing measurable - the rule is odour-driven, not compartment-specific, and is called that everywhere.
+NOT a lateral-horn cell in disguise is also the wrong quantity to argue by synapse count: by ARRIVING RATE, which is
+what the gain uses, fruity's dopamine is PPL106 56% / PPL101 26% / PPL107 11% / PPL102 5%, but musty's - the odour that
+carries the whole result - is PPL107 96%. For musty the dopamine IS the lateral-horn cell.
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\dan_extinction.py      (about 4 min)
+Not claimed: the Hz -> plasticity mapping is a rule (fastbrain.learn, DA_REF), and the ratio is NOT DA_REF-independent
+(the sweep below: flat 2.4-3.1x, DA_REF 1 3.7-5.7x, 3 4.9-10.2x, 7 7.7-15.9x, 14 11.1-20.7x), so the shipped 7.0 -
+rounded up from the 6.56 Hz this same experiment measures - sets the size of the effect it validates. Felsenberg's
+extinction runs through REWARD DANs while this model's odour-driven pattern leans on punishment DANs, "dopamine" here
+is only the spike rate of a cell labelled dopaminergic, and FlyWire's PPL1xx numbering is not matched to hemibrain
+compartment names.
+
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\dan_extinction.py      (about 15 min)
 """
 import numpy as np
-from fastbrain import FastBrain, _seed, tonic_mv
+import fastbrain
+from fastbrain import FastBrain, _seed, tonic_mv, W_SYN, DA_REF
 from lab import DN1A_TONIC_HZ, STIM_HZ, FRUITY, MUSTY, VINEGAR, BITTER, ODOR_ORNS
 
 SEEDS = (4, 5, 6)
@@ -63,8 +86,9 @@ share = lambda t: 100 * per[t][have].sum() / tot[have].sum()
 print('dopamine onto MBONs by DAN type (top 8): ' + ', '.join(
     f'{t} {share(t):.1f}% ({int((per[t][have] > 0).sum())} MBONs)'
     for t in sorted(per, key=lambda t: -per[t][have].sum())[:8]))
-print('the Kenyon-cell-independent rows: ' + ', '.join(
-    f'{t} {share(t):.2f}% ({int((per[t][have] > 0).sum())} MBONs)' for t in ('PPL107', 'PPL102', 'PAM08')))
+kc_syn = lambda t: int(round(w[b.is_kc[PRE] & np.isin(b.post, b.groups[t])].sum() / W_SYN))
+print('how much Kenyon cell each of the odour-driven rows gets (only a row with ~0 is KC-independent): ' + ', '.join(
+    f'{t} {share(t):.2f}% of the dopamine, {kc_syn(t)} KC synapses' for t in ('PPL107', 'PPL102', 'PAM08')))
 for name, kcs in b.odor_kc.items():
     posts = np.unique(b.ls_post[kcs[b.ls_pre]])
     s = sum(per[t][posts].sum() for t in per)
@@ -76,29 +100,58 @@ b.live_start(FRUITY + MUSTY + VINEGAR + ['LB3c'] + BITTER)
 odor = lambda ts: {t: STIM_HZ for t in ts}
 
 
-def da_hz(stim, posts):
-    """Mean Hz of dopamine arriving per synapse at `posts`, 1 s of `stim` from rest, mean of SEEDS."""
-    out = []
+def da_by_type(stim):
+    """Hz of dopamine arriving per synapse at every MBON, per DAN type: 1 s of `stim` from rest, mean of SEEDS."""
+    acc = {t: np.zeros(b.n) for t in per}
     for s in SEEDS:
         _seed(s); b.rest()
         r = b.live_step(odor(stim), 1000)
-        sel = mb & np.isin(PRE, np.concatenate([b.groups[t] for t in per]))
-        da = np.bincount(b.post[sel], weights=(w * r[PRE])[sel], minlength=b.n)
-        out.append((da[posts] / np.maximum(tot[posts], 1e-9)).mean())
-    return float(np.mean(out))
+        for t in per:
+            sel = mb & np.isin(PRE, b.groups[t])
+            acc[t] += np.bincount(b.post[sel], weights=(w * r[PRE])[sel], minlength=b.n) / len(SEEDS)
+    return {t: v / np.maximum(tot, 1e-9) for t, v in acc.items()}
 
 
 posts_of = {n: np.unique(b.ls_post[k[b.ls_pre]]) for n, k in b.odor_kc.items()}
-arriving = {n: da_hz(ODOR_ORNS[n], posts_of[n]) for n in ('fruity', 'musty')}
-arriving['sugar'] = da_hz(['LB3c'], have)
-arriving['bitter'] = da_hz(BITTER, have)
+by_type = {n: da_by_type(s) for n, s in (('fruity', ODOR_ORNS['fruity']), ('musty', ODOR_ORNS['musty']),
+                                        ('sugar', ['LB3c']), ('bitter', BITTER))}
+vec = {n: sum(d.values()) for n, d in by_type.items()}
+arriving = {n: float(vec[n][posts_of[n] if n in posts_of else have].mean()) for n in by_type}
 print('\ndopamine arriving at the MBONs that hold each memory (mean Hz per synapse, seeds 4-6): '
       + ', '.join(f'{n} {v:.2f}' for n, v in arriving.items()))
 
+# the rule is RATE-weighted, so the synapse-count split above is the wrong quantity to argue from. This is the split
+# that the gain actually sees: who delivers the Hz arriving at the MBONs that hold each memory.
+print('rate-weighted split of that dopamine (the quantity the gain uses), per odour:')
+for n in ('fruity', 'musty'):
+    s = sum(by_type[n][t_][posts_of[n]].sum() for t_ in per)
+    top = sorted(per, key=lambda t_: -by_type[n][t_][posts_of[n]].sum())[:5]
+    print(f'  {n:8s} ' + ', '.join(f'{t_} {100 * by_type[n][t_][posts_of[n]].sum() / max(s, 1e-9):.0f}%'
+                                   for t_ in top))
 
-def extinguish(name, silence_dans=False):
-    """Pair the smell with punishment, then show it alone: per-chunk fraction of the memory given back, per seed."""
-    out = []
+# is any of this SPECIFIC to the odour being smelled, or is it just "some odour is on"? Three controls:
+cross = {(o, m): float(vec[o][posts_of[m]].mean()) for o in ('fruity', 'musty') for m in ('fruity', 'musty')}
+overlap = len(np.intersect1d(posts_of['fruity'], posts_of['musty']))
+print(f'\ncompartment specificity, checked three ways:\n  with fruity presented, the dopamine per synapse at MUSTY\'s '
+      f'{len(posts_of["musty"])} MBONs is {cross[("fruity", "musty")]:.2f} Hz vs {cross[("fruity", "fruity")]:.2f} at '
+      f'fruity\'s own {len(posts_of["fruity"])}; with musty presented, {cross[("musty", "fruity")]:.2f} vs '
+      f'{cross[("musty", "musty")]:.2f}')
+print(f'  the two MBON sets overlap in {overlap} cells')
+gain_per = {n: float(np.minimum(1.0, vec[n][posts_of[n]] / DA_REF).mean()) for n in ('fruity', 'musty')}
+gain_sc = {n: float(min(1.0, vec[n][have].mean() / DA_REF)) for n in ('fruity', 'musty')}
+print(f'  mean extinction gain per-MBON (what the rule does) fruity {gain_per["fruity"]:.3f} musty '
+      f'{gain_per["musty"]:.3f} = {gain_per["fruity"] / max(gain_per["musty"], 1e-9):.1f}x; from ONE global scalar '
+      f'(no per-MBON weighting at all) fruity {gain_sc["fruity"]:.3f} musty {gain_sc["musty"]:.3f} = '
+      f'{gain_sc["fruity"] / max(gain_sc["musty"], 1e-9):.1f}x')
+
+
+def extinguish(name, silence_dans=False, present=None, da_ref=None, label=None):
+    """Pair `name` with punishment, then show `present` alone: per-chunk fraction of `name`'s memory given back.
+
+    da_ref overrides fastbrain.DA_REF for the extinction phase only; 1e-9 clips the gain to 1 for every MBON, which
+    IS the flat constant this rule replaced (the same code path, the dopamine term removed), so the baseline is
+    measured here rather than read off the `extinction` parameter."""
+    out, ref = [], fastbrain.DA_REF
     for s in SEEDS:
         _seed(s); b.forget(); b.rest()
         for _ in range(PAIR):
@@ -106,32 +159,69 @@ def extinguish(name, silence_dans=False):
         v0 = abs(b.odor_values()[name])
         if silence_dans:
             b.silence(list(per))
+        fastbrain.DA_REF = ref if da_ref is None else da_ref
         for _ in range(EXT):
-            b.live_step(odor(ODOR_ORNS[name]), 50)
+            b.live_step(odor(ODOR_ORNS[present or name]), 50)
+        fastbrain.DA_REF = ref
         if silence_dans:
             b.silence(list(per), False)
         v1 = abs(b.odor_values()[name])
         out.append((v0, v1, 0.0 if v0 <= 0 else 1 - (max(v1, 1e-6) / v0) ** (1 / EXT)))
-    print(f'  {name + (" (DANs silenced)" if silence_dans else ""):24s} '
-          + ', '.join(f'{v0:.3f} -> {v1:.3f} ({100 * p:.2f}%/chunk)' for v0, v1, p in out), flush=True)
+    print(f'  {label or name:34s} ' + ', '.join(f'{v0:.3f} -> {v1:.3f} ({100 * p:.2f}%/chunk)'
+                                                for v0, v1, p in out), flush=True)
     return np.array([p for _, _, p in out])
 
 
-print(f'\n{PAIR} chunks of smell + punishment, then {EXT} chunks of the smell alone:')
+print(f'\n{PAIR} chunks of smell + punishment, then {EXT} chunks of the smell alone.')
+print(f'first the FLAT baseline - identical code path, gain forced to 1, i.e. exactly the pre-change rule:')
+f_flat = extinguish('fruity', da_ref=1e-9, label='fruity, gain forced to 1')
+m_flat = extinguish('musty', da_ref=1e-9, label='musty, gain forced to 1')
+flat_ratio = f_flat / np.maximum(m_flat, 1e-9)
+print(f'  -> the flat constant already separates the two odours {np.round(flat_ratio, 2)}x (fruity\'s KC pattern is '
+      f'bigger), NOT 1x: the registered 1.5x falsifier could never have discriminated the two rules.')
+print(f'\nthe rule as shipped (DA_REF {DA_REF:g} Hz):')
 f_rate = extinguish('fruity')
 m_rate = extinguish('musty')
-f_mute = extinguish('fruity', silence_dans=True)
+f_mute = extinguish('fruity', silence_dans=True, label='fruity (DANs silenced)')
 ratio = f_rate / np.maximum(m_rate, 1e-9)
 kept = f_mute / np.maximum(f_rate, 1e-9)
+
+# (d) cue specificity: present the WRONG odour and see whether the memory still goes. Registered above, before running.
+print('\n(d) cue specificity - load one memory, then present the OTHER odour alone:')
+m_under_f = extinguish('musty', present='fruity', label='musty memory, fruity presented')
+f_under_m = extinguish('fruity', present='musty', label='fruity memory, musty presented')
+cue_m = m_under_f / np.maximum(m_rate, 1e-9)                    # x its own odour's rate: >= 1.5 means no specificity
+cue_f = f_under_m / np.maximum(f_rate, 1e-9)
+
+# R1: DA_REF is a rule and the clip is what buys the ratio. Sweep it on the same protocol so the README can say where
+# the constant sits rather than assert the ratio is DA_REF-independent.
+print(f'\nDA_REF sweep (the Hz->plasticity constant is a rule; fruity measures {arriving["fruity"]:.2f} Hz):')
+sweep = {}
+for ref in (1.0, 3.0, 14.0):
+    fr = extinguish('fruity', da_ref=ref, label=f'fruity, DA_REF {ref:g}')
+    mr = extinguish('musty', da_ref=ref, label=f'musty, DA_REF {ref:g}')
+    sweep[ref] = fr / np.maximum(mr, 1e-9)
+sweep[DA_REF] = ratio
+print('  ratio fruity/musty: flat ' + np.array2string(np.round(flat_ratio, 1)) + ', '
+      + ', '.join(f'DA_REF {r:g} ' + np.array2string(np.round(v, 1)) for r, v in sorted(sweep.items())))
+
 a = arriving['fruity'] >= 5 and arriving['musty'] < 1 and (ratio >= 3).all()
 c = arriving['sugar'] == 0 and arriving['bitter'] == 0
 bad = (ratio < 1.5).any() or (kept > 0.5).any()
 print(f'\n(a) fruity {arriving["fruity"]:.2f} Hz vs musty {arriving["musty"]:.2f} Hz at their MBONs; extinction '
-      f'{np.round(ratio, 2)}x faster -> ' + ('PASS' if a else 'FAIL'))
+      f'{np.round(ratio, 2)}x faster (the flat rule it replaced: {np.round(flat_ratio, 2)}x) -> '
+      + ('PASS' if a else 'FAIL'))
 print(f'(b) DANs silenced: fruity keeps {np.round(100 * kept, 1)}% of its extinction rate -> '
       + ('PASS' if (kept <= 0.5).all() else 'FAIL'))
-print(f'(c) sugar {arriving["sugar"]:.2f} Hz and bitter {arriving["bitter"]:.2f} Hz over all {len(have)} MBONs -> '
-      + ('PASS' if c else 'FAIL'))
+print(f'(c) CONTROL, sugar {arriving["sugar"]:.2f} Hz and bitter {arriving["bitter"]:.2f} Hz over all {len(have)} '
+      f'MBONs -> ' + ('held' if c else 'BROKEN'))
+print(f'(d) the wrong odour unlearns the memory at {np.round(cue_m, 2)}x (musty under fruity) and '
+      f'{np.round(cue_f, 2)}x (fruity under musty) of the rate its own odour does -> '
+      + ('NO cue specificity, as predicted: the dopamine term is odour-global, so any odour that drives dopamine '
+         'unlearns a memory the fly is not smelling' if (cue_m >= 1.5).all() else
+         'FALSIFIED, the prediction was wrong: the model IS cue-specific, but not through the dopamine (which is '
+         'odour-global) - through the KC gate, since only the synapses of Kenyon cells that just spiked are eligible '
+         'and the two odours\' KC patterns barely overlap. The wrong odour leaves the memory at the recovery floor.'))
 print(('FALSIFIED: the dopamine weighting carries nothing; restore the flat constant' if bad else
        'not falsified (fruity extinguishes >= 1.5x faster than musty, and silencing the DANs halves it)') + '; '
       + ('PASS' if a and c and not bad else 'FAIL'))

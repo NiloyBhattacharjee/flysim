@@ -420,12 +420,12 @@ class FastBrain(Atlas):
         ls = self.ls
         w0 = self.w0[ls]
         self.w[ls] += (w0 - self.w[ls]) * self.recovery                          # memories slowly fade
+        on = kc_spiked[self.ls_pre]                                              # the synapses of KCs that just fired
         if not (reward or punish):
             da = np.bincount(self.da_post, weights=self.da_w * rates[self.da_pre],
                              minlength=self.n) / self.da_tot                     # Hz per synapse, per MBON
             self.da_hz = {n: float(da[p].mean()) for n, p in self.odor_mbons.items()}
-            on = kc_spiked[self.ls_pre]                                          # smelled with nothing following:
-            if on.any():                                                         # extinction undoes part of the memory
+            if on.any():                                      # smelled with nothing following: extinction undoes part
                 idx = ls[on]
                 # Hz -> plasticity is a RULE, not biology. DA_REF is the dopamine an odour whose DANs do answer
                 # delivers (fruity 6.6 Hz per synapse, experiments/dan_extinction.py), rounded up: fruity extinguishes
@@ -433,7 +433,6 @@ class FastBrain(Atlas):
                 gain = np.minimum(1.0, da[self.ls_post[on]] / DA_REF)
                 self.w[idx] += (w0[on] - self.w[idx]) * self.extinction * gain
         else:
-            on = kc_spiked[self.ls_pre]
             if on.any():
                 post = self.ls_post[on]
                 cut = self.learn_rate * (reward * self.rew_gain[post] + punish * self.pun_gain[post])
