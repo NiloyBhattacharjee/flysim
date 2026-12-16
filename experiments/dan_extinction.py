@@ -16,10 +16,23 @@ Prediction (journal 2026-12-16 item 20 step 2), registered before the rule was w
     fruity's learned value toward 0 at least 3x faster per chunk than musty's, in 3/3 of seeds 4-6.
 (b) with every PAM and PPL1 cell silenced, fruity's per-chunk extinction falls by >= 50%: the forgetting is carried by
     the dopamine rates, not by a constant.
-(c) sugar and bitter at 150 Hz deliver 0.00 Hz of dopamine to all 96 MBONs, so no memory can be unlearned by the
-    dopamine route while a taste is all that is present - it decays only at the recovery floor.
+(c) CONTROL, not a prediction: sugar and bitter at 150 Hz deliver 0.00 Hz of dopamine to all 96 MBONs, so the gain is
+    0 x anything and no memory can be unlearned by the dopamine route while a taste is all that is present. It is an
+    identity (extinction needs KC spikes anyway, and a taste makes none), kept to catch a wiring change, not to test.
 Falsified if fruity and musty extinguish within 1.5x of each other, or if silencing all DANs cuts fruity's extinction
 by less than 50%. Either outcome means the weighting carries nothing and the flat constant should come back.
+NOTE (added 2026-12-16 after review): the 1.5x clause turned out to be too weak to discriminate - the flat constant it
+replaced ALSO separates the two odours by about 2.6x, because fruity's KC pattern is larger. The flat baseline is now
+measured here rather than quoted from the `extinction` parameter, and the honest delta is 2.6x -> 9-11x, not 1x -> 9x.
+
+(d) Registered 2026-12-16 BEFORE running it - cue specificity, which is Felsenberg's actual point. Load MUSTY's memory
+    (20 chunks of musty + punishment), then present FRUITY alone for 40 chunks and read musty's value. The rule's
+    dopamine term is odour-GLOBAL (the gain is the dopamine arriving at each MBON this chunk, whatever drove it), and
+    fruity's KCs overlap musty's, so the prediction is that musty's memory DOES extinguish under fruity, at a rate
+    nearer fruity's own than musty's - i.e. the model has NO cue specificity and the Felsenberg analogy is narrower
+    than extinction-by-the-predictive-cue. Falsified (= the model does have cue specificity) if presenting the wrong
+    odour extinguishes a memory at under 1.5x the rate its own odour does, in 3/3 of seeds 4-6. Either way it is
+    documented, not deleted: the odour-driven weighting still does something the flat constant did not.
 
 Not claimed: the Hz -> plasticity mapping is a rule (fastbrain.learn, DA_REF), Felsenberg's extinction runs through
 REWARD DANs while this model's odour-driven pattern leans on punishment DANs, "dopamine" here is only the spike rate
