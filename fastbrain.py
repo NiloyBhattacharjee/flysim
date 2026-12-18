@@ -414,9 +414,14 @@ class FastBrain(Atlas):
     def learn(self, kc_spiked, reward, punish, rates):
         """Teaching signal for one chunk: depress KC->MBON synapses from KCs that just spiked.
 
-        With nothing following, extinction is driven by the dopamine actually arriving at each MBON this chunk
+        With nothing following, extinction is ODOUR-DRIVEN: scaled by the dopamine arriving at each MBON this chunk
         (Felsenberg et al. 2018: extinction needs specific DANs met by the cue without the punishment), so a smell
-        whose DANs answer forgets fast and one whose compartments are quiet barely forgets at all."""
+        whose DANs answer forgets fast and a quiet smell barely forgets at all. It is NOT compartment-specific, and
+        is not called that: with fruity presented, musty's MBONs get MORE dopamine per synapse than fruity's own
+        (7.45 vs 6.56 Hz), the two sets overlap in 60 cells, and one global scalar gives the same gain ratio
+        (experiments/dan_extinction.py). What IS specific is the KC gate below - only the synapses of Kenyon cells
+        that just spiked relax - so presenting the WRONG odour leaves a memory at the `recovery` floor ((d) there).
+        The specificity in this model is the sparse KC code, not the dopamine, which is odour-global."""
         ls = self.ls
         w0 = self.w0[ls]
         self.w[ls] += (w0 - self.w[ls]) * self.recovery                          # memories slowly fade
@@ -427,9 +432,11 @@ class FastBrain(Atlas):
             self.da_hz = {n: float(da[p].mean()) for n, p in self.odor_mbons.items()}
             if on.any():                                      # smelled with nothing following: extinction undoes part
                 idx = ls[on]
-                # Hz -> plasticity is a RULE, not biology. DA_REF is the dopamine an odour whose DANs do answer
-                # delivers (fruity 6.6 Hz per synapse, experiments/dan_extinction.py), rounded up: fruity extinguishes
-                # at about the old flat rate, musty (0.6 Hz) at a tenth of it, a taste (0 Hz) only at `recovery`.
+                # Hz -> plasticity is a RULE, not biology, and so is 7.0: it is fruity's own 6.56 Hz per synapse
+                # rounded up, and the fruity/musty ratio scales with it rather than being independent of it (the
+                # sweep is printed by experiments/dan_extinction.py). Measured there, per chunk: fruity 0.49% =
+                # 60% of the same code path with the gain forced to 1 (0.81%), musty 0.06% = a fifth of flat musty
+                # (0.32%) and an eighth of fruity's; a taste delivers 0 Hz, so it decays only at `recovery`.
                 gain = np.minimum(1.0, da[self.ls_post[on]] / DA_REF)
                 self.w[idx] += (w0[on] - self.w[idx]) * self.extinction * gain
         else:
