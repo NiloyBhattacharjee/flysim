@@ -938,3 +938,130 @@ Rejected this round, one line each:
   holds nothing past 100 ms); (2) item 20 step 2, compartment-specific extinction (~70 lines, needs a learning
   regression check, and must settle the PPL102/PAM08 problem above); (3) user decisions still pending from 2026-12-14:
   per-type looming thresholds (item 8), the DNa01 heat-turn term (item 15), rule-made escape direction (item 16).
+
+## Run 2026-12-15 16:52 (session 7a21fe) — item 19, female aggression
+#### Item 19: pC1d <-> aIPg, a loop that holds nothing. Built and judged; fixes in flight [17:15]
+- Branch auto/2026-12-15 (worktree wt-2026-12-15), PR #7. Main untouched. Neuroscientist skipped this run (backlog
+  already held items 19, 20-step-2 and the older 1/4); continued unfinished work instead, per step 1.
+- Commits: b04c476 (brain.py AIPG dict CB2131/CB1127+CB2204/CB2258/CB1877 + experiments/aggression.py),
+  af7fd28 (lab.World.anger 0..1 with a 25 s decay -> rates['pC1d']=100*anger, sim.py rows + provoke action +
+  explain() + self-check, godot/main.gd "Provoke her" button and anger % on the status line),
+  115066d (Readme.md).
+- First scores: code 86, sim 86 (both >= 80 already). Numbers reproduced to the digit by BOTH reviewers,
+  independently of the developer (the simulator re-derived the synapse counts with its own CSR matrix).
+- Measured (seeds 4-6, 1 s from rest, per-seed max Hz): pC1d 60 -> aIPg1 13/14/11 (>=8 PASS), aIPg2 25/19/22
+  (>=15 PASS), DNa11 26/18/21, pC1d itself 64/62/55; aIPg1 100 -> pC1d back 50/47/43 (>=30 PASS, the loop closes);
+  SAG 40 -> every aIPg 0/0/0 while pC1a 32/29/29 (specificity PASS; pC1d itself still reaches 7/8/6 Hz
+  multi-synaptically, SAG -> pC1d is 0 synapses); silencing pC1d takes aIPg2 14/11/14 -> 0 and DNa11 6/6/6 -> 0 3/3
+  (PASS; aIPg1 -> DNa11 is 0 synapses, so DNa11 is reached only back through pC1d); baseline `nothing` all 0.
+- PRE-REGISTERED NEGATIVE HOLDS: after a 500 ms pC1d drive nothing exceeds one spike in the first 100 ms chunk and
+  is 0 after, 3/3 — and the simulator showed it survives a 100 Hz drive (the game's rate) and a 2 s hold. Fast
+  synapses only, like item 5's compass. The provocation decay is therefore a LABELLED RULE, not wiring, which is
+  exactly what Schretter et al. report: persistence is aIPg-driven and explicitly NOT seen from pC1d.
+- Regression caught by the developer and root-caused: the new self-check shifted the README's corrected-wiring
+  spread figures again. `s.b.rest()` before the seeded block (reseeding alone left stale membranes) -> sim.py now
+  prints 424/334 virgin, 720/298 mated, matching the README. The simulator's drift probe confirms the quoted four
+  hold, but ('virgin','taste_l','published') still moved 477 -> 483, so item 20's "will not drift again" was too strong.
+- MUST-FIXES handed back to the developer (both agents): (1) "aIPg3, aIPg4 and pC1e never fire" is FALSE by the
+  script's own output (pC1e 0/3/2; aIPg3 2/2/1 at the game's 100 Hz, 22/15/17 at 220) — only aIPg4 is silent;
+  (2) explain() asserts the drive while the 50 ms rows read 0 Hz for most of the 25 s decay (the musty-dopamine
+  defect, repeated); (3) "pC1d's inputs are mostly inhibitory" is unsupported — 3387 excitatory vs 3418 inhibitory,
+  but the top eight inputs are all inhibitory AOTU/PVLP/AVLP, so reword and print it from the script;
+  (4) the falsifier misses the headline reciprocity claim; (5) clause (d) is run at 60 Hz, not the game's 100.
+
+## Run 2026-12-16 10:11 (session 0e8f70) — branch auto/2026-12-16, PR https://github.com/NiloyBhattacharjee/flysim/pull/8
+Worktree C:\Users\Niloy\flybrain-auto\wt-2026-12-16, cut from **origin/main** (local main was behind: origin/main 619cf30
+already carried PR #7, local main sat at 1acc213 — check this every run). Main untouched. Lock taken 10:11, stale from
+2026-12-15 16:52.
+**CUT OFF at ~13:00 by the weekly token limit, mid-way through the item 20 step 2 fix round. Resumed 2026-12-18 19:14,
+which is past the 17:59 gate, so that run stopped without doing work beyond this entry.**
+
+#### Item 19: pC1d <-> aIPg — CLOSED (code 88, sim 88)
+- The feature landed in PR #7; its five must-fixes were committed (3be6449) but never re-checked. Both agents re-checked
+  it here, independently of the developer, and all five are real.
+- Clauses (seeds 4-6, per-seed max Hz): (a) pC1d 60 -> aIPg1 13/14/11, aIPg2 25/19/22, aIPg1 100 -> pC1d back 50/47/43
+  PASS; (b) SAG 40 -> every aIPg 0 while pC1a 32/29/29 PASS; (c) pC1d silenced -> aIPg2 and DNa11 0/0/0 PASS;
+  (d) the pre-registered NEGATIVE holds AND now runs at the game's 100 Hz: 0 Hz in all 15 later chunks across
+  60/500ms, 100/500ms, 100/2000ms. The simulator extended it to the whole brain (138,639 neurons, 400 Hz, 2 s hold):
+  zero neurons above 10 Hz in any later chunk. The negative is stronger than registered.
+- Independent CSR re-derivation of every synapse count matched exactly (pC1d -> aIPg1 +377, aIPg2 +350, aIPg3 +83,
+  aIPg4 +12; aIPg1 -> pC1d +179; pC1d -> DNa11 +215, -> pC1e +25; aIPg1 -> DNa11 0; SAG -> pC1d 0; input split
+  +3387/-3418, 50.2% inhibitory, top eight inputs all inhibitory AOTU/PVLP/AVLP). pC1d sends 15.4% of its output to
+  aIPg against Schretter's ~13%. aIPg4 is 0 at every drive to 400 Hz; aIPg3 is 0 at 60, 2/2/1 at 100, 22/15/17 at 220.
+- Commits: 94ffc0d (explain() names every aggression row, quiet ones as quiet — the musty-dopamine defect, 3rd
+  occurrence; per-row guard), a2d47bd (trust boundary: a non-object JSON payload raised AttributeError, escaped
+  serve()'s handler and killed the brain; one isinstance guard in the shared Sim.command), 79476e9 (registered
+  "every aIPg" wording restored, an assert pinning aIPg4 == 0, README qualifier).
+
+#### Item 20 step 2: dopamine-driven extinction — BUILT, FIX ROUND INCOMPLETE (code 84, sim **62**)
+- Commits (all pushed): 0c23257 (prediction registered + DAN -> MBON wiring measured first), 41cc80d (the rule),
+  2b18266 (README), eb05ed3 (register clause (d) before measuring it), 2f40aa9 (the three overclaims, each now a
+  printed measurement).
+- The rule: fastbrain.learn()'s no-reinforcement branch is no longer a flat 0.01; it is scaled by the dopamine
+  arriving at each MBON this chunk, over a labelled rule constant DA_REF = 7.0. One code path, no flat fallback.
+- Wiring measured (both checkers reproduced it independently from Connectivity_783.parquet): all 96 MBONs have
+  PAM/PPL1 input; PPL107 is 1.34% of the dopamine onto MBONs, PPL102 0.72%, PAM08 11.52%; dopamine arriving at each
+  memory's MBONs fruity 6.56 Hz/synapse, musty 0.56, sugar 0.00, bitter 0.00.
+- Registered clauses (a)(b)(c) all PASS: fruity 0.49/0.52/0.48 %/chunk vs musty 0.06/0.06/0.03 (7.7/8.7/15.9x),
+  DANs silenced keeps 3.8-4.1%, tastes deliver 0.00 Hz.
+- **The simulator's verdict (62) is the important part: the clauses are satisfied by the rule's own arithmetic, not
+  by the fly.** Three claims were measured false and are now fixed in 2f40aa9: (1) the "flat constant all read
+  1.00%/chunk" baseline was the `extinction` parameter restated, not a run — the same code path with the gain forced
+  to 1 gives fruity 0.81, musty 0.33, already 2.4-3.1x apart, so the honest delta is 2.6x -> 9-11x and the registered
+  1.5x falsifier was too weak to discriminate; (2) there is NO compartment specificity — with fruity on, musty's 61
+  MBONs get MORE dopamine per synapse (7.45) than fruity's own 69 (6.56), the sets overlap in 60 cells, and one
+  global scalar gives the same gain ratio, so the rule is odour-driven, full stop; (3) "not a lateral-horn cell in
+  disguise" was argued from synapse share while the rule is rate-weighted — by arriving rate fruity is PPL106 56% /
+  PPL101 26% / PPL107 11%, but **musty is PPL107 96%**, so for the odour that carries the result the dopamine IS the
+  lateral-horn cell. Also: the "Kenyon-cell-independent rows" label was false for two of three (KC -> PPL102 1,356
+  synapses, KC -> PAM08 10,649; only PPL107's 3 qualifies), and DA_REF sits at the knee of the clause it validates
+  (gain forced to 1 FAILS clause (a) in 2 of 3 seeds at 2.4/2.5/3.1x; DA_REF 1.0 barely passes at 3.7-5.7x). Clauses
+  (b) and (c) are genuinely DA_REF-independent; (c) is an identity and is now labelled a control.
+- **NEW FINDING, registered before it was run (eb05ed3) and FALSIFIED in the interesting direction:** clause (d) asked
+  whether presenting fruity unlearns a musty memory, i.e. whether the model has any cue specificity. It predicted it
+  would NOT. It does — the wrong odour leaves the memory at the `recovery` floor — but through the **sparse Kenyon-cell
+  gate, not the dopamine term, which is odour-global**. That is now stated in fastbrain.learn()'s docstring.
+- The reviewer separately confirmed: no over-recovery (the convex step is bounded, measured max(|w|-|w0|) = 0),
+  muted_mask interacts correctly (silenced DANs -> gain 0 -> `recovery` only, measured 2e-4 exactly), no dead code
+  from the deleted flat branch, godot/main.gd 2912 CRLF / 0 bare LF, and the regression is clean: sim.py exit 0,
+  `sim OK: missions [...] score 2400 state keys 72` unchanged, learned values {'fruity': 0.188, 'musty': 0.084,
+  'vinegar': 1.0, 'cva': 0.0}, spread figures still virgin 424/334, mated 720/298, lab.py OK, vision.py OK,
+  fastbrain.py "fast brain matches the Brian2 model".
+
+#### OPEN MUST-FIXES — the next run starts here
+**There are UNCOMMITTED changes in wt-2026-12-16 (fastbrain.py, sim.py), written by the developer just before the
+token limit hit and NOT yet verified by a run.** They look complete and coherent: fastbrain.learn()'s docstring and
+DA_REF comment rewritten around the measured numbers (S2/S5, "not compartment-specific" stated outright, the KC gate
+named as the real specificity), and sim.py's explain() fixed for R2 — the dopamine sentence is no longer gated on a
+row firing (so the quiet case, the one worth saying out loud, is finally reachable), the sentence/guard boundary
+agrees at `>= 0.05`, and ODOR_NAME replaces the dead `.get(o, 0.0)` default. **First action next run: `python sim.py`
+(85 s) to verify them, then commit and push.**
+Then the two fixes it never reached:
+- **S6**: correct the record. Commit 2b18266 says "two sim.py figures the change moved" — false. Re-running
+  sim.self_check() with the gain forced to 1 still prints pC1a 36 / DNp37 31 / pC1d 160 / aIPg1 37 / DNa11 50, so
+  those figures were stale BEFORE this item, from an earlier drift. Likewise the 10 Hz pC1d/DNa11 background that
+  forced the aggression assert from `quiet == 0` to `quiet <= 20` is present on the flat path too and in a
+  never-provoked control, so the relaxation papers over a pre-existing background, not this change. Add a correcting
+  commit (a one-line comment where the assert lives, and the README if it says otherwise); do not rewrite history.
+- **R3**: Readme.md:599's aIPg3 "22/15/17 Hz at 220 Hz" has no committed source (aggression.py probes 60/100 only) —
+  the exact drift mode this project keeps hitting. Add 220 to the script's drive list and fix the self-contradicting
+  "only trickles at the drives probed ... but 22/15/17 at 220 Hz". Also drop the magnitude bound from the relaxed
+  aggression assert and keep only the loop-specific invariant `aipg == 0`: the reviewer's never-provoked control hit
+  DNa11 30 Hz on background, so `quiet <= 20` will fail spuriously on another trajectory.
+- Then **re-score with both agents** (sim must clear 80; it was 62 against the old framing, and 2f40aa9 plus the
+  uncommitted work answers most of it) and **update PR #8's body** — it currently describes item 19 only.
+- Cheap, still open: `experiments/smell_steer.py` also calls enable_learning and its measurement trials run the
+  extinction branch, so its README table (Readme.md:143-145, naive/good/bad) may have moved and was NOT re-run
+  (~11 min) — run it and re-quote or confirm. Readme.md:210 "DN1a fire ~12 Hz at 25 C ... ~54 in a 35 C room" prints
+  11 and 56 on a fresh run (pre-existing drift). sim.py:763 says "floor rate" but names `recovery`.
+  experiments/dan_extinction.py:70 recomputes an `isin` over every synapse inside the per-seed loop.
+
+#### Next steps after that
+1. Finish item 20 step 2 as above (verify the uncommitted work, S6, R3, re-score, update PR #8).
+2. Backlog: a neuroscientist round is due — the backlog's remaining items are the older 1 and 4; 19 and 20 are done
+   bar the fix round.
+3. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn term
+   (item 15), rule-made escape direction (item 16).
+4. Lesson this run, worth keeping: a baseline must be RUN, never quoted from the parameter that sets it. Two of the
+   three overclaims here were "what the old code would do" stated from the code rather than measured, and both were
+   wrong by 2-3x once the simulator actually ran the old path.
