@@ -17,17 +17,20 @@ Prediction (journal 2026-12-16 item 20 step 2), registered before the rule was w
     < 1 Hz, so after the same 20-chunk pairing with punishment, presenting the smell alone for 40 chunks returns
     fruity's learned value toward 0 at least 3x faster per chunk than musty's, in 3/3 of seeds 4-6.
 (b) with every PAM and PPL1 cell silenced, fruity's per-chunk extinction falls by >= 50%: the forgetting is carried by
-    the dopamine rates, not by a constant.
+    the dopamine rates, not by a constant. CAVEAT (added 2026-12-19): like (c) this is an IDENTITY, not evidence -
+    `da` is built over exactly the PAM/PPL1 presynaptics that silence() mutes, so the gain is 0 by construction and
+    the residual is `recovery` alone. It catches a second dopamine path sneaking in; it cannot come out any other way.
 (c) CONTROL, not a prediction: sugar and bitter at 150 Hz deliver 0.00 Hz of dopamine to all 96 MBONs, so the gain is
     0 x anything and no memory can be unlearned by the dopamine route while a taste is all that is present. It is an
     identity (extinction needs KC spikes anyway, and a taste makes none), kept to catch a wiring change, not to test.
 Falsified if fruity and musty extinguish within 1.5x of each other, or if silencing all DANs cuts fruity's extinction
 by less than 50%. Either outcome means the weighting carries nothing and the flat constant should come back.
-NOTE (added 2026-12-16 after review): the 1.5x clause turned out to be too weak to discriminate - the flat constant it
-replaced ALSO separates the two odours by about 2.6x, because fruity's KC pattern is larger. The flat baseline is now
-measured here rather than quoted from the `extinction` parameter: the flat rule gives 2.4/2.5/3.1x, the new one
-7.7/8.7/15.9x, so the honest delta is about 2.6x -> 9-11x, not 1x -> 9-11x. (a)'s own >= 3x clause does discriminate:
-the flat rule fails it in 2 of 3 seeds.
+NOTE (2026-12-16, corrected 2026-12-19): the flat baseline is measured here, not quoted from the `extinction`
+parameter - but the first attempt measured it WRONG. Forcing DA_REF to 1e-9 does not give gain 1: min(1, 0/1e-9) is 0,
+so it switched extinction off at every MBON that got no dopamine that chunk and read 2.4-3.1x, which was then written
+into the README as "the flat rule already separates the odours". The real flat rule (da_ref=0 -> the gain-1 branch in
+fastbrain.learn) reads about 1.00%/chunk for BOTH odours, i.e. ~1.0x: the odour split really is new, and the registered
+1.5x falsifier was adequate after all. Both baselines are printed below so this cannot drift again.
 
 (d) Registered 2026-12-16 BEFORE running it - cue specificity, which is Felsenberg's actual point. Load MUSTY's memory
     (20 chunks of musty + punishment), then present FRUITY alone for 40 chunks and read musty's value. The rule's
@@ -54,7 +57,7 @@ what the gain uses, fruity's dopamine is PPL106 56% / PPL101 26% / PPL107 11% / 
 carries the whole result - is PPL107 96%. For musty the dopamine IS the lateral-horn cell.
 
 Not claimed: the Hz -> plasticity mapping is a rule (fastbrain.learn, DA_REF), and the ratio is NOT DA_REF-independent
-(the sweep below: flat 2.4-3.1x, DA_REF 1 3.7-5.7x, 3 4.9-10.2x, 7 7.7-15.9x, 14 11.1-20.7x), so the shipped 7.0 -
+(the sweep below: flat ~1.0x, DA_REF 1 3.7-5.7x, 3 4.9-10.2x, 7 7.7-15.9x, 14 11.1-20.7x), so the shipped 7.0 -
 rounded up from the 6.56 Hz this same experiment measures - sets the size of the effect it validates. Felsenberg's
 extinction runs through REWARD DANs while this model's odour-driven pattern leans on punishment DANs, "dopamine" here
 is only the spike rate of a cell labelled dopaminergic, and FlyWire's PPL1xx numbering is not matched to hemibrain
@@ -148,9 +151,12 @@ print(f'  mean extinction gain per-MBON (what the rule does) fruity {gain_per["f
 def extinguish(name, silence_dans=False, present=None, da_ref=None, label=None):
     """Pair `name` with punishment, then show `present` alone: per-chunk fraction of `name`'s memory given back.
 
-    da_ref overrides fastbrain.DA_REF for the extinction phase only; 1e-9 clips the gain to 1 for every MBON, which
-    IS the flat constant this rule replaced (the same code path, the dopamine term removed), so the baseline is
-    measured here rather than read off the `extinction` parameter."""
+    da_ref overrides fastbrain.DA_REF for the extinction phase only; da_ref=0 takes the flat branch there (gain
+    exactly 1 at every MBON, including the ~35-72% that got no dopamine in a given 50 ms chunk), which IS the rule
+    this replaced, so the baseline is measured here rather than read off the `extinction` parameter. Do NOT use a
+    tiny DA_REF for that: min(1, 0/1e-9) is 0, not 1, so a near-zero DA_REF switches extinction OFF wherever no
+    dopamine arrived and measures a third rule that never shipped (it reads fruity 0.81%, musty 0.32%, 2.4-3.1x -
+    the numbers an earlier draft of this file and the README wrongly called "flat")."""
     out, ref = [], fastbrain.DA_REF
     for s in SEEDS:
         _seed(s); b.forget(); b.rest()
@@ -160,9 +166,11 @@ def extinguish(name, silence_dans=False, present=None, da_ref=None, label=None):
         if silence_dans:
             b.silence(list(per))
         fastbrain.DA_REF = ref if da_ref is None else da_ref
-        for _ in range(EXT):
-            b.live_step(odor(ODOR_ORNS[present or name]), 50)
-        fastbrain.DA_REF = ref
+        try:                                             # finally: an override must never leak into the next block
+            for _ in range(EXT):
+                b.live_step(odor(ODOR_ORNS[present or name]), 50)
+        finally:
+            fastbrain.DA_REF = ref
         if silence_dans:
             b.silence(list(per), False)
         v1 = abs(b.odor_values()[name])
@@ -173,12 +181,17 @@ def extinguish(name, silence_dans=False, present=None, da_ref=None, label=None):
 
 
 print(f'\n{PAIR} chunks of smell + punishment, then {EXT} chunks of the smell alone.')
-print(f'first the FLAT baseline - identical code path, gain forced to 1, i.e. exactly the pre-change rule:')
-f_flat = extinguish('fruity', da_ref=1e-9, label='fruity, gain forced to 1')
-m_flat = extinguish('musty', da_ref=1e-9, label='musty, gain forced to 1')
+print(f'first the FLAT baseline - the same code path with gain 1 everywhere, i.e. exactly the pre-change rule:')
+f_flat = extinguish('fruity', da_ref=0.0, label='fruity, flat rule (gain 1)')
+m_flat = extinguish('musty', da_ref=0.0, label='musty, flat rule (gain 1)')
 flat_ratio = f_flat / np.maximum(m_flat, 1e-9)
-print(f'  -> the flat constant already separates the two odours {np.round(flat_ratio, 2)}x (fruity\'s KC pattern is '
-      f'bigger), NOT 1x: the registered 1.5x falsifier could never have discriminated the two rules.')
+print(f'  -> the flat rule separates the two odours {np.round(flat_ratio, 2)}x: the odour split is the new rule\'s, '
+      f'and the registered 1.5x falsifier does discriminate.')
+f_near0 = extinguish('fruity', da_ref=1e-9, label='fruity, DA_REF 1e-9 (NOT flat)')
+m_near0 = extinguish('musty', da_ref=1e-9, label='musty, DA_REF 1e-9 (NOT flat)')
+print(f'  -> for the record, {np.round(f_near0 / np.maximum(m_near0, 1e-9), 2)}x: a near-zero DA_REF is NOT the flat '
+      f'rule (min(1, 0/1e-9) = 0 kills extinction wherever no dopamine arrived), and the 2.4-3.1x it reads is the bug '
+      f'this line used to quote as the baseline.')
 print(f'\nthe rule as shipped (DA_REF {DA_REF:g} Hz):')
 f_rate = extinguish('fruity')
 m_rate = extinguish('musty')
@@ -211,7 +224,8 @@ bad = (ratio < 1.5).any() or (kept > 0.5).any()
 print(f'\n(a) fruity {arriving["fruity"]:.2f} Hz vs musty {arriving["musty"]:.2f} Hz at their MBONs; extinction '
       f'{np.round(ratio, 2)}x faster (the flat rule it replaced: {np.round(flat_ratio, 2)}x) -> '
       + ('PASS' if a else 'FAIL'))
-print(f'(b) DANs silenced: fruity keeps {np.round(100 * kept, 1)}% of its extinction rate -> '
+print(f'(b) IDENTITY (the gain is 0 by construction), DANs silenced: fruity keeps {np.round(100 * kept, 1)}% of its '
+      f'extinction rate, i.e. `recovery` alone -> '
       + ('PASS' if (kept <= 0.5).all() else 'FAIL'))
 print(f'(c) CONTROL, sugar {arriving["sugar"]:.2f} Hz and bitter {arriving["bitter"]:.2f} Hz over all {len(have)} '
       f'MBONs -> ' + ('held' if c else 'BROKEN'))

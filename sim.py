@@ -280,6 +280,15 @@ class Sim:
         return ix[self.b.side[ix] == side] if side else ix
 
     # ---- player commands from the game
+    def _neuron(self, c):
+        """A neuron index off the wire. Out of range is a bad command, not a crash: `{"cmd":"lesion","i":9e9}`
+        used to raise IndexError inside fastbrain.silence_idx (past serve()'s handler, killing the brain) and
+        `i: -1` silently wrapped around to the last neuron. ValueError is what serve() already ignores."""
+        i = int(c['i'])
+        if not 0 <= i < self.b.n:
+            raise ValueError(f'neuron index out of range: {i}')
+        return i
+
     def command(self, c):
         if not isinstance(c, dict):         # parsed JSON from the game: `[]`, `5` or `"x"` must not kill the brain
             return
@@ -388,7 +397,7 @@ class Sim:
             self.note_event(f'{"lesioned" if self.lesion[name] else "restored"}: {label} '
                             f'({len(self.lesion_idx[name]):,} neurons)')
         elif cmd == 'pin':
-            i = int(c['i'])
+            i = self._neuron(c)
             if i in self.pins:
                 self.pins.remove(i)
             elif len(self.pins) < MAX_PINS:
@@ -397,9 +406,9 @@ class Sim:
         elif cmd == 'export':
             return self.export()
         elif cmd == 'inspect':
-            return self.inspect(int(c['i']))
+            return self.inspect(self._neuron(c))
         elif cmd == 'lesion' and hasattr(self.b, 'silence_idx'):         # silence one neuron, or bring it back
-            i = int(c['i'])
+            i = self._neuron(c)
             held = self.__dict__.setdefault('lesioned', set())          # releases only its own hold
             on = i not in held
             (held.add if on else held.discard)(i)
@@ -758,7 +767,9 @@ class Sim:
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
             if not any(self.teach):                  # no reward or punishment: that dopamine is what does the forgetting
-                hz = max((self.b.da_hz[o], ODOR_NAME.get(o, o)) for o in w.odor_levels())
+                hz = max((self.b.da_hz.get(o, 0.0), ODOR_NAME.get(o, o)) for o in w.odor_levels())
+                # .get, not []: brainproc.py enables learning on a caller-supplied subset of the odours, so a
+                # smell the fly can meet need not have a memory - and a missing one really does arrive at 0 Hz
                 out.append(f'Nothing follows the smell, so the dopamine arriving at the mushroom-body output neurons '
                            f'that hold the {hz[1]} memory ({hz[0]:.1f} Hz per synapse) is what fades it (extinction, '
                            'Felsenberg et al. 2018) — the Hz-to-forgetting conversion is a rule.' if hz[0] >= 0.05 else
@@ -978,6 +989,11 @@ def self_check():
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
     assert all(s.command(bad) is None for bad in ([], 5, 'x', None)), 'non-object JSON must not reach command()'
+    for bad in ({'cmd': 'lesion', 'i': 10 ** 9}, {'cmd': 'inspect', 'i': -1}, {'cmd': 'pin', 'i': s.b.n}):
+        try:                            # out of range must raise ValueError, which serve() ignores, not IndexError
+            s.command(bad); raise AssertionError(('an out-of-range neuron index was accepted', bad))
+        except ValueError:
+            pass
     s.command({'cmd': 'action', 'name': 'provoke'})
     peak = dict.fromkeys(('pc1d', 'aipg1', 'dna11'), 0.0)
     for _ in range(10):
@@ -994,12 +1010,12 @@ def self_check():
     # hit DNa11 30 Hz, so any such bound fails spuriously on another trajectory). The loop-specific invariant is
     # aipg == 0: aIPg1 is sparse, it only fires while pC1d drives it, and it is what would hold the anger if anything
     # did. Likewise the pC1d/DNp37/pC1a figures the README quotes were already stale before item 20 - re-running this
-    # check with the extinction gain forced to 1 (the pre-change rule) prints the same ones - so nothing here moved
+    # check on the flat extinction rule (DA_REF 0, the pre-change rule) prints the same ones - so nothing here moved
     # them; commit 2b18266's "two sim.py figures the change moved" was wrong, corrected in the README.
     assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and aipg == 0, (peak, after)
     assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
     print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
-          f'anger back to 0 -> aIPg1 0 Hz and at most {quiet:.0f} Hz (a spike of background) on pC1d/DNa11 over the '
+          f'anger back to 0 -> aIPg1 0 Hz, with pC1d/DNa11 at most {quiet:.0f} Hz of unasserted background over the '
           'next four 50 ms chunks (the loop holds nothing)')
     print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further

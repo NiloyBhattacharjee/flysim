@@ -434,10 +434,12 @@ class FastBrain(Atlas):
                 idx = ls[on]
                 # Hz -> plasticity is a RULE, not biology, and so is 7.0: it is fruity's own 6.56 Hz per synapse
                 # rounded up, and the fruity/musty ratio scales with it rather than being independent of it (the
-                # sweep is printed by experiments/dan_extinction.py). Measured there, per chunk: fruity 0.49% =
-                # 60% of the same code path with the gain forced to 1 (0.81%), musty 0.06% = a fifth of flat musty
-                # (0.32%) and an eighth of fruity's; a taste delivers 0 Hz, so it decays only at `recovery`.
-                gain = np.minimum(1.0, da[self.ls_post[on]] / DA_REF)
+                # sweep is printed by experiments/dan_extinction.py). Measured there, per chunk: fruity 0.49% and
+                # musty 0.06% against 1.00% each on the flat rule this replaced, i.e. the odour split is all new.
+                # DA_REF <= 0 IS that flat rule (gain exactly 1 everywhere, including MBONs with no dopamine this
+                # chunk), which is how the experiment measures the baseline instead of quoting it; a taste
+                # delivers 0 Hz, so a taste-held memory decays only at `recovery`.
+                gain = np.minimum(1.0, da[self.ls_post[on]] / DA_REF) if DA_REF > 0 else 1.0
                 self.w[idx] += (w0[on] - self.w[idx]) * self.extinction * gain
         else:
             if on.any():
