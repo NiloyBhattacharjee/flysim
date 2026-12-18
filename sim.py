@@ -284,7 +284,10 @@ class Sim:
         """A neuron index off the wire. Out of range is a bad command, not a crash: `{"cmd":"lesion","i":9e9}`
         used to raise IndexError inside fastbrain.silence_idx (past serve()'s handler, killing the brain) and
         `i: -1` silently wrapped around to the last neuron. ValueError is what serve() already ignores."""
-        i = int(c['i'])
+        i = c['i']
+        if isinstance(i, float) and not math.isfinite(i):   # json.loads gives inf for 1e400/Infinity; int(inf) is an
+            raise ValueError(f'neuron index not finite: {i}')     # OverflowError, which serve() did not catch either
+        i = int(i)
         if not 0 <= i < self.b.n:
             raise ValueError(f'neuron index out of range: {i}')
         return i
@@ -370,12 +373,13 @@ class Sim:
         elif cmd == 'stim' and name in self.stim:
             mode = c.get('mode', 'on')
             new = 'off' if self.stim[name] == mode else mode           # pressing the same mode again turns it off
+            label = next(l for k, l, *_ in STIM if k == name)           # before any mutation: an unknown mode is a
+            note = {'on': f'you switched on: {label}', 'silenced': f'you silenced: {label}',
+                    'off': f'back to normal: {label}'}[new]             # bad command, and must leave stim[] alone
             if hasattr(self.b, 'silence_idx') and name not in TEACHING and (new == 'silenced') != (self.stim[name] == 'silenced'):
                 self.b.silence_idx(self.stim_idx[name], new == 'silenced')   # one hold, released only by this switch
             self.stim[name] = new
-            label = next(l for k, l, *_ in STIM if k == name)
-            self.note_event({'on': f'you switched on: {label}', 'silenced': f'you silenced: {label}',
-                             'off': f'back to normal: {label}'}[new])
+            self.note_event(note)
         elif cmd == 'wiring' and hasattr(self.b, 'set_wiring') and name in dict((k, l) for k, l, _ in WIRING):
             self.b.set_wiring(name)
             self.note_event(f'wiring: {next(l for k, l, _ in WIRING if k == name)}')
@@ -989,7 +993,8 @@ def self_check():
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
     assert all(s.command(bad) is None for bad in ([], 5, 'x', None)), 'non-object JSON must not reach command()'
-    for bad in ({'cmd': 'lesion', 'i': 10 ** 9}, {'cmd': 'inspect', 'i': -1}, {'cmd': 'pin', 'i': s.b.n}):
+    for bad in ({'cmd': 'lesion', 'i': 10 ** 9}, {'cmd': 'inspect', 'i': -1}, {'cmd': 'pin', 'i': s.b.n},
+                {'cmd': 'pin', 'i': float('inf')}, {'cmd': 'lesion', 'i': float('nan')}):
         try:                            # out of range must raise ValueError, which serve() ignores, not IndexError
             s.command(bad); raise AssertionError(('an out-of-range neuron index was accepted', bad))
         except ValueError:

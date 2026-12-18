@@ -429,9 +429,10 @@ What is added on top, and labelled as such in the game:
   2.6x, 0.900 vs 0.343, but the odour split survives without any per-neuron weighting). The term is odour-driven, full
   stop. The specificity the model does have comes from the sparse Kenyon-cell gate — only synapses of KCs that just
   spiked are eligible — which is why presenting the *wrong* odour leaves a memory at the recovery floor (clause (d), registered
-  predicting *no* specificity and falsified: a fruity memory under musty relaxes at 0.04-0.05x its own rate, which is
-  the 25x the claim rests on; the musty-under-fruity leg reads 0.38-0.76x but is weak support either way, since
-  musty's own extinction is itself only 1.5-3x the recovery floor).
+  predicting *no* specificity and falsified: a fruity memory under musty relaxes at 0.04-0.05x its own rate — a
+  20-25x gap, and the leg the claim rests on; the musty-under-fruity leg reads 0.38-0.76x but is weak support either
+  way, because musty's own extinction, 0.03-0.06%/chunk, is already close to the recovery floor that a
+  DAN-silenced run reads, 0.02%/chunk).
   (2) *For musty, the dopamine IS a lateral-horn cell.* By synapse count PPL107 is only 1.34% of the dopamine onto
   output neurons (PPL102 0.72%), but the gain is rate-weighted, and by arriving rate fruity is PPL106 56% / PPL101
   26% / PPL107 11% while musty — the odour that carries the whole result — is PPL107 96%. Nor are those rows

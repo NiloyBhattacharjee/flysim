@@ -46,7 +46,9 @@ def serve(conn, sim, init):
                 if line.strip():
                     try:
                         reply = sim.command(json.loads(line))
-                    except (ValueError, TypeError, KeyError) as e:   # a malformed command must not kill the brain
+                    # a malformed command must not kill the brain. ArithmeticError is in the list because
+                    # json.loads turns 1e400 and Infinity into inf, and int(inf) raises OverflowError.
+                    except (ValueError, TypeError, KeyError, ArithmeticError) as e:
                         print('bad command ignored:', line[:200], repr(e))
                         continue
                     if reply:

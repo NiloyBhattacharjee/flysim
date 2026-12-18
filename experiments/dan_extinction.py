@@ -50,8 +50,11 @@ fastbrain.learn) reads about 1.00%/chunk for BOTH odours, i.e. ~1.0x: the odour 
 
 NOT a compartment effect, measured, not argued: with fruity presented the dopamine per synapse at MUSTY's 61 MBONs is
 HIGHER (7.45 Hz) than at fruity's own 69 (6.56); the two sets overlap in 60 cells; and replacing the per-MBON weighting
-with ONE global scalar leaves the gain ratio alone (5.2x vs 4.3x per-MBON). The per-MBON weighting therefore buys
-nothing measurable - the rule is odour-driven, not compartment-specific, and is called that everywhere.
+with ONE global scalar gives a comparable ratio (5.2x vs 4.3x per-MBON). The per-MBON weighting therefore buys
+nothing in the odour split - the rule is odour-driven, not compartment-specific, and is called that everywhere.
+The per-MBON weighting leaves the RATIO alone, not the amount: the gains it produces are fruity 0.343 / musty 0.080
+against the scalar's 0.900 / 0.172, a 2.6x difference in how much extinction happens. What it buys is nothing in the
+odour split, which is the claim being checked.
 NOT a lateral-horn cell in disguise is also the wrong quantity to argue by synapse count: by ARRIVING RATE, which is
 what the gain uses, fruity's dopamine is PPL106 56% / PPL101 26% / PPL107 11% / PPL102 5%, but musty's - the odour that
 carries the whole result - is PPL107 96%. For musty the dopamine IS the lateral-horn cell.
@@ -148,15 +151,32 @@ print(f'  mean extinction gain per-MBON (what the rule does) fruity {gain_per["f
       f'{gain_sc["fruity"] / max(gain_sc["musty"], 1e-9):.1f}x')
 
 
+# How much of the extinction phase gets NO dopamine at all - the quantity that made `da_ref=1e-9` a different rule
+# from flat (min(1, 0/1e-9) = 0, not 1). Same protocol as the extinction phase below, same code path's inputs.
+print('\nshare of eligible KC->MBON synapse-chunks with 0 Hz of dopamine at their MBON (why a near-zero DA_REF is '
+      'not the flat rule):')
+for name in ('fruity', 'musty'):
+    z = n_on = 0
+    for s_ in SEEDS:
+        _seed(s_); b.rest()
+        for _ in range(EXT):
+            r = b.live_step(odor(ODOR_ORNS[name]), 50)
+            on_ = r[b.ls_pre] > 0                                   # the synapses learn() would call eligible
+            da_ = np.bincount(b.da_post, weights=b.da_w * r[b.da_pre], minlength=b.n) / b.da_tot
+            z += int((da_[b.ls_post[on_]] == 0).sum()); n_on += int(on_.sum())
+    print(f'  {name:8s} {100 * z / max(n_on, 1):.1f}% of {n_on:,} eligible synapse-chunks', flush=True)
+
+
 def extinguish(name, silence_dans=False, present=None, da_ref=None, label=None):
     """Pair `name` with punishment, then show `present` alone: per-chunk fraction of `name`'s memory given back.
 
     da_ref overrides fastbrain.DA_REF for the extinction phase only; da_ref=0 takes the flat branch there (gain
-    exactly 1 at every MBON, including the ~35-72% that got no dopamine in a given 50 ms chunk), which IS the rule
-    this replaced, so the baseline is measured here rather than read off the `extinction` parameter. Do NOT use a
+    exactly 1 at every MBON, including the ones that got no dopamine in that 50 ms chunk - a third of fruity's
+    eligible synapse-chunks and four fifths of musty's, measured and printed below), which IS the rule this replaced, so the baseline is measured here rather than read off the `extinction` parameter. Do NOT use a
     tiny DA_REF for that: min(1, 0/1e-9) is 0, not 1, so a near-zero DA_REF switches extinction OFF wherever no
-    dopamine arrived and measures a third rule that never shipped (it reads fruity 0.81%, musty 0.32%, 2.4-3.1x -
-    the numbers an earlier draft of this file and the README wrongly called "flat")."""
+    dopamine arrived - printed below as the share of eligible synapse-chunks with no dopamine - and so measures a
+    third rule that never shipped (it reads fruity 0.81%, musty 0.32%, 2.4-3.1x - the numbers an earlier draft of
+    this file and the README wrongly called "flat")."""
     out, ref = [], fastbrain.DA_REF
     for s in SEEDS:
         _seed(s); b.forget(); b.rest()
@@ -237,5 +257,6 @@ print(f'(d) the wrong odour unlearns the memory at {np.round(cue_m, 2)}x (musty 
          'odour-global) - through the KC gate, since only the synapses of Kenyon cells that just spiked are eligible '
          'and the two odours\' KC patterns barely overlap. The wrong odour leaves the memory at the recovery floor.'))
 print(('FALSIFIED: the dopamine weighting carries nothing; restore the flat constant' if bad else
-       'not falsified (fruity extinguishes >= 1.5x faster than musty, and silencing the DANs halves it)') + '; '
+       'not falsified: fruity extinguishes >= 1.5x faster than musty (clause (b), the DAN silencing, is an '
+       'identity and is not evidence for this)') + '; '
       + ('PASS' if a and c and not bad else 'FAIL'))
