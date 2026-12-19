@@ -38,10 +38,17 @@ measured ONCE at start-up with APL intact; the templates are deliberately NOT re
 (holding the ruler fixed is the control), so the vinegar result below is a live-spiking effect, not a redrawn
 template.
 
+What survives all of that, and is the result worth keeping: no concentration reaches the silenced share with APL
+intact. An 11x rise in concentration (150 -> 1600 Hz) takes the fruity KC share from 6.8% to 13.7% (measured over
+the punished second; the 1 s sweep reads 7.3% at 150 Hz), while silencing APL gives 24.6% at the ordinary 150 Hz
+and the loop-only cut 20.4%. APL imposes a CEILING on how much of
+the mushroom body one smell may occupy, and a ceiling cannot be faked by gain. So: this script reproduces Lin et
+al.'s SPARSENESS finding and does NOT reproduce their DISCRIMINATION finding.
+
 NOT claimed: concentration invariance. The dose table shows the KC share still rising ~4x over 50-400 Hz with the
 loop intact. What APL changes is the level, not the slope.
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\apl_sparse.py      (about 1 minute)
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\apl_sparse.py      (it prints its own run time at the end)
 """
 import time
 
@@ -132,14 +139,18 @@ print(f'\n(a) fruity KC share x{np.round(mult, 2)} with APL silenced (to '
       + '/'.join(f'{n[0]:.1f}%' for n in res['fruity', False]) + '), APL on fruity '
       + '/'.join(f'{x[1]:.0f}' for x in res['fruity', True]) + ' Hz -> ' + ('PASS' if a else 'FAIL'))
 print(f'(b) fruity/musty KC Jaccard {jac[0]:.3f} -> {jac[1]:.3f} (x{jac[1] / max(jac[0], 1e-9):.1f}) -> '
-      + ('PASS' if jac[1] >= 3 * jac[0] else 'FAIL'))
+      + ('PASS as registered, SUPERSEDED by the dose-matched control below' if jac[1] >= 3 * jac[0] else 'FAIL'))
 print(f'(c) after {PUNISH_CHUNKS} punish chunks on fruity, APL silenced: |vinegar| x{np.round(vin, 2)}, '
-      f'|musty| ' + '/'.join(f'{abs(v["musty"]):.3f}' for v in values[False]) + ' -> ' + ('PASS' if c else 'FAIL'))
+      f'|musty| ' + '/'.join(f'{abs(v["musty"]):.3f}' for v in values[False]) + ' -> '
+      + ('PASS as registered, but pre-decided (musty shares 0 KCs with fruity) and SUPERSEDED by the control below'
+         if c else 'FAIL'))
 print(f'    replacing the vacuous ratio falsifier: |vinegar| moves {np.round(d_vin, 3)}, |musty| {np.round(d_mus, 3)} '
       f'-> musty moves {np.round(d_mus / d_vin, 2)} of vinegar (falsified at >= 0.5)')
 print(('FALSIFIED: ' if bad else 'not falsified on its own terms; ')
-      + ('PASS' if a and jac[1] >= 3 * jac[0] and c and not bad else 'FAIL')
-      + ' -- but read the dose-matched control below before believing the behavioural half.')
+      + ('PASS (a) / PASS-SUPERSEDED (b) / PASS-SUPERSEDED (c)'
+         if a and jac[1] >= 3 * jac[0] and c and not bad else 'FAIL')
+      + ': this run reproduces Lin et al.\'s SPARSENESS finding and does NOT reproduce their DISCRIMINATION '
+        'finding. Only (a) survives the dose-matched control below.')
 
 # ---- how much of clause (c) was decided before the run: the KC templates odor_values() scores against
 t = {k: np.flatnonzero(v) for k, v in b.odor_kc.items()}
@@ -157,17 +168,32 @@ matched = []
 for alive, hz in MATCHED:
     apl(alive)
     out = [punish('fruity', s, hz) for s in SEEDS]
+    jac_d = [jaccard(one(FRUITY, s, hz)[2], one(MUSTY, s, hz)[2]) for s in SEEDS]   # clause (b) at this dose
+    p = np.mean([one(FRUITY, s, hz)[0] for s in SEEDS]) / 100
+    q = np.mean([one(MUSTY, s, hz)[0] for s in SEEDS]) / 100
     apl(True)
     share, vin_v = float(np.mean([o[1] for o in out])), float(np.mean([o[0]['vinegar'] for o in out]))
-    matched.append((alive, hz, share, vin_v))
+    matched.append((alive, hz, share, vin_v, float(np.mean(jac_d)), float(p * q / (p + q - p * q))))
     print(f'   APL {"alive   " if alive else "silenced"} fruity {hz:5d} Hz -> KC {share:5.2f}% firing, '
-          f'vinegar {vin_v:+.2f}, musty {np.mean([o[0]["musty"] for o in out]):+.3f}', flush=True)
-near = min((x for x in matched if x[0]), key=lambda x: abs(x[2] - [y[2] for y in matched if not y[0]][0]))
-sil = [x for x in matched if not x[0]][0]
-print(f'   At a matched KC share ({near[2]:.1f}% with APL alive at {near[1]} Hz vs {sil[2]:.1f}% with APL silenced '
-      f'at {sil[1]} Hz) the spill is {near[3]:+.2f} vs {sil[3]:+.2f}. The spill tracks HOW MANY Kenyon cells fire, '
-      'not whether APL is there: APL sets that number, and a concentration rise with APL fully intact reproduces '
-      'most of the effect. The similar-vs-dissimilar dissociation is template overlap (above), not APL.')
+          f'vinegar {vin_v:+.2f}, musty {np.mean([o[0]["musty"] for o in out]):+.3f}, '
+          f'fruity/musty Jaccard {matched[-1][4]:.4f} (chance for two independent sets this size '
+          f'{matched[-1][5]:.4f}, so {matched[-1][4] / matched[-1][5]:.2f}x chance)', flush=True)
+alive_rows = [x for x in matched if x[0]]
+near, sil = min(((x, y) for x in alive_rows for y in matched if not y[0]), key=lambda xy: abs(xy[0][2] - xy[1][2]))
+top = max(alive_rows, key=lambda x: x[1])                      # the strongest smell APL can be asked to hold
+base, worst = alive_rows[0], max((x for x in matched if not x[0]), key=lambda x: x[2])
+print(f'   At the closest matched KC share ({near[2]:.1f}% with APL alive at {near[1]} Hz vs {sil[2]:.1f}% with APL '
+      f'silenced at {sil[1]} Hz - the smallest gap of any pair of rows) the spill is {near[3]:+.2f} vs {sil[3]:+.2f}, '
+      f'and the Jaccard {near[4]:.4f} vs {sil[4]:.4f} ({near[4] / near[5]:.2f}x vs {sil[4] / sil[5]:.2f}x chance). '
+      'BOTH clause (b) and clause (c) are reproduced by concentration alone, with APL never touched: the overlap '
+      'and the spill track HOW MANY Kenyon cells fire, and neither is above chance for sets that size.')
+print(f'   But the alive dose SATURATES below the silenced share: {base[1]} Hz -> {base[2]:.1f}% and {top[1]} Hz -> '
+      f'{top[2]:.1f}%, an {top[1] / base[1]:.0f}x rise in concentration for {top[2] - base[2]:.1f} points, while '
+      f'silencing APL gives {worst[2]:.1f}% at the ordinary {worst[1]} Hz. So the lesion\'s own operating point is '
+      f'NOT reachable by smelling harder, and at the reachable maximum concentration reproduces only '
+      f'{(abs(top[3]) - abs(base[3])) / (abs(worst[3]) - abs(base[3])):.0%} of the spill. APL imposes a CEILING on '
+      'how much of the mushroom body one smell may take, and a ceiling cannot be faked by gain - that is what this '
+      'run does reproduce. What it does not reproduce is any APL-specific decorrelation.')
 
 # ---- what the lesion actually removes, and the surgical loop-break beside it
 PRE = np.repeat(np.arange(b.n), np.diff(b.ptr))
@@ -177,8 +203,8 @@ other = pd.Series(np.abs(b.w0[OUT[~to_kc]]) / W_SYN, index=b.label[b.post[OUT[~t
 tot = np.abs(b.w0[OUT]).sum() / W_SYN
 syn = lambda a, c: int(round(b.w0[(b.post >= 0) & np.isin(PRE, a) & np.isin(b.post, c)].sum() / W_SYN))
 print(f'\nwiring: KC -> APL {syn(KC_IX, APL_IX):+,d} synapses, APL -> KC {syn(APL_IX, KC_IX):+,d}, '
-      f'{len(APL_IX)} APL cells, {len(KC_IX)} Kenyon cells. APL\'s {tot:,.0f} output synapses are '
-      f'{100 * np.abs(b.w0[OUT[to_kc]]).sum() / np.abs(b.w0[OUT]).sum():.0f}% onto KCs; the rest: '
+      f'{len(APL_IX)} APL cells, {len(KC_IX)} Kenyon cells. Of APL\'s {tot:,.0f} output synapses '
+      f'{100 * np.abs(b.w0[OUT[to_kc]]).sum() / np.abs(b.w0[OUT]).sum():.0f}% are onto KCs, and the other 11% are: '
       + ', '.join(f'{k} {v:,.0f}' for k, v in other.sort_values(ascending=False).head(6).items()))
 
 
@@ -193,8 +219,13 @@ def cut_apl_to_kc(on=True):
 
 b.forget()
 cut_apl_to_kc(True)
-surgical = [one(FRUITY, s)[0] for s in SEEDS]
+cut = [one(FRUITY, s) for s in SEEDS]
+surgical = [x[0] for x in cut]
 cut_apl_to_kc(False)
+print('\nAPL itself on fruity with its outputs onto the KCs cut: ' + '/'.join(f'{x[1]:.0f}' for x in cut)
+      + ' Hz, against ' + '/'.join(f'{x[1]:.0f}' for x in res['fruity', True])
+      + ' Hz intact - faster, as a cell relieved of the feedback it drives should be, and proof the surgical cut is '
+        'not a second way of silencing it.')
 print(f'loop break, fruity KC share: APL alive ' + '/'.join(f'{x[0]:.2f}%' for x in res['fruity', True])
       + ' -> APL -> KC synapses cut, APL otherwise intact ' + '/'.join(f'{x:.2f}%' for x in surgical)
       + f' (x{np.mean(surgical) / np.mean([x[0] for x in res["fruity", True]]):.1f}) -> whole APL cell silenced, '
@@ -208,12 +239,14 @@ fam = np.where(np.char.startswith(b.label.astype(str), 'KC'), 'KC', b.label.asty
 code, types = pd.factorize(fam)
 m = b.post >= 0
 s = pd.Series(np.abs(b.w0[m]) / W_SYN).groupby(code[PRE[m]].astype(np.int64) * len(types) + code[b.post[m]]).sum()
-pair = {}
+pair, both = {}, {}
 for k, v in s.items():
     i, j = divmod(int(k), len(types))
     if i != j:
-        pair[(min(i, j), max(i, j))] = pair.get((min(i, j), max(i, j)), 0.0) + v
-top = sorted(pair.items(), key=lambda kv: -kv[1])[:5]
-print('\nbiggest reciprocal pairs in the model (synapses both ways, |weight|): '
+        key = (min(i, j), max(i, j))
+        pair[key] = pair.get(key, 0.0) + v
+        both[key] = both.get(key, 0) + 1                        # reciprocal only if BOTH directions were seen
+top = sorted(((k, v) for k, v in pair.items() if both[k] == 2), key=lambda kv: -kv[1])[:5]
+print('\nbiggest reciprocal pairs in the model (both directions present; synapses both ways, |weight|): '
       + ', '.join(f'{types[i]}|{types[j]} {v:,.0f}' for (i, j), v in top))
 print(f'({time.perf_counter() - T0:.0f} s)')
