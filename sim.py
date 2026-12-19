@@ -1258,7 +1258,8 @@ def self_check():
     gone = s.explain(0, 0)
     s.command({'cmd': 'lesion_region', 'name': 'mb'})
     s.world.smells.clear()
-    assert on[0] >= 20 and off[1] >= 2 * on[1], ('APL silenced did not flood the KCs', on, off)
+    assert on[0] >= 20 and off[0] == 0 and off[1] >= 2 * on[1], ('APL silenced did not flood the KCs', on, off)
+    assert (round(on[1], 1), round(off[1], 1)) == (2.8, 14.9), ('explain() quotes these two: re-quote them', on, off)
     assert 'fires back at' in says and 'you have silenced APL' in broke, (says[-300:], broke[-300:])
     assert 'nothing to brake' in gone and s.cmds['kc_share'] == 0, ('mushroom body lesioned', gone[-200:])
     print(f'fruity smell: APL {on[0]:.0f} Hz, {on[1]:.1f}% of her Kenyon cells firing; with APL silenced '

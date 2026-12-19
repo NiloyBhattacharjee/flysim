@@ -2690,12 +2690,11 @@ func update_ui(m: Dictionary) -> void:
     var cm := ""
     for c in m["cmds"]:
         var hz := float(c[1])
-        var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
-        var col: String = "#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64")
         if str(c[0]).ends_with("%"):                   # a share, not a rate (the Kenyon-cell row)
-            col = "#e9e9ec" if hz > 0 else "#5c5c64"
-            cm += "[color=%s]%5.1f %%[/color]  %s\n" % [col, hz, c[0]]
+            cm += "[color=%s]%4.1f%%[/color]   %s\n" % ["#e9e9ec" if hz > 0 else "#5c5c64", hz, c[0]]
         else:
+            var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
+            var col: String = "#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64")
             cm += "[color=%s]%4d Hz[/color]   %s%s\n" % [col, int(hz), c[0], on]
     ui.cmds.text = cm
     for k in ["joy", "hurt", "frus", "hunger", "thirst", "protein", "sleep"]:
