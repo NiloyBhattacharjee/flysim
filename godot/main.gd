@@ -2230,9 +2230,10 @@ func draw_charts() -> void:
         var x := cw * floorf(float(k) / per)
         var y := 26 + (k % per) * rh
         var now := float(cmd_hist[k][-1]) if cmd_hist[k].size() > 0 else 0.0
+        var pct: bool = cmd_names[k].ends_with("%")        # a share, not a rate (the Kenyon-cell row): 0-100%
         chart_text(c, Vector2(x, y + 15), cmd_names[k], INK if now > 0 else DIM)
-        sparkline(c, Rect2(x + 150, y, cw - 200, rh - 6), cmd_hist[k], CMD_N, CMD_MAX, Color(CAT[12]))
-        chart_text(c, Vector2(x + cw - 10, y + 15), "%d Hz" % int(now), INK if now > 0 else DIM, 11, true)
+        sparkline(c, Rect2(x + 150, y, cw - 200, rh - 6), cmd_hist[k], CMD_N, 100.0 if pct else CMD_MAX, Color(CAT[12]))
+        chart_text(c, Vector2(x + cw - 10, y + 15), ("%d%%" if pct else "%d Hz") % int(now), INK if now > 0 else DIM, 11, true)
     # top right: feelings, last 60 s, one shared 0-100% scale
     chart_text(c, Vector2(col2, 12), "FEELINGS   last 60 s, 0-100%")
     var fh := minf(32.0, (by - 34.0) / FEEL.size())        # rows shrink to stay above the whole-brain raster

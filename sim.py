@@ -117,6 +117,9 @@ LESIONS = [  # key, label
     ('cx', 'Central complex (navigation)'),
     ('optic_l', 'Left optic lobe'),
     ('optic_r', 'Right optic lobe'),
+    # not a region: the two cells (one per side) the Kenyon cells excite and that inhibit them straight back.
+    # Break that loop and one smell floods the mushroom body (experiments/apl_sparse.py).
+    ('apl', 'APL (the mushroom body\'s GABA brake, 2 cells)'),
 ]
 MAX_PINS, RASTER_MAX = 6, 48
 # sleep and clock neurons, driven by the sleep layer and the time of day (the molecular clock and the
@@ -139,9 +142,12 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)'),
             # aggression: provocation drives pC1d (a rule, lab.PC1D_HZ), the wiring the rest (experiments/aggression.py)
             ('pc1d', 'pC1d', 'provoked (pC1d)'), ('aipg1', 'aIPg1', 'aggression aIPg1'),
-            ('dna11', 'DNa11', 'aggression DN (DNa11)')]
+            ('dna11', 'DNa11', 'aggression DN (DNa11)'),
+            # the mushroom body's gain control: APL's rate and how much of it one smell takes up
+            # (the KC share, read as experiments/dan_odour.py reads it)
+            ('apl', 'APL', 'APL brake (GABA)'), ('kc_share', 'KC*', 'mushroom body busy, KC %')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
-CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1')                 # nor are pC1d and aIPg1: only DNa11 descends
+CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1', 'apl', 'kc_share')      # nor are pC1d, aIPg1, APL or the KC share
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -260,7 +266,8 @@ class Sim:
         self.lesion_idx = {'mb': np.flatnonzero(kc), 'dan': np.flatnonzero(self.nt == 'dopamine'),
                            'cx': np.flatnonzero(self.cls == 'CX'),
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
-                           'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
+                           'optic_r': np.flatnonzero(optic & (brain.side == 'right')),
+                           'apl': brain.groups['APL']}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
         brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
                                             + list(OCELLI.values())
@@ -526,6 +533,9 @@ class Sim:
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
         cmds['pam'] = float(rates[self.cmd_idx['pam']].max())    # the busiest of the 307 PAM cells: their mean is ~0.2 Hz
+        cmds['apl'] = float(rates[self.cmd_idx['apl']].max())     # one APL per side: the busier one, as the max elsewhere
+        kc = self.cmd_idx['kc_share']                             # % of the 5,177 Kenyon cells firing at all: sparseness
+        cmds['kc_share'] = 100 * float((rates[kc] > 0).mean())
         self.cmds = cmds
         self.dnp42_ago = 0 if cmds['bitter_dn'] > 0 else self.dnp42_ago + 1
         self.latch_on = cmds['latch'] >= LATCH_HZ
@@ -753,6 +763,16 @@ class Sim:
                   if self.cmds['ppl107'] > 0 else 'PPL107 (lateral horn) is quiet')
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
+        if w.odor_levels():
+            # APL: the one GABA cell per side the Kenyon cells excite and that inhibits them straight back
+            # (KC -> APL +116,878 synapses, APL -> KC -98,654). experiments/apl_sparse.py: silencing it takes the
+            # fruity KC share from 7.3% to 24.6% and the fruity/musty overlap from 0.007 to 0.045.
+            out.append(f'{self.cmds["kc_share"]:.1f}% of her Kenyon cells are firing: her mushroom body answers the '
+                       + (f'smell sparsely because APL, its one GABA cell per side, fires back at '
+                          f'{self.cmds["apl"]:.0f} Hz. Sparse means two smells barely overlap, so a memory of one '
+                          'does not poison the other.' if not self.lesion['apl'] else
+                          'smell with no brake: you have silenced APL, so one smell floods it (about three times as '
+                          'many Kenyon cells) and a memory of one smell spills onto the next.'))
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
             # rows actually firing now (the discipline the musty-dopamine line above uses)
@@ -1207,6 +1227,25 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    # APL, the mushroom body's one GABA cell per side: break the loop and one smell floods the Kenyon cells
+    # (experiments/apl_sparse.py). explain() must say which way round it is. Last, so the checks above keep the
+    # random stream they were written against.
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.walking = False
+    s.world.smells[s.world.fly] = 'fruity'
+    for _ in range(10):
+        s.step()
+    on, says = (s.cmds['apl'], s.cmds['kc_share']), s.explain(0, 0)
+    s.command({'cmd': 'lesion_region', 'name': 'apl'})
+    for _ in range(10):
+        s.step()
+    off, broke = (s.cmds['apl'], s.cmds['kc_share']), s.explain(0, 0)
+    s.command({'cmd': 'lesion_region', 'name': 'apl'})                    # released: the loop is back
+    s.world.smells.clear()
+    assert on[0] >= 20 and off[0] == 0 and off[1] >= 2 * on[1], ('APL silenced did not flood the KCs', on, off)
+    assert 'fires back at' in says and 'you have silenced APL' in broke, (says[-300:], broke[-300:])
+    print(f'fruity smell: APL {on[0]:.0f} Hz, {on[1]:.1f}% of her Kenyon cells firing; with APL silenced '
+          f'{off[1]:.1f}% ({off[1] / max(on[1], 1e-9):.1f}x), and explain() says so')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
