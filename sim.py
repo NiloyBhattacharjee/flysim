@@ -19,7 +19,7 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, ODOR_NAME)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -280,7 +280,21 @@ class Sim:
         return ix[self.b.side[ix] == side] if side else ix
 
     # ---- player commands from the game
+    def _neuron(self, c):
+        """A neuron index off the wire. Out of range is a bad command, not a crash: `{"cmd":"lesion","i":9e9}`
+        used to raise IndexError inside fastbrain.silence_idx (past serve()'s handler, killing the brain) and
+        `i: -1` silently wrapped around to the last neuron. ValueError is what serve() already ignores."""
+        i = c['i']
+        if isinstance(i, float) and not math.isfinite(i):   # json.loads gives inf for 1e400/Infinity; int(inf) is an
+            raise ValueError(f'neuron index not finite: {i}')     # OverflowError, which serve() did not catch either
+        i = int(i)
+        if not 0 <= i < self.b.n:
+            raise ValueError(f'neuron index out of range: {i}')
+        return i
+
     def command(self, c):
+        if not isinstance(c, dict):         # parsed JSON from the game: `[]`, `5` or `"x"` must not kill the brain
+            return
         w, name = self.world, c.get('name', '')
         cmd = c.get('cmd')
         if cmd == 'action':
@@ -359,12 +373,13 @@ class Sim:
         elif cmd == 'stim' and name in self.stim:
             mode = c.get('mode', 'on')
             new = 'off' if self.stim[name] == mode else mode           # pressing the same mode again turns it off
+            label = next(l for k, l, *_ in STIM if k == name)           # before any mutation: an unknown mode is a
+            note = {'on': f'you switched on: {label}', 'silenced': f'you silenced: {label}',
+                    'off': f'back to normal: {label}'}[new]             # bad command, and must leave stim[] alone
             if hasattr(self.b, 'silence_idx') and name not in TEACHING and (new == 'silenced') != (self.stim[name] == 'silenced'):
                 self.b.silence_idx(self.stim_idx[name], new == 'silenced')   # one hold, released only by this switch
             self.stim[name] = new
-            label = next(l for k, l, *_ in STIM if k == name)
-            self.note_event({'on': f'you switched on: {label}', 'silenced': f'you silenced: {label}',
-                             'off': f'back to normal: {label}'}[new])
+            self.note_event(note)
         elif cmd == 'wiring' and hasattr(self.b, 'set_wiring') and name in dict((k, l) for k, l, _ in WIRING):
             self.b.set_wiring(name)
             self.note_event(f'wiring: {next(l for k, l, _ in WIRING if k == name)}')
@@ -386,7 +401,7 @@ class Sim:
             self.note_event(f'{"lesioned" if self.lesion[name] else "restored"}: {label} '
                             f'({len(self.lesion_idx[name]):,} neurons)')
         elif cmd == 'pin':
-            i = int(c['i'])
+            i = self._neuron(c)
             if i in self.pins:
                 self.pins.remove(i)
             elif len(self.pins) < MAX_PINS:
@@ -395,9 +410,9 @@ class Sim:
         elif cmd == 'export':
             return self.export()
         elif cmd == 'inspect':
-            return self.inspect(int(c['i']))
+            return self.inspect(self._neuron(c))
         elif cmd == 'lesion' and hasattr(self.b, 'silence_idx'):         # silence one neuron, or bring it back
-            i = int(c['i'])
+            i = self._neuron(c)
             held = self.__dict__.setdefault('lesioned', set())          # releases only its own hold
             on = i not in held
             (held.add if on else held.discard)(i)
@@ -744,7 +759,9 @@ class Sim:
                        f'She is a virgin (an added rule: her SAG neurons fire). Through the wiring they drive her '
                        f'mating-status neurons pC1a ({pc1:.0f} Hz) and those her acceptance neuron DNp37 (vpoDN, '
                        f'{vpo:.0f} Hz), which in real flies opens her to mating; here it moves nothing (no nerve cord).')
-        if w.odor_levels() and max(self.cmds[k] for k in DAN_ROWS) > 0:
+        # named whenever a smell is present, even with every dopamine row at 0: the quiet case is the one worth saying
+        # out loud (the memory then only decays at `recovery`), and gating it on a row firing is what hid it before
+        if w.odor_levels():
             firing = ' and '.join(f'{n} ({self.cmds[k]:.0f} Hz)' for k, n in
                                   (('ppl106', 'PPL106'), ('ppl101', 'PPL101')) if self.cmds[k] > 0)
             kc = (f'{firing} answer through the Kenyon cells of her mushroom body, which synapse back onto them'
@@ -753,13 +770,21 @@ class Sim:
                   if self.cmds['ppl107'] > 0 else 'PPL107 (lateral horn) is quiet')
             out.append(f'The smell reaches her dopamine neurons through the wiring: {kc}, while {lh}. A taste reaches '
                        'none of them, which is why the teaching signal is an added rule.')
+            if not any(self.teach):                  # no reward or punishment: that dopamine is what does the forgetting
+                hz = max((self.b.da_hz.get(o, 0.0), ODOR_NAME.get(o, o)) for o in w.odor_levels())
+                # .get, not []: brainproc.py enables learning on a caller-supplied subset of the odours, so a
+                # smell the fly can meet need not have a memory - and a missing one really does arrive at 0 Hz
+                out.append(f'Nothing follows the smell, so the dopamine arriving at the mushroom-body output neurons '
+                           f'that hold the {hz[1]} memory ({hz[0]:.1f} Hz per synapse) is what fades it (extinction, '
+                           'Felsenberg et al. 2018) — the Hz-to-forgetting conversion is a rule.' if hz[0] >= 0.05 else
+                           f'Nothing follows the smell, and no dopamine is arriving at the output neurons that hold '
+                           f'the {hz[1]} memory ({hz[0]:.1f} Hz per synapse), so it only decays at its slow recovery '
+                           'rate.')
         if w.anger:
-            # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
-            # rows actually firing now (the discipline the musty-dopamine line above uses)
-            lit = [f'{n} {self.cmds[k]:.0f} Hz' for k, n in
-                   (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')) if self.cmds[k] > 0]
-            now = (' and '.join(lit) + ' in this 50 ms' if lit else
-                   'weakly now: none of pC1d, aIPg1 or DNa11 managed a spike in this 50 ms')
+            # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name every row,
+            # the quiet ones as quiet (the discipline the musty-dopamine line above uses), never silently dropped
+            now = ', '.join(f'{n} {self.cmds[k]:.0f} Hz' if self.cmds[k] > 0 else f'{n} quiet' for k, n in
+                            (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11'))) + ' in this 50 ms'
             out.append(f'She is provoked (anger {100 * w.anger:.0f}%, an added rule: nothing in the wiring is angry, '
                        'and the drive ignores sleep, as her mating status does). Her pC1d drive her aIPg aggression '
                        f'neurons and DNa11 through the wiring, {now}; aIPg1 wires back onto pC1d. Real flies keep '
@@ -957,32 +982,46 @@ def self_check():
         s.step()
     says = s.explain(0, 0)
     assert s.cmds['ppl107'] > 0 and 'PPL106 and PPL101 stay quiet' in says, (s.cmds, says)
+    # and the forgetting line quotes the dopamine really arriving at musty's own MBONs; a row reading 0.0 Hz there must
+    # be named as quiet, never dressed up as a drive (the standing defect: musty dopamine, aggression twice)
+    da = s.b.da_hz['musty']
+    assert f'the musty memory ({da:.1f} Hz per synapse)' in says and ('no dopamine is arriving' in says) == (da < 0.05), \
+        (s.b.da_hz, says)
     s.world.smells.clear()
-    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
+    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so; extinction '
+          f'dopamine at musty\'s own output neurons {da:.2f} Hz per synapse')
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
+    assert all(s.command(bad) is None for bad in ([], 5, 'x', None)), 'non-object JSON must not reach command()'
+    for bad in ({'cmd': 'lesion', 'i': 10 ** 9}, {'cmd': 'inspect', 'i': -1}, {'cmd': 'pin', 'i': s.b.n},
+                {'cmd': 'pin', 'i': float('inf')}, {'cmd': 'lesion', 'i': float('nan')}):
+        try:                            # out of range must raise ValueError, which serve() ignores, not IndexError
+            s.command(bad); raise AssertionError(('an out-of-range neuron index was accepted', bad))
+        except ValueError:
+            pass
     s.command({'cmd': 'action', 'name': 'provoke'})
     peak = dict.fromkeys(('pc1d', 'aipg1', 'dna11'), 0.0)
     for _ in range(10):
         s.step()
         peak = {k: max(v, s.cmds[k]) for k, v in peak.items()}
     says = s.explain(0, 0)
-    s.world.anger = 0.2                     # low anger: a 50 ms chunk often holds no aIPg1 or DNa11 spike at all, so
-    seen = set()                            # explain() must name only the rows that are above 0 in the chunk it reads
-    for _ in range(12):
-        s.step()
-        low = s.explain(0, 0)
-        for k, n in (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')):
-            assert (f'{n} {s.cmds[k]:.0f} Hz' in low) == (s.cmds[k] > 0), (k, s.cmds[k], low)
-            seen.add(s.cmds[k] > 0)
-    assert seen == {True, False}, ('explain() never met a silent aggression row at anger 0.2', seen)
     s.world.anger = 0.0
     s.step()                                                          # the chunk the last spikes still land in
-    quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
-    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet == 0, (peak, quiet)
+    after = [(s.step(), {k: s.cmds[k] for k in peak})[1] for _ in range(4)]
+    quiet = max(max(d.values()) for d in after)                       # a chunk read is a spike count: pC1d and DNa11
+    aipg = max(d['aipg1'] for d in after)                              # tick over on background at a spike or two a
+    # chunk. That background is NOT this loop and not the dopamine change either: it is there on a never-provoked
+    # control and it was there before item 20, so no magnitude bound is asserted on it (a never-provoked control has
+    # hit DNa11 30 Hz, so any such bound fails spuriously on another trajectory). The loop-specific invariant is
+    # aipg == 0: aIPg1 is sparse, it only fires while pC1d drives it, and it is what would hold the anger if anything
+    # did. Likewise the pC1d/DNp37/pC1a figures the README quotes were already stale before item 20 - re-running this
+    # check on the flat extinction rule (DA_REF 0, the pre-change rule) prints the same ones - so nothing here moved
+    # them; commit 2b18266's "two sim.py figures the change moved" was wrong, corrected in the README.
+    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and aipg == 0, (peak, after)
     assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
     print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
-          f'anger back to 0 -> all three at {quiet:.0f} Hz from the second 50 ms chunk on (the loop holds nothing)')
+          f'anger back to 0 -> aIPg1 0 Hz, with pC1d/DNa11 at most {quiet:.0f} Hz of unasserted background over the '
+          'next four 50 ms chunks (the loop holds nothing)')
     print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -1207,6 +1246,40 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    seen = {}       # a chunk is a 50 ms spike count, so at low anger a row often reads 0: explain() must then name it
+    for anger in (0.02, 0.2, 1.0):  # 0.02: even pC1d falls silent; 0.2: DNa11 flips; 1.0: the sparse aIPg1 fires too
+        for _ in range(12):
+            s.world.anger = anger           # held against the decay, so all 12 chunks probe the same drive
+            s.step()
+            low = s.explain(0, 0)
+            for k, n in (('pc1d', 'pC1d'), ('aipg1', 'aIPg1'), ('dna11', 'DNa11')):
+                fired = s.cmds[k] > 0
+                assert (f'{n} {s.cmds[k]:.0f} Hz' in low) == fired, (k, s.cmds[k], low)
+                assert fired or f'{n} quiet' in low, ('explain() dropped a silent aggression row', k, low)
+                seen.setdefault(n, set()).add(fired)
+    assert all(v == {True, False} for v in seen.values()), ('a row never flipped: the check is vacuous', seen)
+    s.world.anger = 0.0
+    print('explain() names every aggression row at anger 0.02, 0.2 and 1.0, the quiet ones as quiet')
+    # the other half of the extinction sentence, kept last so it perturbs no figure above: with every dopamine cell
+    # silenced nothing arrives at all, so the quiet wording MUST appear. Without this case `da` is 0.75 Hz in the musty
+    # scene every run and the "no dopamine is arriving" branch is never reached by any check - the exact defect class
+    # this project has shipped three times. The sentence switches at >= 0.05 so it agrees with the < 0.05 asserted up
+    # there; at exactly 0.05 the two used to disagree.
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # off the yeast: nothing follows the smell here
+    s.world.protein_hunger = 0.0
+    s.b.forget()                                   # and no memory, so walking into a musty smell scores no mission
+    s.world.smells[s.world.fly] = 'musty'
+    dans = [t for t in s.b.groups if t.startswith(('PAM', 'PPL1'))]
+    s.b.silence(dans)
+    for _ in range(10):
+        s.step()
+    mute = s.explain(0, 0)
+    s.b.silence(dans, False)
+    s.world.smells.clear()
+    assert s.b.da_hz['musty'] == 0.0 and 'no dopamine is arriving' in mute and 'slow recovery rate' in mute, \
+        (s.b.da_hz, mute)
+    print('every PAM/PPL1 silenced on a musty smell: 0.00 Hz at musty\'s output neurons, and explain() says no '
+          'dopamine is arriving and the memory only decays at its recovery rate')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

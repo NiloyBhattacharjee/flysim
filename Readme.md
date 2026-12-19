@@ -136,19 +136,21 @@ senses here, and a bump driven into it vanishes within 60 ms, so the game shows 
 midline, and drives its own side's receptor neurons (FlyWire labels them by antenna; their ~30-40% stronger
 ipsilateral output, Gaudry et al. 2013, is in the wiring). Following a learned smell is still scripted: the
 mushroom body says whether, the map says where. Its brain doesn't steer by itself
-(`experiments/smell_steer.py`, 30 trials of 400 ms per side; numbers are left-minus-right firing with the
-source on the left, minus the same with it on the right):
+(`experiments/smell_steer.py`, its default 20 trials of 400 ms per side; numbers are left-minus-right firing
+with the source on the left, minus the same with it on the right, re-run 2026-12-19):
 
 | | one antenna only | real spacing (~5% more on the near side) |
 |---|---|---|
-| vinegar projection neurons | +34 Hz (z 69) | -0.6 to +1.5 Hz (z -1 to +3) |
-| DNa02, vinegar naive / good / bad | +26 / +26 / +23 Hz | +2.7 / +2.8 / +1.8 Hz (z 1-2) |
-| DNa02, fruity naive / good / bad | +26 / +28 / +27 Hz | +3.0 / +2.0 / -2.2 Hz (z -1.5 to 1.7) |
+| vinegar projection neurons, naive / good / bad | +34.7 / +34.5 / +35.1 Hz (z 59-77) | -0.9 / +0.8 / +1.1 Hz (z -1.4 to +1.4) |
+| DNa02, vinegar naive / good / bad | +27 / +27 / +28 Hz (z 15-18) | +0.4 / +2.0 / +1.1 Hz (z 0.2-1.2) |
+| DNa02, fruity naive / good / bad | +28 / +23 / +27 Hz (z 13-14) | +2.5 / +0.6 / -0.1 Hz (z -0.1 to 1.3) |
 
-The right sign with one antenna, but: any smell drives the left DNa02 (20-45 Hz) while the right stays near
+The right sign with one antenna, but: any smell drives the left DNa02 (18-46 Hz) while the right stays near
 silent, so it would always turn left; learning a smell as bad doesn't flip the difference, so it couldn't turn
-away; and at a real antenna spacing the difference shrinks to ~2-3 Hz (consistent for vinegar, z ~3 pooled,
-not for fruity), far below the 60 Hz it takes to turn.
+away; and at a real antenna spacing the difference falls to 0-2.5 Hz at z < 1.5 — on this run not significant
+for either odour — far below the 60 Hz it takes to turn. (The figures moved from the earlier draft's
++26/+26/+23 and +2.7/+2.8/+1.8 because this table was quoted from an N=30 run and the script's default is 20;
+the conclusion is unchanged and, with the realistic spacing now inside the noise, slightly stronger.)
 
 **Wind** (felt, not followed). The brain server takes wind from any direction (`{"cmd": "wind", "dir": degrees,
 "speed": 0..1}`, off by default; no button in the game yet). Each antenna's Johnston's organ wind cells sense how far its arista is bent:
@@ -207,7 +209,7 @@ outweighs, or adds, up to 30% of sleep need. It's full at 0 Hz or 24 Hz. A cold 
 and keeps it asleep longer, and a warm one keeps it up. A cold spot lowers DN1a in a warm room, but at 35 C they stay above 24 Hz, where the vote is already full, so the
 fly stays just as awake. Outside the
 morning DN1a does nothing here: Alpert et al. found that their evening role is not simply "less DN1a, more sleep". In the
-game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~54 in a 35 C room and ~38 with a cold
+game (`python sim.py`), DN1a fire ~11 Hz at 25 C in the morning, 0 in a 15 C room, ~56 in a 35 C room and ~38 with a cold
 spot under the fly. At 85% sleep need a calm fly stays awake at 25 C (vote ~0) and falls asleep at 15 C (vote -0.29).
 Asleep, its senses reach the brain at 30%, so warmth lifts DN1a less and wakes it only weakly.
 
@@ -405,8 +407,49 @@ What is added on top, and labelled as such in the game:
   this model: sugar (LB3c) and bitter make 0 synapses onto any of the 307 PAM or 16 PPL1 cells, and at the game's
   150 Hz they leave every one of them at 0 Hz (3/3 seeds). A smell is different, and does drive them (next bullet);
   the labelled rule is there for the taste half, not because the dopamine cells are quiet. Memories fade
-  over time, and meeting a smell with nothing following weakens the memory (extinction) — a flat decay, not the
-  compartment-specific dopaminergic event Felsenberg et al. 2018 describe.
+  over time, and meeting a smell with nothing following weakens the memory (extinction).
+- **Extinction is driven by the dopamine the model is already computing** — odour by odour, *not* compartment by
+  compartment — instead of by a flat constant (`experiments/dan_extinction.py`, seeds 4-6). With no reward or
+  punishment, each KC->output synapse now relaxes in proportion to the dopamine arriving at its own output neuron in
+  that same 50 ms. All 96 output neurons get PAM/PPL1 input, and *by synapse count* that input is spread over the
+  types (PAM06 12.0%, PAM08 11.5%, PAM11 10.4%, PAM05 9.5%, PPL103 9.4%) — but the gain is rate-weighted, so that
+  split is not the one the rule sees (point (2) below). Measured as arriving rate at the output neurons that hold
+  each memory, 1 s from rest: fruity 6.56 Hz per synapse, musty 0.56; a taste 0.00 (sugar and bitter hold no memory,
+  so that figure is over all 96). In the running game, where a scene is noisier than a clean 1 s stimulus, `sim.py`
+  reads 0.75 Hz for musty — still under the registered 1 Hz, with 0.25 Hz to spare. After the same 20 chunks of
+  smell + punishment, 40 chunks of the smell alone give fruity's memory back at 0.48-0.52% per chunk and musty's at
+  0.03-0.06% (7.7-15.9x, prediction >= 3x: PASS). Clause (b) — with every PAM and PPL1 cell silenced fruity keeps
+  only 3.8-4.1% of its rate — reads as a PASS but is an **identity, not evidence**: the gain is built over exactly
+  the cells that get silenced, so it is 0 by construction and the residual is the slow `recovery` alone. It catches
+  a second dopamine path sneaking in; it cannot come out any other way.
+  **Three things this does not claim, each measured rather than argued, and each one a claim an earlier draft of this
+  bullet made and got wrong.** (1) *It is not compartment-specific.* With fruity presented, musty's 61 output neurons
+  get MORE dopamine per synapse (7.45 Hz) than fruity's own 69 (6.56); the two sets overlap in 60 cells; and replacing
+  the per-neuron weighting with one global scalar gives a comparable ratio (5.2x vs 4.3x — the absolute gains differ
+  2.6x, 0.900 vs 0.343, but the odour split survives without any per-neuron weighting). The term is odour-driven, full
+  stop. The specificity the model does have comes from the sparse Kenyon-cell gate — only synapses of KCs that just
+  spiked are eligible — which is why presenting the *wrong* odour leaves a memory at the recovery floor (clause (d), registered
+  predicting *no* specificity and falsified: a fruity memory under musty relaxes at 0.04-0.05x its own rate — a
+  20-25x gap, and the leg the claim rests on; the musty-under-fruity leg reads 0.38-0.76x but is weak support either
+  way, because musty's own extinction, 0.03-0.06%/chunk, is already close to the recovery floor that a
+  DAN-silenced run reads, 0.02%/chunk).
+  (2) *For musty, the dopamine IS a lateral-horn cell.* By synapse count PPL107 is only 1.34% of the dopamine onto
+  output neurons (PPL102 0.72%), but the gain is rate-weighted, and by arriving rate fruity is PPL106 56% / PPL101
+  26% / PPL107 11% while musty — the odour that carries the whole result — is PPL107 96%. Nor are those rows
+  Kenyon-cell-independent: KC->PPL102 is 1,356 synapses and KC->PAM08 10,649; only PPL107's 3 qualifies.
+  (3) *The size of the effect is set by the rule constant.* The old flat path is measured, not quoted from the
+  `extinction` parameter: run as the same code path with the gain 1 everywhere it gives 1.00%/chunk for *both*
+  odours (~1.0x), so the odour split really is the new rule's, 1x -> 7.7-15.9x. But the ratio tracks
+  `fastbrain.DA_REF` rather than being independent of it (DA_REF 1 3.7-5.7x, 3 4.9-10.2x, the shipped 7 7.7-15.9x,
+  14 11.1-20.7x), and 7.0 is just fruity's own 6.56 rounded up. (A draft of this bullet claimed the flat rule
+  already separated the odours 2.4-3.1x; that baseline was measured with DA_REF forced to 1e-9, where
+  `min(1, 0/1e-9)` is 0, not 1, so it switched extinction off wherever no dopamine arrived and measured a third
+  rule that never shipped. Both baselines are printed by the experiment now.)
+  What is not claimed: Felsenberg et al. 2018
+  (Cell 175(3):709) run extinction through *reward* dopamine cells, while this model's odour-driven pattern leans on
+  punishment cells; "dopamine" here is only the spike rate of a cell labelled dopaminergic, with no neuromodulation;
+  and FlyWire's PPL1xx numbering is not matched to hemibrain compartment names, so no compartment is named. A taste
+  drives no dopamine cell at all, so a taste-held memory can never be unlearned this way — it only decays at the floor.
 - **Dopamine answers a smell**, and a different set of cells per smell, through the wiring alone, with no teaching
   button pressed (`experiments/dan_odour.py`, seeds 4-6, 1 s, the game's 150 Hz on the receptors; per-seed max Hz,
   while the in-game chart reads one 50 ms chunk and so peaks higher, PPL106 around 80 Hz).
@@ -552,7 +595,7 @@ What is added on top, and labelled as such in the game:
   (Wang et al. 2021, Nature 589:577). The sensory neurons are in the nerve cord, not in v783, so the input is a rule:
   a virgin's SAG fire at 40 Hz (the real rate is unknown), a mated female's at 0; *Mate her / virgin again* toggles it. The rest is
   wiring: SAG -> pC1a 387, pC1b 312, pC1c 166 synapses; pC1a -> DNp37 382; vpoEN -> DNp37 169. In the game a virgin's
-  pC1a fire ~27 Hz and DNp37 ~22 Hz (`python sim.py`), a mated female's 0 and 0. `experiments/mated.py` (seeds 4-6,
+  pC1a fire ~36 Hz and DNp37 ~31 Hz (`python sim.py`), a mated female's 0 and 0. `experiments/mated.py` (seeds 4-6,
   vpoEN driven at 50 Hz in place of song): DNp37 15/15/12 Hz mated, 45/42/43 virgin (2.8-3.6x, prediction >= 2x:
   PASS), while DNp13, which vpoEN also drives but pC1 doesn't, stays the same (0.94-1.04x). Its pC1a clause passes
   with nothing to spare: virgin pC1a 30/32/33 Hz against a >= 30 Hz prediction, i.e. seed 4 is exactly on the line. Limits: the game's song
@@ -569,8 +612,8 @@ What is added on top, and labelled as such in the game:
   inhibitory), but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
   AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; `experiments/aggression.py` prints them), so there is nothing in
   there to drive a provocation and *Provoke her* is a rule: it sets anger to 1, driving pC1d at 100 Hz, and anger
-  decays to 0 over 25 s. Like her mating status, that drive ignores sleep. In the game it gives pC1d 110 Hz, aIPg1
-  20 Hz and DNa11 40 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at
+  decays to 0 over 25 s. Like her mating status, that drive ignores sleep. In the game it gives pC1d 160 Hz, aIPg1
+  37 Hz and DNa11 50 Hz (`python sim.py`). `experiments/aggression.py` (seeds 4-6, 1 s, per-seed max Hz): pC1d at
   60 Hz drives aIPg1 13/14/11 Hz, aIPg2 25/19/22 and DNa11 26/18/21 (prediction aIPg1 >= 8, aIPg2 >= 15: PASS); at the
   game's own 100 Hz, aIPg1 28/27/25, aIPg2 44/34/35, DNa11 43/30/30; and aIPg1 at 100 Hz drives pC1d back to
   50/47/43 Hz (>= 30: PASS), so the loop closes. It is specific: her mating-status SAG input at 40 Hz leaves aIPg1 and
@@ -584,7 +627,8 @@ What is added on top, and labelled as such in the game:
   hold at 100 Hz. Schretter's persistence (females kept fighting for tens of seconds after the light went off) was
   aIPg-driven and explicitly *not* seen from pC1d, and this model has only fast synapses, so there is nothing to hold
   it: **the anger that lasts in the game is the decay rule, not the wiring.** Other limits: aIPg4 never fires at any
-  drive probed, aIPg3 only trickles (2/2/1 Hz at the game's 100 Hz, 0 at 60 Hz) and pC1e reaches at most 0/3/2 Hz
+  drive probed (0/0/0 at 60, 100 and 220 Hz); aIPg3 needs a drive the game never uses — 0/0/0 at 60 Hz, 2/2/1 Hz at
+  the game's 100 Hz, 22/15/17 Hz only at 220 Hz, all three printed by `experiments/aggression.py`; and pC1e reaches at most 3/5/5 Hz (0/3/2 at the game's own drive)
   (pC1d -> pC1e is only +25 synapses), so the aIPg half the game shows is really aIPg1 and aIPg2; no published
   function was found for DNa11, so it is a readout, not a claim; DNa11 moves nothing (no nerve cord); and the game has
   no rival, so the provocation is scripted and the fighting is not simulated.
