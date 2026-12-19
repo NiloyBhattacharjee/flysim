@@ -117,8 +117,10 @@ LESIONS = [  # key, label
     ('cx', 'Central complex (navigation)'),
     ('optic_l', 'Left optic lobe'),
     ('optic_r', 'Right optic lobe'),
-    # not a region: the two cells (one per side) the Kenyon cells excite and that inhibit them straight back.
-    # Break that loop and one smell floods the mushroom body (experiments/apl_sparse.py).
+    # not a region: the two cells (one per side) the Kenyon cells excite and that inhibit them straight back
+    # (KC|APL 215,532 synapses both ways, the biggest reciprocal pair in the model; apl_sparse.py prints the
+    # ranking). Silencing the cell floods the mushroom body, x3.4 on fruity; it also takes away APL's other 11% of
+    # output (DPM, MBON05...), so the loop alone is x2.8 (experiments/apl_sparse.py).
     ('apl', 'APL (the mushroom body\'s GABA brake, 2 cells)'),
 ]
 MAX_PINS, RASTER_MAX = 6, 48
@@ -583,7 +585,9 @@ class Sim:
             'room': w.room_c, 'mated': w.mated, 'anger': round(w.anger, 3), 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
-            'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
+            # stable names: the charts key on them. A label ending in '%' is a share, not a rate: one decimal,
+            # because the Kenyon-cell row lives in 0-5% and whole percent would flatten it to a step.
+            'cmds': [[label, round(cmds[k], 1) if label.endswith('%') else round(cmds[k])] for k, _, label in COMMANDS],
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
             'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'), 'mind': self.mind_state,
@@ -765,14 +769,21 @@ class Sim:
                        'none of them, which is why the teaching signal is an added rule.')
         if w.odor_levels():
             # APL: the one GABA cell per side the Kenyon cells excite and that inhibits them straight back
-            # (KC -> APL +116,878 synapses, APL -> KC -98,654). experiments/apl_sparse.py: silencing it takes the
-            # fruity KC share from 7.3% to 24.6% and the fruity/musty overlap from 0.007 to 0.045.
-            out.append(f'{self.cmds["kc_share"]:.1f}% of her Kenyon cells are firing: her mushroom body answers the '
-                       + (f'smell sparsely because APL, its one GABA cell per side, fires back at '
-                          f'{self.cmds["apl"]:.0f} Hz. Sparse means two smells barely overlap, so a memory of one '
-                          'does not poison the other.' if not self.lesion['apl'] else
-                          'smell with no brake: you have silenced APL, so one smell floods it (about three times as '
-                          'many Kenyon cells) and a memory of one smell spills onto the next.'))
+            # (KC -> APL +116,878 synapses, APL -> KC -98,654). experiments/apl_sparse.py: over 1 s at 150 Hz
+            # silencing it takes the fruity KC share from 7.3% to 24.6%; in the game's own 50 ms chunks on a smell
+            # gradient it is 2.8% -> 14.9% (sim.self_check), so the game quotes its own figure, not the 3.4x.
+            if self.lesion['mb']:
+                out.append('Her Kenyon cells are lesioned, so her mushroom body answers the smell with nothing at '
+                           'all: APL, the GABA cell they drive, has nothing to brake.')
+            else:
+                out.append(f'{self.cmds["kc_share"]:.1f}% of her Kenyon cells are firing: her mushroom body answers '
+                           + (f'the smell sparsely because APL, its one GABA cell per side, fires back at '
+                              f'{self.cmds["apl"]:.0f} Hz. Sparse means two smells barely overlap, so a memory of '
+                              'one does not poison the other.' if not self.lesion['apl'] else
+                              'the smell with no brake: you have silenced APL, so about five times as many Kenyon '
+                              'cells fire (2.8% -> 14.9% in the self-check) and a memory of one smell spills onto '
+                              'the next. It spills because more Kenyon cells fire, not because APL guards memories: '
+                              'a stronger smell with APL intact spills just as far (experiments/apl_sparse.py).'))
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
             # rows actually firing now (the discipline the musty-dopamine line above uses)
@@ -1241,9 +1252,15 @@ def self_check():
         s.step()
     off, broke = (s.cmds['apl'], s.cmds['kc_share']), s.explain(0, 0)
     s.command({'cmd': 'lesion_region', 'name': 'apl'})                    # released: the loop is back
+    s.command({'cmd': 'lesion_region', 'name': 'mb'})                    # no Kenyon cells: APL has nothing to brake,
+    for _ in range(4):                                                   # and the line must not blame the brake
+        s.step()
+    gone = s.explain(0, 0)
+    s.command({'cmd': 'lesion_region', 'name': 'mb'})
     s.world.smells.clear()
-    assert on[0] >= 20 and off[0] == 0 and off[1] >= 2 * on[1], ('APL silenced did not flood the KCs', on, off)
+    assert on[0] >= 20 and off[1] >= 2 * on[1], ('APL silenced did not flood the KCs', on, off)
     assert 'fires back at' in says and 'you have silenced APL' in broke, (says[-300:], broke[-300:])
+    assert 'nothing to brake' in gone and s.cmds['kc_share'] == 0, ('mushroom body lesioned', gone[-200:])
     print(f'fruity smell: APL {on[0]:.0f} Hz, {on[1]:.1f}% of her Kenyon cells firing; with APL silenced '
           f'{off[1]:.1f}% ({off[1] / max(on[1], 1e-9):.1f}x), and explain() says so')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))

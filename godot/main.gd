@@ -68,6 +68,7 @@ const SPARKS := 20000        # ponytail: a seizure can light more than this; ext
 const CMD_N := 200           # 10 s of 50 ms states
 const FEEL_N := 1200         # 60 s
 const CMD_MAX := 400.0       # Hz: one shared scale for every command row
+const PCT_MAX := 30.0        # %: the scale for rows that are a share, not a rate (the Kenyon-cell row, 0-25%)
 const FEEL := [["pleasure", "joy", "#e24d8b"], ["pain", "hurt", "#eb6263"], ["frustration", "frus", "#d28e05"],
                ["hunger", "hunger", "#00a888"], ["thirst", "thirst", "#3d8bff"], ["protein hunger", "protein", "#c89b5a"], ["sleep need", "sleep", "#9887ef"]]
 const RASTER_ROWS := 180
@@ -2221,19 +2222,19 @@ func draw_charts() -> void:
     var half := (w - 28) / 2.0
     var col2 := half + 28
     # top left: commands to its body, last 10 s, one shared Hz scale
-    chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz" % int(CMD_MAX))
+    chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz (rows marked %% : 0-%d%%)" % [int(CMD_MAX), int(PCT_MAX)])
     var by := 240.0                                            # the regions chart below: command rows shrink to fit above it
-    var per := ceili(cmd_hist.size() / 2.0)                    # two columns: 21 rows don't fit one at a readable height
+    var per := ceili(cmd_hist.size() / 2.0)                    # two columns: 26 rows don't fit one at a readable height
     var cw := half / 2.0
     var rh := minf(26.0, (by - 40.0) / maxf(1.0, per))
     for k in range(cmd_hist.size()):
         var x := cw * floorf(float(k) / per)
         var y := 26 + (k % per) * rh
         var now := float(cmd_hist[k][-1]) if cmd_hist[k].size() > 0 else 0.0
-        var pct: bool = cmd_names[k].ends_with("%")        # a share, not a rate (the Kenyon-cell row): 0-100%
+        var pct: bool = cmd_names[k].ends_with("%")        # a share, not a rate (the Kenyon-cell row)
         chart_text(c, Vector2(x, y + 15), cmd_names[k], INK if now > 0 else DIM)
-        sparkline(c, Rect2(x + 150, y, cw - 200, rh - 6), cmd_hist[k], CMD_N, 100.0 if pct else CMD_MAX, Color(CAT[12]))
-        chart_text(c, Vector2(x + cw - 10, y + 15), ("%d%%" if pct else "%d Hz") % int(now), INK if now > 0 else DIM, 11, true)
+        sparkline(c, Rect2(x + 150, y, cw - 200, rh - 6), cmd_hist[k], CMD_N, PCT_MAX if pct else CMD_MAX, Color(CAT[12]))
+        chart_text(c, Vector2(x + cw - 10, y + 15), ("%.1f%%" % now) if pct else ("%d Hz" % int(now)), INK if now > 0 else DIM, 11, true)
     # top right: feelings, last 60 s, one shared 0-100% scale
     chart_text(c, Vector2(col2, 12), "FEELINGS   last 60 s, 0-100%")
     var fh := minf(32.0, (by - 34.0) / FEEL.size())        # rows shrink to stay above the whole-brain raster
@@ -2688,9 +2689,14 @@ func update_ui(m: Dictionary) -> void:
     ui.val_run.text = ("yes  " if run >= 60 else "") + "%d Hz" % int(run)
     var cm := ""
     for c in m["cmds"]:
-        var hz := int(c[1])
+        var hz := float(c[1])
         var on := " ON" if str(c[0]).begins_with("feeding latch") and m.get("latch", false) else ""
-        cm += "[color=%s]%4d Hz[/color]   %s%s\n" % ["#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64"), hz, c[0], on]
+        var col: String = "#ffd60a" if hz >= 30 else ("#e9e9ec" if hz > 0 else "#5c5c64")
+        if str(c[0]).ends_with("%"):                   # a share, not a rate (the Kenyon-cell row)
+            col = "#e9e9ec" if hz > 0 else "#5c5c64"
+            cm += "[color=%s]%5.1f %%[/color]  %s\n" % [col, hz, c[0]]
+        else:
+            cm += "[color=%s]%4d Hz[/color]   %s%s\n" % [col, int(hz), c[0], on]
     ui.cmds.text = cm
     for k in ["joy", "hurt", "frus", "hunger", "thirst", "protein", "sleep"]:
         ui["bar_" + k].value = float(m[k]) * 100.0
