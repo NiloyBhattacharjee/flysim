@@ -380,7 +380,7 @@ What is added on top, and labelled as such in the game:
 - **Smell fix.** 54 antennal-lobe neurons with low-confidence transmitter predictions are treated as
   inhibitory. Without that, any odor floods the brain; with it, 3.0% (musty) to 7.5% (fruity) of Kenyon cells
   respond to a smell at the game's 150 Hz, which is about the few per cent a real fly shows
-  (`experiments\apl_sparse.py`, seeds 7-9, 1 s).
+  (`set PYTHONPATH=. && .venv\Scripts\python experiments\apl_sparse.py`, seeds 7-9, 1 s).
 - **APL keeps it sparse** (in the wiring, not added — this is the cell behind the sparseness above). The Kenyon
   cells excite one GABA neuron per side, APL, and APL inhibits them straight back: KC -> APL +116,878 synapses,
   APL -> KC -98,654, over 5,177 Kenyon cells and 2 APL cells. Pooling the 11 Kenyon-cell types, that is the biggest
@@ -391,11 +391,14 @@ What is added on top, and labelled as such in the game:
   170/171/170 Hz on fruity, 113/109/107 musty, 71/73/66 vinegar — it tracks the total Kenyon-cell drive. Silence it
   and one smell floods the mushroom body: the fruity share of Kenyon cells goes 7.26/7.17/7.51% ->
   24.61/24.72/24.59% (x3.39/3.45/3.27), musty 3.0/3.5/3.4% -> 10.0/10.1/9.9%, vinegar 5.3/5.1/5.3% ->
-  10.1/10.0/9.7%, and the fruity/musty overlap (Jaccard over the Kenyon cells that fired) 0.007 -> 0.045, about 7x.
-  **That silencing is not the same as breaking the loop.** Only 89% of APL's 110,784 output synapses go to Kenyon
-  cells; the rest reach DPM (1,937), MBON05 (1,084), MBON22, MBON06, MBON07, MB-C1. Cutting the APL -> KC synapses
-  alone, with the cell otherwise intact, gives 20.44/20.32/20.61% (x2.8) — that is the honest loop figure, and the
-  x3.4 above is what the game's "APL" lesion does, because it silences the whole cell.
+  10.1/10.0/9.7%, and the fruity/musty overlap (Jaccard over the Kenyon cells that fired) 0.007 -> 0.045, about 7x
+  — though that last figure does not mean what it looks like, and the next bullet shows why: concentration alone,
+  with APL never touched, walks it most of the way there.
+  **Silencing APL is not the same as breaking the loop.** 89% of APL's 110,784 output synapses are onto Kenyon
+  cells, and the other 11% reach DPM (1,937), MBON05 (1,084), MBON22, MBON06, MBON07, MB-C1. Cutting the APL -> KC
+  synapses alone, with the cell otherwise intact, gives 20.44/20.32/20.61% (x2.8) — that is the honest loop figure,
+  and the x3.4 above is what the game's "APL" lesion does, because it silences the whole cell. APL then fires
+  263/260/264 Hz instead of 170/171/170, which is a cell relieved of the feedback it drives, not a silenced one.
 - **What the sparseness does for memory, and what it does not.** After the same 20 punish chunks on fruity, with
   APL alive the learned values are fruity -0.94, vinegar -0.15, musty -0.00; with APL silenced fruity -0.94,
   vinegar -0.45, musty -0.07. It is tempting to read that as Lin et al.'s result — the memory spilling onto the
@@ -403,8 +406,15 @@ What is added on top, and labelled as such in the game:
   otherwise. Drive fruity harder with **APL fully intact** and the spill grows with the share of Kenyon cells
   firing, not with APL: 150 Hz -> 6.8% of Kenyon cells, vinegar -0.15; 400 Hz -> 9.3%, -0.21; 800 Hz -> 12.1%,
   -0.25; 1600 Hz -> 13.7%, -0.29. APL silenced at 65 Hz gives 12.7% and -0.25 — the same spill as the intact brain
-  at a matched share. **So APL sets how many Kenyon cells fire, and the spill tracks that count; a plain
-  concentration rise with APL untouched reproduces most of the effect.** The similar-vs-dissimilar part is template
+  at a matched share. The overlap behaves the same way: the fruity/musty Jaccard over those rows is 0.0054, 0.0145,
+  0.0177, 0.0264 with APL alive and 0.0082 (65 Hz) / 0.0467 (150 Hz) silenced, and against the chance overlap of
+  two independent Kenyon-cell sets of the same sizes — pq/(p+q-pq) — every one of them is *below* chance:
+  0.25x, 0.39x, 0.39x, 0.47x alive, 0.31x and 0.60x silenced. There is no APL-specific decorrelation here.
+  **So APL sets how many Kenyon cells fire, and both the overlap and the spill track that count. At a matched
+  share, concentration with APL untouched reproduces the whole effect.** It cannot, however, reach the lesion's own
+  operating point: the alive dose saturates, 150 Hz -> 6.8% and 1600 Hz -> 13.7%, an 11x rise in concentration for
+  6.9 points, while silencing gives 24.6% at the ordinary 150 Hz. At that reachable maximum concentration
+  reproduces 47% of the spill, not all of it. The similar-vs-dissimilar part is template
   overlap, not APL: the learned value of each odour is read against a Kenyon-cell template measured once at
   start-up with APL intact and held fixed (deliberately — holding the ruler still is the control, and it makes the
   vinegar result a live-spiking effect rather than a redrawn template), and those templates are fruity 208 cells,
@@ -420,8 +430,13 @@ What is added on top, and labelled as such in the game:
   APL keeps the middle of that range near the few per cent a real fly shows, and without it a third of the mushroom
   body answers one smell — but it does not hold the range anywhere: the table itself runs 0.56% to 10.64% with APL
   in place. **This is not concentration invariance** and the model does not show it: over 50-400 Hz the share still
-  rises 3.9x/3.7x with APL and 4.2x/3.9x without. What APL changes is the level, not the slope. In the game, APL's
-  rate and the live Kenyon-cell share are two chart rows, and "APL" in the lesion list silences the cell.
+  rises 3.9x/3.7x with APL and 4.2x/3.9x without. What APL changes is the level, not the slope.
+
+  **What survives all of that is a ceiling, and it is the real result.** No concentration reaches the silenced
+  share with APL intact: 11x the drive buys 6.8% -> 13.7%, against 24.6% silenced at the ordinary 150 Hz and 20.4%
+  with the loop alone cut. A gain change can be out-shouted by a stronger smell; a ceiling cannot. **So this model
+  reproduces Lin et al.'s sparseness finding and does not reproduce their discrimination finding.** In the game,
+  APL's rate and the live Kenyon-cell share are two chart rows, and "APL" in the lesion list silences the cell.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
   file, and both its cells are on the right, so right-side taste runs away there
   (philshiu/Drosophila_brain_model#11): 424 neurons vs 334 with il3LN6 fixed (`python sim.py`, one seed, and she is a
