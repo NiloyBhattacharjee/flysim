@@ -464,6 +464,110 @@ Rejected after pilot, one line each:
   (LB3b 0.28, yeast 1.16, brine 0.09). Yeast does register. Nit only: valence.py docstring/SENSORY still say LB3d is salt,
   and at game rates the meter stays low (60 Hz: sugar 0.16, pegs 0.17; 40 Hz: 0.07/0.06) because the ref is 150 Hz sugar.
 
+Neuroscientist, 2026-12-19. Two items, both piloted this session with FastBrain (fix_smell, il3LN6, DN1a bias 10 Hz as
+sim.py), 1 s from rest, per-seed max Hz over a type's cells. Citations fetched this session. Pilot scripts (apl.py,
+apl2.py, aln.py, p3.py, lc10.py) are in the session scratchpad; nothing committed, no code touched.
+
+21. **APL: the one GABA cell that keeps her sense of smell sparse, and so keeps two smells apart**. Feasibility 90.
+   - Why: sparse Kenyon-cell coding is what gives a fly separately addressable odour memories. Lin, Bygrave,
+     de Calignon, Lee & Miesenbock 2014 Nat Neurosci 17:559 (doi:10.1038/nn.3660, PMID 24561998, PMC4000970):
+     Kenyon cells excite the GABAergic APL neuron and APL inhibits them back; breaking that loop "decreases the
+     sparseness of Kenyon cell odor responses, increases inter-odor correlations, and prevents flies from learning to
+     discriminate similar, but not dissimilar, odors". The README credits the model's 3-6% KC sparseness to the smell
+     fix (54 re-signed AL neurons) and never names APL; `grep APL` finds it in no file in the repo.
+   - Cells (v783, verified): APL 2 (one per side, top_nt gaba), the 11 KC types 5,177 cells. Synapses KC -> APL
+     +116,878 (KCg-m 45,437, KCab 37,155, KCapbp-m 10,276 ...), APL -> KC -98,654, nothing else near it. This is the
+     largest reciprocal loop in the model after the optic lobe.
+   - Pilot, KC share firing in 1 s (seeds 1-3), APL alive -> APL silenced: fruity 7.15/7.24/7.61% -> 24.71/24.74/24.72
+     (3.4x), musty 3.01/3.36/2.94 -> 10.24/10.10/9.99 (3.3x), vinegar 5.41/5.35/5.47 -> 10.10/10.04/9.74 (1.8x). APL
+     itself reaches 169-173 Hz on fruity, 110-113 musty, 62-74 vinegar, i.e. it tracks total KC drive. Decorrelation:
+     the fruity/musty KC Jaccard goes 0.004 -> 0.046 (12x).
+   - Pilot, dose (seeds 1-2, ORN rate -> KC%): APL on 20 Hz 0.44/0.50, 50 3.01/2.57, 100 5.33/5.16, 150 7.15/7.24,
+     250 9.08/8.63, 400 10.16/10.57; APL off 0.71/0.42, 7.77/7.20, 19.39/19.61, 24.71/24.74, 28.84/28.76, 31.18/31.20.
+     So APL holds the fly's whole odour range inside the published 5-10%, and without it a third of the mushroom body
+     answers one smell. It is not true concentration invariance (3.4x over 50-400 Hz with APL, 4.0x without) - do not
+     claim that.
+   - Pilot, the behavioural half, which is the point: punish fruity for 20 chunks at STIM_HZ, then read
+     `odor_values()`. APL alive {fruity -0.94, vinegar -0.14, cva -0.06, musty -0.004}; APL silenced {fruity -0.94,
+     vinegar -0.48, cva -0.18, musty -0.06}. The memory spills onto the SIMILAR odour (vinegar, KC Jaccard with fruity
+     0.051) 3.4x harder and barely onto the dissimilar one (musty, Jaccard 0.000) - Lin et al.'s result, reproduced,
+     and it is the mechanism behind item 20 step 2's "the specificity is the sparse KC gate, not the dopamine term".
+     Note the `enable_learning` templates themselves hardly move (fruity 208 -> 225 KCs, vinegar 187 -> 198): the
+     spill comes from the live KC spiking during the trial, not from the measured templates. Say so.
+   - Prediction (experiments/apl_sparse.py, fresh seeds 7-9, 1 s): (a) silencing APL raises the fruity KC share by
+     >= 2.5x and takes it above 20% in 3/3, and APL itself fires >= 100 Hz on fruity with the loop intact in 3/3;
+     (b) the fruity/musty KC Jaccard at least triples; (c) after the same 20 punish chunks, |vinegar| rises >= 2x with
+     APL silenced while |musty| stays <= 0.15. Falsified if (a) is under 1.5x in any seed, or if (c) moves vinegar and
+     musty by the same factor (that would make it a global gain change, not a similarity effect).
+   - Why it matters for her experience: this is the cell that decides how much of her brain any one smell is allowed
+     to occupy, and the pilot shows it also decides whether a bad memory of one smell poisons the next one. It is pure
+     fast GABA, so unlike sleep, persistence and the compass it is fully inside this model's reach - no slow state
+     needed. Expect a POSITIVE; the honest negative here is only the weak concentration invariance.
+   - Build: a Mind/Chart row for APL Hz and the live KC share (sim.py already computes the KC share in
+     experiments/dan_odour.py - lift it), an "APL" toggle alongside the existing drug/wiring switches so the player can
+     break the loop and watch the smell flood the mushroom body, one explain() line, experiments/apl_sparse.py
+     (~90 lines), a README bullet under "Smell fix" naming APL as the cell behind the sparseness the README already
+     claims. ~150 lines. Effort: 1 run. Regression risk: the learning self-checks and the odor_values figures in
+     Readme - re-run them, and seed the block (the lesson from 2026-12-15/16).
+
+22. **Object fixation: a small moving object turns her TOWARD it through LC10d -> AOTU025 -> DNa02, the first sense in
+    this model that crosses TURN_HZ on its own**. Feasibility 80.
+   - Why: every steering attempt so far has failed at the threshold - smell 0-2.5 Hz at a real antenna spacing, wind 0,
+     heat 0-4, and the looming "away" vote 26-36 Hz against TURN_HZ 60. LC10 is the exception. Ribeiro, Drews, Bahl,
+     Machacek, Borst & Dickson 2018 Cell 174:607 (doi:10.1016/j.cell.2018.06.020): LC10 neurons respond preferentially
+     to small moving objects, silencing them leaves the fly unable to orient toward or stay near the target, and
+     unilateral activation "recapitulates the orienting" to that side. Item 16 used LC10a only as a sign control and
+     never built it; `grep LC10` finds it in no file in the repo.
+   - Cells (v783): LC10a 234 (L 115 / R 119), LC10d 188 (93/95), LC10b 84, LC10c-1 102, LC10c-2 101, LC10e 103,
+     LC10f 4; DNa02 2, DNa01 2; LPLC2 210 for the contrast. LC10d -> DNa02 is 0 direct synapses both sides; the 2-hop
+     signed route is ipsilateral and dominated by AOTU025 (w1 x w2 / 100 = 1,251), then AOTU015a 432, AOTUv3B_P02 271,
+     LAL027 263 - the anterior optic tubercle, which is where Ribeiro et al. put LC10's output. The contralateral route
+     is near zero (CB3127 113). Developer: print and silence AOTU025 as the mechanism check.
+   - Pilot (probe, 1 s, DNa02 left/right Hz). **LC10d is the symmetric channel, LC10a is not.** LC10d left 40 Hz:
+     51/0, 44/1, 50/0 (seeds 4-6); LC10d right 40: 0/44, 0/43, 0/44. LC10d left 75: 92/0, 90/0, 88/0; right 75:
+     0/55, 0/66, 0/63. LC10a left 40: 71/0, 82/0 but right 40 only 0/25, 0/19, 0/19 - the same left-DNa02 bias that
+     spoiled smell steering. LC10a+LC10d together: left 40 96/0, 97/0, 98/0 and 75 132/0, 130/0, 128/0; right 75
+     0/92, 0/94, 0/87 (but right 40 collapses to 0/14-26, so the pair is only mirrored at 75+). Both sides at once
+     (object straight ahead), LC10d 40: 43/28, 39/29, 36/32 - small residual left bias, honest. Opposite sign, as in
+     item 16: LPLC2 left 75 gives DNa02 0/33, 0/26 (contralateral, and below TURN_HZ) while DNp01 reaches 90-103.
+     DNa01 follows LC10d weakly and ipsilaterally (25/0 at 75); MDN and DNp09 stay 0 throughout.
+   - Prediction (experiments/fixation.py, fresh seeds 7-9, 1 s): (a) LC10d on one side at 75 Hz gives ipsilateral
+     DNa02 >= 50 Hz and contralateral <= 5 Hz in 3/3, for BOTH sides; (b) at 40 Hz ipsilateral >= 35 Hz and the
+     left/right asymmetry stays under 25% (measured 44-51 vs 43-44); (c) LPLC2 on the same side gives the opposite
+     sign in 3/3 (contralateral DNa02 > ipsilateral), so "object pulls, looming pushes" is a real double dissociation;
+     (d) silencing AOTU025 drops the LC10d-driven DNa02 by >= 70% in 3/3. Falsified if (a) fails on the right side -
+     that would mean this is the DNa02 left bias again and not the wiring - or if (d) leaves it above 50%.
+   - Why it matters: the player would, for the first time, see her turn toward something because her brain turned her,
+     not because the script did. With the looming contrast in the same scene (item 16), one visual channel pulls her
+     in and another pushes her away, from the same eye, and the Mind tab can say which is winning. Fast synapses only;
+     expect a POSITIVE.
+   - Build: lab.py gets a small moving object (a mote, or the existing hand at small angular size) with a bearing, and
+     drives rates['LC10d@left'/'@right'] like the shadow drives LPLC2 (a labelled rule for the bearing -> rate curve,
+     near eye 1.0, far eye ~0.3, as item 16 specifies for LPLC2); FastBrain needs per-side LC10d groups (one line,
+     the pattern OCELLI already uses). sim.py: DNa02 L/R are already read for steering - add an LC10d row, an
+     explain() line and a self-check (object on the left -> left DNa02 > right). experiments/fixation.py ~90 lines
+     including the AOTU025 silencing and the LPLC2 sign control. ~160 lines. Effort: 1 run.
+   - Caveats for the README, all up front: Ribeiro et al. tested MALES and courtship, v783 is female - the claim here
+     is only that the female connectome carries the same LC10 -> AOTU -> DNa02 route and that it steers in the model,
+     not that she is courting; LC10a is lopsided and should NOT be the channel the game drives; the bearing -> rate
+     curve is a rule, not vision (whether the flyvis path can drive LC10 at all is untested - vision.py feeds T4/T5,
+     Tm, T2/T3 and LPLC2 only, and that experiment should be its own follow-up, not part of this item); the bilateral
+     case keeps a small left bias.
+
+Rejected after pilot this round, one line each:
+- Song -> her receptivity (Wang et al. 2021 Nature 589:577; vpoEN 4 cells, vpoDN = DNp37 2): the wiring step exists
+  (vpoEN -> DNp37 +169, pC1a -> DNp37 +382) but the song never gets there. JO-A+JO-B at 75/150/250 Hz leave vpoEN,
+  DNp37 and every pC1 at 0 Hz in 2/2 seeds while DNp01 reaches 40/66/101 and DNb05 31/62/87. JO-A -> vpoEN is ONE
+  synapse; vpoEN's inputs are AVLP cells (CB1484 +704, CB2633 +278, AN_AVLP_12 +126). Her acceptance stays rule-driven,
+  as item 18 built it.
+- Antennal-lobe gain control (Olsen & Wilson 2008 Nature 452:956, doi:10.1038/nature06864): the model's AL has almost
+  no lateral inhibition. Silencing all 429 ALLN cells and driving fruity, DM1_lPN goes 57 -> 82 Hz at 20 Hz ORN drive
+  (+44%) but 312 -> 320 at 400 Hz (+2.6%) - the opposite of divisive gain control, which should bite hardest at high
+  concentration. The compression that is there (20x ORN drive -> 5.5x PN) is LIF saturation at an unphysiological
+  250-310 Hz, not inhibition. Mixture suppression is 7%: fruity 150 gives DM1_lPN 243 Hz, fruity+musty 226, and with
+  the ALLNs silenced 258 vs 255. Worth one honest README line ("her smells barely mask each other, where a real fly's
+  do"), not a feature.
+
 ## Run 2026-12-14 10:10 (branch auto/2026-12-14, worktree C:\Users\Niloy\flybrain-auto\wt-2026-12-14)
 Note: backlog items 1 (cold/DN1a) and 2 (head gaze/DNp15) were already built overnight on unmerged branches
 feature/cold-sleep and feature/head-gaze (interactive session). Skipped here; they await the user's merge.
@@ -938,3 +1042,278 @@ Rejected this round, one line each:
   holds nothing past 100 ms); (2) item 20 step 2, compartment-specific extinction (~70 lines, needs a learning
   regression check, and must settle the PPL102/PAM08 problem above); (3) user decisions still pending from 2026-12-14:
   per-type looming thresholds (item 8), the DNa01 heat-turn term (item 15), rule-made escape direction (item 16).
+
+## Run 2026-12-15 16:52 (session 7a21fe) — item 19, female aggression
+#### Item 19: pC1d <-> aIPg, a loop that holds nothing. Built and judged; fixes in flight [17:15]
+- Branch auto/2026-12-15 (worktree wt-2026-12-15), PR #7. Main untouched. Neuroscientist skipped this run (backlog
+  already held items 19, 20-step-2 and the older 1/4); continued unfinished work instead, per step 1.
+- Commits: b04c476 (brain.py AIPG dict CB2131/CB1127+CB2204/CB2258/CB1877 + experiments/aggression.py),
+  af7fd28 (lab.World.anger 0..1 with a 25 s decay -> rates['pC1d']=100*anger, sim.py rows + provoke action +
+  explain() + self-check, godot/main.gd "Provoke her" button and anger % on the status line),
+  115066d (Readme.md).
+- First scores: code 86, sim 86 (both >= 80 already). Numbers reproduced to the digit by BOTH reviewers,
+  independently of the developer (the simulator re-derived the synapse counts with its own CSR matrix).
+- Measured (seeds 4-6, 1 s from rest, per-seed max Hz): pC1d 60 -> aIPg1 13/14/11 (>=8 PASS), aIPg2 25/19/22
+  (>=15 PASS), DNa11 26/18/21, pC1d itself 64/62/55; aIPg1 100 -> pC1d back 50/47/43 (>=30 PASS, the loop closes);
+  SAG 40 -> every aIPg 0/0/0 while pC1a 32/29/29 (specificity PASS; pC1d itself still reaches 7/8/6 Hz
+  multi-synaptically, SAG -> pC1d is 0 synapses); silencing pC1d takes aIPg2 14/11/14 -> 0 and DNa11 6/6/6 -> 0 3/3
+  (PASS; aIPg1 -> DNa11 is 0 synapses, so DNa11 is reached only back through pC1d); baseline `nothing` all 0.
+- PRE-REGISTERED NEGATIVE HOLDS: after a 500 ms pC1d drive nothing exceeds one spike in the first 100 ms chunk and
+  is 0 after, 3/3 — and the simulator showed it survives a 100 Hz drive (the game's rate) and a 2 s hold. Fast
+  synapses only, like item 5's compass. The provocation decay is therefore a LABELLED RULE, not wiring, which is
+  exactly what Schretter et al. report: persistence is aIPg-driven and explicitly NOT seen from pC1d.
+- Regression caught by the developer and root-caused: the new self-check shifted the README's corrected-wiring
+  spread figures again. `s.b.rest()` before the seeded block (reseeding alone left stale membranes) -> sim.py now
+  prints 424/334 virgin, 720/298 mated, matching the README. The simulator's drift probe confirms the quoted four
+  hold, but ('virgin','taste_l','published') still moved 477 -> 483, so item 20's "will not drift again" was too strong.
+- MUST-FIXES handed back to the developer (both agents): (1) "aIPg3, aIPg4 and pC1e never fire" is FALSE by the
+  script's own output (pC1e 0/3/2; aIPg3 2/2/1 at the game's 100 Hz, 22/15/17 at 220) — only aIPg4 is silent;
+  (2) explain() asserts the drive while the 50 ms rows read 0 Hz for most of the 25 s decay (the musty-dopamine
+  defect, repeated); (3) "pC1d's inputs are mostly inhibitory" is unsupported — 3387 excitatory vs 3418 inhibitory,
+  but the top eight inputs are all inhibitory AOTU/PVLP/AVLP, so reword and print it from the script;
+  (4) the falsifier misses the headline reciprocity claim; (5) clause (d) is run at 60 Hz, not the game's 100.
+
+## Run 2026-12-16 10:11 (session 0e8f70) — branch auto/2026-12-16, PR https://github.com/NiloyBhattacharjee/flysim/pull/8
+Worktree C:\Users\Niloy\flybrain-auto\wt-2026-12-16, cut from **origin/main** (local main was behind: origin/main 619cf30
+already carried PR #7, local main sat at 1acc213 — check this every run). Main untouched. Lock taken 10:11, stale from
+2026-12-15 16:52.
+**CUT OFF at ~13:00 by the weekly token limit, mid-way through the item 20 step 2 fix round. Resumed 2026-12-18 19:14,
+which is past the 17:59 gate, so that run stopped without doing work beyond this entry.**
+
+#### Item 19: pC1d <-> aIPg — CLOSED (code 88, sim 88)
+- The feature landed in PR #7; its five must-fixes were committed (3be6449) but never re-checked. Both agents re-checked
+  it here, independently of the developer, and all five are real.
+- Clauses (seeds 4-6, per-seed max Hz): (a) pC1d 60 -> aIPg1 13/14/11, aIPg2 25/19/22, aIPg1 100 -> pC1d back 50/47/43
+  PASS; (b) SAG 40 -> every aIPg 0 while pC1a 32/29/29 PASS; (c) pC1d silenced -> aIPg2 and DNa11 0/0/0 PASS;
+  (d) the pre-registered NEGATIVE holds AND now runs at the game's 100 Hz: 0 Hz in all 15 later chunks across
+  60/500ms, 100/500ms, 100/2000ms. The simulator extended it to the whole brain (138,639 neurons, 400 Hz, 2 s hold):
+  zero neurons above 10 Hz in any later chunk. The negative is stronger than registered.
+- Independent CSR re-derivation of every synapse count matched exactly (pC1d -> aIPg1 +377, aIPg2 +350, aIPg3 +83,
+  aIPg4 +12; aIPg1 -> pC1d +179; pC1d -> DNa11 +215, -> pC1e +25; aIPg1 -> DNa11 0; SAG -> pC1d 0; input split
+  +3387/-3418, 50.2% inhibitory, top eight inputs all inhibitory AOTU/PVLP/AVLP). pC1d sends 15.4% of its output to
+  aIPg against Schretter's ~13%. aIPg4 is 0 at every drive to 400 Hz; aIPg3 is 0 at 60, 2/2/1 at 100, 22/15/17 at 220.
+- Commits: 94ffc0d (explain() names every aggression row, quiet ones as quiet — the musty-dopamine defect, 3rd
+  occurrence; per-row guard), a2d47bd (trust boundary: a non-object JSON payload raised AttributeError, escaped
+  serve()'s handler and killed the brain; one isinstance guard in the shared Sim.command), 79476e9 (registered
+  "every aIPg" wording restored, an assert pinning aIPg4 == 0, README qualifier).
+
+#### Item 20 step 2: dopamine-driven extinction — BUILT, FIX ROUND INCOMPLETE (code 84, sim **62**)
+- Commits (all pushed): 0c23257 (prediction registered + DAN -> MBON wiring measured first), 41cc80d (the rule),
+  2b18266 (README), eb05ed3 (register clause (d) before measuring it), 2f40aa9 (the three overclaims, each now a
+  printed measurement).
+- The rule: fastbrain.learn()'s no-reinforcement branch is no longer a flat 0.01; it is scaled by the dopamine
+  arriving at each MBON this chunk, over a labelled rule constant DA_REF = 7.0. One code path, no flat fallback.
+- Wiring measured (both checkers reproduced it independently from Connectivity_783.parquet): all 96 MBONs have
+  PAM/PPL1 input; PPL107 is 1.34% of the dopamine onto MBONs, PPL102 0.72%, PAM08 11.52%; dopamine arriving at each
+  memory's MBONs fruity 6.56 Hz/synapse, musty 0.56, sugar 0.00, bitter 0.00.
+- Registered clauses (a)(b)(c) all PASS: fruity 0.49/0.52/0.48 %/chunk vs musty 0.06/0.06/0.03 (7.7/8.7/15.9x),
+  DANs silenced keeps 3.8-4.1%, tastes deliver 0.00 Hz.
+- **The simulator's verdict (62) is the important part: the clauses are satisfied by the rule's own arithmetic, not
+  by the fly.** Three claims were measured false and are now fixed in 2f40aa9: (1) [**RETRACTED 2026-12-19 — this
+  "finding" was itself a bug. `DA_REF = 1e-9` does NOT force the gain to 1: `min(1, 0/1e-9)` is 0, so it switched
+  extinction OFF at every MBON with no dopamine that chunk (measured: 33.6% of fruity's eligible synapse-chunks,
+  80.4% of musty's) and measured a third rule that never shipped. The TRUE flat rule reads 1.00%/chunk for BOTH
+  odours, 1.01-1.02x — exactly what the sentence below indicted, which was right all along. Fixed in 56a6f2b /
+  c0c2cb0.**] the "flat constant all read 1.00%/chunk" baseline was called the `extinction` parameter restated
+  rather than a run, and the same code path with the gain "forced to 1" was said to give fruity 0.81, musty 0.33,
+  2.4-3.1x apart, so the honest delta was called 2.6x -> 9-11x and the registered 1.5x falsifier too weak; (2) there is NO compartment specificity — with fruity on, musty's 61
+  MBONs get MORE dopamine per synapse (7.45) than fruity's own 69 (6.56), the sets overlap in 60 cells, and one
+  global scalar gives the same gain ratio, so the rule is odour-driven, full stop; (3) "not a lateral-horn cell in
+  disguise" was argued from synapse share while the rule is rate-weighted — by arriving rate fruity is PPL106 56% /
+  PPL101 26% / PPL107 11%, but **musty is PPL107 96%**, so for the odour that carries the result the dopamine IS the
+  lateral-horn cell. Also: the "Kenyon-cell-independent rows" label was false for two of three (KC -> PPL102 1,356
+  synapses, KC -> PAM08 10,649; only PPL107's 3 qualifies), and DA_REF sits at the knee of the clause it validates
+  (gain forced to 1 FAILS clause (a) in 2 of 3 seeds at 2.4/2.5/3.1x; DA_REF 1.0 barely passes at 3.7-5.7x). Clauses
+  (b) and (c) are genuinely DA_REF-independent; (c) is an identity and is now labelled a control.
+- **NEW FINDING, registered before it was run (eb05ed3) and FALSIFIED in the interesting direction:** clause (d) asked
+  whether presenting fruity unlearns a musty memory, i.e. whether the model has any cue specificity. It predicted it
+  would NOT. It does — the wrong odour leaves the memory at the `recovery` floor — but through the **sparse Kenyon-cell
+  gate, not the dopamine term, which is odour-global**. That is now stated in fastbrain.learn()'s docstring.
+- The reviewer separately confirmed: no over-recovery (the convex step is bounded, measured max(|w|-|w0|) = 0),
+  muted_mask interacts correctly (silenced DANs -> gain 0 -> `recovery` only, measured 2e-4 exactly), no dead code
+  from the deleted flat branch, godot/main.gd 2912 CRLF / 0 bare LF, and the regression is clean: sim.py exit 0,
+  `sim OK: missions [...] score 2400 state keys 72` unchanged, learned values {'fruity': 0.188, 'musty': 0.084,
+  'vinegar': 1.0, 'cva': 0.0}, spread figures still virgin 424/334, mated 720/298, lab.py OK, vision.py OK,
+  fastbrain.py "fast brain matches the Brian2 model".
+
+#### OPEN MUST-FIXES — the next run starts here
+**There are UNCOMMITTED changes in wt-2026-12-16 (fastbrain.py, sim.py), written by the developer just before the
+token limit hit and NOT yet verified by a run.** They look complete and coherent: fastbrain.learn()'s docstring and
+DA_REF comment rewritten around the measured numbers (S2/S5, "not compartment-specific" stated outright, the KC gate
+named as the real specificity), and sim.py's explain() fixed for R2 — the dopamine sentence is no longer gated on a
+row firing (so the quiet case, the one worth saying out loud, is finally reachable), the sentence/guard boundary
+agrees at `>= 0.05`, and ODOR_NAME replaces the dead `.get(o, 0.0)` default. **First action next run: `python sim.py`
+(85 s) to verify them, then commit and push.**
+Then the two fixes it never reached:
+- **S6**: correct the record. Commit 2b18266 says "two sim.py figures the change moved" — false. Re-running
+  sim.self_check() with the gain forced to 1 still prints pC1a 36 / DNp37 31 / pC1d 160 / aIPg1 37 / DNa11 50, so
+  those figures were stale BEFORE this item, from an earlier drift. Likewise the 10 Hz pC1d/DNa11 background that
+  forced the aggression assert from `quiet == 0` to `quiet <= 20` is present on the flat path too and in a
+  never-provoked control, so the relaxation papers over a pre-existing background, not this change. Add a correcting
+  commit (a one-line comment where the assert lives, and the README if it says otherwise); do not rewrite history.
+- **R3**: Readme.md:599's aIPg3 "22/15/17 Hz at 220 Hz" has no committed source (aggression.py probes 60/100 only) —
+  the exact drift mode this project keeps hitting. Add 220 to the script's drive list and fix the self-contradicting
+  "only trickles at the drives probed ... but 22/15/17 at 220 Hz". Also drop the magnitude bound from the relaxed
+  aggression assert and keep only the loop-specific invariant `aipg == 0`: the reviewer's never-provoked control hit
+  DNa11 30 Hz on background, so `quiet <= 20` will fail spuriously on another trajectory.
+- Then **re-score with both agents** (sim must clear 80; it was 62 against the old framing, and 2f40aa9 plus the
+  uncommitted work answers most of it) and **update PR #8's body** — it currently describes item 19 only.
+- Cheap, still open: `experiments/smell_steer.py` also calls enable_learning and its measurement trials run the
+  extinction branch, so its README table (Readme.md:143-145, naive/good/bad) may have moved and was NOT re-run
+  (~11 min) — run it and re-quote or confirm. Readme.md:210 "DN1a fire ~12 Hz at 25 C ... ~54 in a 35 C room" prints
+  11 and 56 on a fresh run (pre-existing drift). sim.py:763 says "floor rate" but names `recovery`.
+  experiments/dan_extinction.py:70 recomputes an `isin` over every synapse inside the per-seed loop.
+
+#### Next steps after that
+1. Finish item 20 step 2 as above (verify the uncommitted work, S6, R3, re-score, update PR #8).
+2. Backlog: a neuroscientist round is due — the backlog's remaining items are the older 1 and 4; 19 and 20 are done
+   bar the fix round.
+3. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn term
+   (item 15), rule-made escape direction (item 16).
+4. Lesson this run, as CORRECTED on 2026-12-19: a baseline must be run — AND the harness that fakes the old rule
+   must itself be checked, because a plausible-looking knob is not the old rule. `DA_REF = 1e-9` looks like "gain 1"
+   and is "gain 0 wherever no dopamine arrived". The 2-3x that was written up as the honest delta WAS the bug; the
+   flat rule gives 1.0x. Two reviewers (the 2026-12-16 simulator and the 2026-12-19 one) read the expression
+   `min(1, da/DA_REF)` and both accepted 1e-9 as flat; the code reviewer caught it by running a `gain = 1` path
+   side by side. A baseline now has to agree with the parameter it claims to be (1.00%/chunk == `extinction` 0.01),
+   and both paths are printed by experiments/dan_extinction.py so this cannot drift back.
+
+## Run 2026-12-19 10:13 (session daf276) — branch auto/2026-12-16 continued, PR https://github.com/NiloyBhattacharjee/flysim/pull/8
+Lock taken 10:13 (none present). Worktree wt-2026-12-16 reused and the day's work stayed on **auto/2026-12-16**,
+deliberately, instead of cutting auto/2026-12-19: the whole run was the unfinished item 20 step 2 fix round that
+PR #8 already describes, and splitting it across two PRs would have hidden the correction from the item it corrects.
+A new branch is the right call for the next NEW item. Main untouched.
+
+#### Item 20 step 2: dopamine-driven extinction — CLOSED (code 86, sim 88, was 84/62)
+- Commits (all pushed): 73056a3 (the uncommitted work from the cut-off run, verified by `python sim.py` exit 0
+  before committing), 8c22b42 (README extinction bullet + aIPg3/DN1a), 63737f3 (smell_steer re-run), 56a6f2b
+  (**the flat-baseline bug**), c0c2cb0 (second fix round + the command boundary).
+- **THE FINDING OF THIS RUN, and it is a retraction of a previous run's finding.** The code reviewer re-derived the
+  "flat baseline" with a literal `gain = 1` and got 1.00%/chunk for both odours (1.01-1.02x), not the 2.4-3.1x the
+  2026-12-16 simulator reported and this journal recorded as overclaim (1). Cause: `da_ref=1e-9` does not force the
+  gain to 1 — `min(1, 0/1e-9)` is **0**, so it switched extinction off at every MBON that received no dopamine that
+  chunk. Measured and now printed by the experiment: that is 33.6% of fruity's 387,159 eligible synapse-chunks and
+  80.4% of musty's 154,150. So the flat path never separated the odours at all, the registered 1.5x falsifier was
+  adequate, the README sentence 8c22b42 deleted ("all three read 1.00%/chunk") had been correct, and the headline
+  delta is 1x -> 7.7-15.9x. `fastbrain.learn` now takes `DA_REF <= 0` as the real flat rule; both paths are printed,
+  the 1e-9 one labelled "NOT flat"; the retraction is written into the script header, the docstring, the code comment
+  and the README, and the inverted entry and lesson above in this journal are struck through rather than deleted.
+  Corroboration nobody had checked: a flat rule MUST read 1.00%/chunk because that is `enable_learning(extinction=
+  0.01)`, and `odor_values()` averages over the same KC-gated set the depression hits, so pattern size cancels.
+- Clauses on the fixed code (seeds 4-6): (a) fruity 6.56 Hz vs musty 0.56 at their MBONs, 0.49/0.52/0.48 %/chunk vs
+  0.06/0.06/0.03, **7.71/8.72/15.86x against flat 1.01/1.02/1.02x** PASS; (b) and (c) now LABELLED IDENTITIES in the
+  script, the README and the verdict line (the gain is built over exactly the cells `silence()` mutes, so 0 by
+  construction, residual = `recovery`); (d) FALSIFIED as registered — the wrong odour leaves a memory at 0.02%/chunk,
+  the recovery floor, so the model IS cue-specific, through the sparse KC gate and not the odour-global dopamine.
+  Direction now stated: the gain is capped at 1, so the shipped rule is strictly SLOWER than flat for both odours;
+  the split is musty damped 16-fold, not fruity sped up.
+- Boundary bugs fixed this run (the reviewer found both): `{"cmd":"lesion","i":9e9}` raised IndexError inside
+  `silence_idx`, past `serve()`'s handler, killing the brain, and `i: -1` wrapped to the last neuron -> one guarded
+  `Sim._neuron` for pin/inspect/lesion. Then, one exception up, `{"cmd":"pin","i":1e400}` still killed it:
+  `json.loads` gives inf and `int(inf)` raises OverflowError, which `serve()` did not catch -> non-finite is a
+  ValueError in `_neuron` (self-checked with inf and nan) and `serve()` also catches ArithmeticError, covering
+  `move`'s `int(dx)`. `stim` now builds its note before mutating, so an unknown mode cannot stick.
+- README drift fixed: smell_steer's table was quoted from an N=30 run while the script's default is 20 — re-run
+  (exit 0), DNa02 one-antenna +27/+27/+28 vinegar and +28/+23/+27 fruity, and at real antenna spacing 0-2.5 Hz at
+  z < 1.5, i.e. **not significant for either odour now**, which is a slightly stronger version of the same negative.
+  aIPg3's 220 Hz figure re-measured (0/0/0 at 60, 2/2/1 at 100, 22/15/17 at 220) and the self-contradicting sentence
+  rewritten; pC1e is 3/5/5 at 220 (0/3/2 at the game's drive); DN1a reads 11 and 56, not 12 and 54. S6 (the
+  "two sim.py figures the change moved" claim) is corrected in `sim.py`'s self-check comment: those figures were
+  already stale before item 20, the flat path prints the same ones.
+- Reviewer's remaining nits, deliberately NOT fixed (both agents agreed they are not worth code): the `da` bincount
+  outside the `on.any()` guard, "Hz per synapse" phrasing, `isin` inside dan_extinction's per-seed loop,
+  `eyes.flow = None` written from the serve thread (pre-existing, one worker). One STILL OPEN and mildly wanted:
+  no `.gitattributes`, so `godot/main.gd` is CRLF only because this machine has `core.autocrlf=true` (the blob is
+  LF); `*.gd text eol=crlf` would pin it but churns the tree, so it is a separate change.
+
+#### Backlog: two new items from the neuroscientist (21, 22), both piloted before proposal
+- **Item 21, APL keeps her smell sparse** (Lin et al. 2014, Nat Neurosci 17:559). APL 2 cells, GABA, KC->APL +116,878
+  / APL->KC -98,654 — the biggest reciprocal loop outside the optic lobe, and it appears in NO file in the repo.
+  Pilot: fruity KC share 7.2% -> 24.7% with APL silenced, fruity/musty KC Jaccard 0.004 -> 0.046, and punishing
+  fruity spills onto the SIMILAR odour 3.4x harder with APL off but barely onto the dissimilar one. This is the
+  mechanism behind item 20's "the specificity is the sparse KC gate", so it should be next.
+- **Item 22, object fixation LC10d -> AOTU025 -> DNa02** (Ribeiro et al. 2018, Cell 174:607). Pilot: LC10d left
+  75 Hz -> DNa02 92/90/88 L and 0 R, and it MIRRORS on the right — **the first sensory input in this project that
+  crosses TURN_HZ on its own** (smell managed 0-2.5 Hz, wind 0, heat 0-4). LPLC2 pushes the other way from the same
+  eye. Caveat: Ribeiro tested males/courtship, v783 is female, and vision.py does not currently feed LC10 at all.
+- Rejected after pilot, each one line in the journal: song -> receptivity (JO-A/B leave vpoEN and every pC1 at 0 Hz)
+  and antennal-lobe gain control (silencing all 429 ALLNs RAISES DM1_lPN at low drive — the opposite of divisive
+  normalisation; the compression present is LIF saturation).
+
+#### Next steps
+1. Start a NEW branch auto/YYYY-MM-DD from origin/main for item 21 (APL): it is self-contained, the pilot numbers are
+   strong, and it explains a claim the README already makes.
+2. PR #8's body is updated with item 20 step 2 and this run's retraction. Do not merge; the user approves merges.
+3. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn term
+   (item 15), rule-made escape direction (item 16).
+4. Process lesson, stronger than the one it replaces: when a reviewer reports that the OLD rule behaves differently
+   from what the code says, re-derive the old rule the dumbest possible way (a literal constant) before writing the
+   delta anywhere. Two independent science reviewers accepted `1e-9` as "gain 1" from reading the expression.
+
+### Item 21: APL keeps her smell sparse — BUILT, POSITIVE on sparseness / NEGATIVE on discrimination
+### (code 88, sim 84 after round 2; round 3 applied but NOT re-scored — the 5-hour token limit killed both checkers)
+Branch **auto/2026-12-19** (worktree wt-2026-12-19, cut from origin/main 619cf30), PR
+https://github.com/NiloyBhattacharjee/flysim/pull/9 "APL keeps her smell sparse: a ceiling, not a discriminator".
+Main untouched. Nine commits, all pushed: 9654972 (experiments/apl_sparse.py, prediction registered first),
+ad915ca (sim.py chart rows + lesion toggle + explain() + self-check, godot/main.gd), 03209db (README bullet),
+972298b + 88e6e40 + 8fdc3de (fix round 1), 7e9972f + 3dc5c68 + f61de37 (fix round 2).
+
+**The result, in the shape both checkers agreed on: this model reproduces Lin et al. 2014's SPARSENESS finding and
+does NOT reproduce their DISCRIMINATION finding.**
+- Registered clauses (seeds 7-9, fresh; the pilot used 1-3 and replicated): (a) fruity KC share 7.26/7.17/7.51% ->
+  24.61/24.72/24.59% with APL silenced (x3.39/3.45/3.27), APL itself 170/171/170 Hz — PASS and it SURVIVES every
+  control; (b) fruity/musty Jaccard 0.007 -> 0.045 — PASS as registered, **SUPERSEDED**; (c) after 20 punish chunks
+  |vinegar| 0.15 -> 0.45 while |musty| stays <= 0.07 — PASS as registered, **SUPERSEDED**.
+- **What killed (b) and (c): a dose-matched control the simulator demanded and the developer then built into the
+  script.** With APL ALIVE, raising the smell's concentration: 150 Hz -> 6.79% of KCs / vinegar -0.15; 400 -> 9.29%
+  / -0.21; 800 -> 12.08% / -0.25; 1600 -> 13.66% / -0.29. With APL SILENCED at 65 Hz -> 12.74% / -0.25. At matched
+  KC share (12.1% alive vs 12.7% silenced) the memory spill is IDENTICAL, -0.25 vs -0.25. The same control applied
+  to (b): Jaccard alive 0.0054 -> 0.0264 over the same concentration ladder, and every row sits BELOW the chance
+  overlap of independent sets of those sizes (0.25-0.47x alive, 0.31-0.60x silenced). So the spill and the
+  decorrelation are functions of HOW MANY Kenyon cells fire, not of APL, and the similar/dissimilar dissociation is
+  template overlap chosen in lab.py before the run (fruity 208 KCs, vinegar 187 sharing 19, musty 81 sharing **0** —
+  lab.py:38's own comment says so, so clause (c)'s dissimilar arm was settled before it was measured).
+- **What survives, and it is a real connectome result: APL imposes a CEILING.** No concentration reaches the silenced
+  share with APL intact — 11x the drive buys 6.8% -> 13.7%, against 24.6% silenced at the ordinary 150 Hz. A gain
+  change can be out-shouted by a stronger smell; a ceiling cannot.
+- **The lesion is wider than the loop, and both figures are printed.** A surgical cut of APL->KC synapses only (APL
+  still alive and firing 263/260/264 Hz, faster than its intact 170, as a cell relieved of its own feedback should)
+  gives 20.44/20.32/20.61%, x2.8 — against x3.4 for silencing the whole cell. APL's 110,784 output synapses are 89%
+  onto KCs; the rest are DPM 1,937 (and DPM->KC is +9,280 excitatory, so disinhibited DPM carries much of the
+  difference), MBON05 1,084, MBON22 613, MBON06 393, MBON07 349, MB-C1 299. x2.8 is the loop figure everywhere now;
+  x3.4 is labelled as what the game's toggle does.
+- Connectome, re-derived independently from the parquet by the simulator: APL 2 cells (one per side), top_nt gaba,
+  KC->APL +116,878, APL->KC -98,654, KC 5,177 over 11 types. KC|APL 215,532 is the biggest reciprocal pair in the
+  whole connectome under both metrics (sum and min), ahead of Mi1|Pm01 179,601 and Tm1|L2 178,493 — the earlier
+  "after the optic lobe" hedge was wrong in the fly's favour and is gone.
+- Honest negatives recorded besides the discrimination one: this is NOT concentration invariance (50->400 Hz is
+  x3.9/3.7 with APL and x4.2/3.9 without — APL moves the level, not the slope), and the dose table runs 0.56% to
+  10.64%, so the old "holds the whole range inside the published 5-10%" claim is gone.
+- Game: APL's rate and the live KC share are chart rows (percentage rows drawn 0-30% at both chart sites), the APL
+  toggle is a **lesion** entry not a STIM entry (adding it to STIM would have put its 2 cells into live_start's
+  Poisson targets and shifted the seeded RNG stream for every later self-check — the developer caught this by
+  running `git show HEAD:sim.py` before blaming its own code), one explain() line quoting the GAME's own figures
+  (2.8% -> 14.9%, 5.2x in a 50 ms chunk, not the experiment's 1 s figures), and a self-check asserting both.
+- Regressions green every round: sim.py exit 0 with virgin 424/334, mated 720/298, score 2400; lab.py, fastbrain.py,
+  vision.py exit 0; main.gd CRLF clean (2918 lines, 0 bare LF).
+
+#### OPEN — the next run starts here
+1. **Round 3 (commits 7e9972f, 3dc5c68, f61de37) was never re-scored.** Both checkers were mid-re-check when the
+   5-hour token limit hit at ~12:29 on 2026-12-19 and both died. The scores on record (code 88, sim 84) are from
+   BEFORE those three commits, and both were already over the bar then; round 3 only applied the must-fixes they
+   had just listed. **First action next run: re-check round 3 with a fresh reviewer and simulator** — specifically
+   that the per-clause verdict token ("PASS (a) / PASS-SUPERSEDED (b) / PASS-SUPERSEDED (c)") matches what the
+   script prints, that the chance-normalised Jaccard block is honest, that the saturation claim ("the whole effect
+   at a matched share, 47% at the reachable maximum") is computed rather than hardcoded, and the CRLF count.
+2. PR #9's body was rewritten by the developer to lead with the corrected finding; re-read it after the re-check and
+   correct it if the re-check moves anything. Do not merge: the user approves merges.
+3. Backlog: **item 22** (object fixation LC10d -> AOTU025 -> DNa02) is next and is the strongest item on the list —
+   the pilot has DNa02 at 92/90/88 Hz ipsilateral and 0 contralateral, MIRRORED on both sides, which would be the
+   first sense in this project to cross TURN_HZ on its own. Caveats already logged: Ribeiro tested males/courtship
+   and v783 is female, and vision.py does not currently feed LC10 at all.
+4. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn term
+   (item 15), rule-made escape direction (item 16).
+5. Process note worth keeping, from this item: the checker's "matched-share control" is the move that turned a clean
+   PASS into an honest half-negative, and it generalises — whenever a lesion changes HOW MUCH of something fires,
+   ask whether a plain intensity change with the lesion absent reproduces the effect. Three of this item's four
+   headline claims failed that test; the fourth (the ceiling) is the one worth keeping.
