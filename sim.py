@@ -783,7 +783,8 @@ class Sim:
                               'the smell with no brake: you have silenced APL, so about five times as many Kenyon '
                               'cells fire (2.8% -> 14.9% in the self-check) and a memory of one smell spills onto '
                               'the next. It spills because more Kenyon cells fire, not because APL guards memories: '
-                              'a stronger smell with APL intact spills just as far (experiments/apl_sparse.py).'))
+                              'a stronger smell with APL intact spills as far at the same Kenyon-cell share '
+                              '(experiments/apl_sparse.py).'))
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
             # rows actually firing now (the discipline the musty-dopamine line above uses)
