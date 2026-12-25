@@ -715,11 +715,12 @@ What is added on top, and labelled as such in the game:
   56.5 -> 14.0 Hz, bit-identical across seeds; at 10x the background the gap survives on 2 of 3 seeds and vanishes on
   the third, so how much gain you measure depends on how loud the background is, while its existence does not.
   **The pre-registered negative survives, and the control that saved it is not one that was registered.** Swept 0.90
-  to 1.10x threshold, from 0.94x up the loop sits at 35-60 Hz 500 ms after the provocation stops while the cut
-  condition is at 0-20 — which reads exactly like a latch, and at 0.94x it passed both registered halves (stays up
-  when the drive goes, dies when the edge is cut). It is not one. Run the same bias with **no provocation ever** and
-  the loop climbs to the same 44/43/34 Hz within a second, and at 0.90x and 1.06x it falls back out of the up-state
-  by itself mid-run. That is one noisy fixed point, which noise finds and noise leaves — not two states, and nothing
+  to 1.10x threshold, from 0.94x up the loop reads 34-61 Hz in the last 300 ms of the half second after the
+  provocation stops, against 6-20 Hz with the return edge cut — which reads exactly like a latch, and at 0.94x it
+  passed both registered halves (stays up when the drive goes, dies when the edge is cut; by 1.02x the cut condition
+  is itself at 23-36 Hz, which is the bias firing the cells and not the loop). It is not a latch. Run the same bias
+  with **no provocation ever** and the loop climbs to the same 44/49/34 Hz within a second, and at 0.90x, 1.06x and
+  1.10x it falls back out of the up-state by itself mid-run. That is one noisy fixed point, which noise finds and noise leaves — not two states, and nothing
   that remembers being provoked. A third clause, that cutting aIPg2's +10-synapse return should move pC1d by <= 10%,
   could not be tested as written: it moves it +16/-2/-18% while the whole-loop condition itself spreads 23% over the
   three seeds, so the threshold was below this simulation's own noise (averaged over the seeds it is -1.4%, against

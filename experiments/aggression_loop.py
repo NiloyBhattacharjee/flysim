@@ -52,11 +52,13 @@ RESULT (seeds 4-6, mean Hz per type; the table this prints has it all):
       so a 10% per-seed threshold cannot be met by anything. Averaged over the three seeds it is -1.4% against
       the aIPg1 edge's -76%, so the specificity holds and the registered test does not.
   (d) PASS: the pre-registered negative stands, and the QUIET control is what saved it. From 0.94 to 1.10 x V_TH
-      the loop sits at 35-60 Hz 500 ms after the drive stops while the cut condition is at 0-20 Hz, which looks
-      like a latch, and at 0.94 x V_TH it passed both registered halves. It is not one: with NO provocation ever,
-      the same bias climbs to the same rate within a second (0.94 x V_TH: 44/43/34 Hz in the last chunks), and at
-      0.90 and 1.06 x V_TH it drops back out of the up-state on its own mid-run. The biased loop has ONE high
-      fixed point that noise alone finds and noise alone leaves; no setting remembers a provocation.
+      the loop reads 34-61 Hz in the last 300 ms of the half second after the drive stops, against 6-20 Hz with the
+      return edge cut at 0.94-0.98 x V_TH - which looks like a latch, and at 0.94 x V_TH it passed both registered
+      halves. (Above 1.00 x V_TH the cut condition climbs to 23-36 Hz: the bias firing the cells by itself, which
+      is what clause (ii) is for.) It is not a latch: with NO provocation ever the same bias climbs to the same
+      rate within a second (0.94 x V_TH: 44/49/34 Hz over the last 300 ms), and at 0.90, 1.06 and 1.10 x V_TH it
+      drops back out of the up-state on its own mid-run. The biased loop has ONE high fixed point that noise alone
+      finds and noise alone leaves; no setting remembers a provocation.
   Background: the (a) result is not an artefact of it. With the background off the same two conditions read
   56.5 -> 14.0 Hz (-75%, and bit-identical across seeds, which is the point of having one). At 10x IDLE_HZ the
   whole loop falls to 10.5/31.0/17.0 against 10.5/11.0/2.0 cut - the gap survives on 2 of 3 seeds and vanishes on
