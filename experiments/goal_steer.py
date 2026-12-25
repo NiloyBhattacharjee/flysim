@@ -50,7 +50,40 @@ FALSIFIED if either direction is below 60 Hz, or the asymmetry is over 25%, or t
 2 or more of the 8 seeds. Specificity is read out too (DNp01, DNp09, MDN, DNa01), and the one free parameter is the
 rule's 20-75 Hz band, which is NOT tuned to make a clause pass: it is the band the prediction was registered with.
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\goal_steer.py      (about 10 minutes)
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\goal_steer.py      (about 15 minutes)
+
+RESULT (2026-12-25, seeds 1-8; the table this prints has every figure). (a), (b) and (c) PASS and the
+pre-registered negative (d) HOLDS. The wiring re-checked here first: PFL3 left -> DNa02 right +258, PFL3 right ->
+DNa02 left +238, both ipsilateral edges exactly 0, and PFL3 is 24 cells, 12 a side.
+  (a) PASS. Contralateral DNa02 92 +-3 Hz at -135 and -45 degrees, 101 +-4 at -90, 81 +-4 at +135 and +45, 90 +-3
+      at +90; the worst single seed is 74 Hz, against the 60 the clause asks for, and the IPSILATERAL DNa02 was
+      0.0 Hz in 48 of 48 runs - not low, silent. DNp01, DNp09 and MDN are 0 throughout and DNa01 reaches 17-22 Hz,
+      so this is a steering command and nothing else.
+  (b) PASS, and it is the point of the item: mirrored errors agree to 12% (45 deg), 11% (90) and 12% (135). Every
+      other steering channel in this game is lopsided - LC10d 1.7x, LC10a 3.1x, smell left-only, vision +57 Hz
+      left against -10 right - so PFL3 is the first one here that steers both ways evenly.
+  (c) PASS as registered, with one honest limit that must ship with it. Registered doses: a fruity smell at 150 Hz
+      pulls DNa02 L-R to +52.2 and a 75 Hz goal the other way takes it to -70.5, the sign flipped in 8/8 seeds and
+      past TURN_HZ in 8/8 (the smell alone never was: 0/8); the mote at LC10d 75 Hz pulls -57.6 and the goal takes
+      it to +71.5, flipped 8/8. At the GAME's own doses, a fruity patch beside her left (+28.4) flips to -81.5 in
+      8/8 - but the mote at the game's dose does NOT flip: out to her left it drives DNa02 L-R to +127.2, and the
+      goal only pulls that back to +74.8, in 0/8 seeds. So the goal beats a smell outright and beats the mote only
+      at the pilot's dose. The game's mote is twice the goal's strength and still wins; she keeps her goal
+      everywhere else.
+  (d) HOLDS: nothing in the connectome sets a PFL3 that steers. EPG at 150 Hz leaves PFL3 at 1.9 Hz averaged over
+      the 12 cells a side - the registered "under 5 Hz" - though its BUSIEST cell reaches 12 Hz (17 at the loudest
+      seed), so the registered line holds on the population mean and not on the busiest cell, and that is said
+      here rather than quietly fixed by picking a readout. It does not carry a heading either way: EPG driven on
+      the left alone gives PFL3 L/R 8/5 and on the right alone 0/5, which does not follow the driven side. Delta7
+      is indeed the reason - silence it and EPG wakes PFL3 to 28/34 Hz, 16% apart, awake but with no direction.
+      hDeltaA, hDeltaI and PFNp at 150 Hz wake PFL3 to 82/70, 56/60 and 81/75 Hz (16%, 7%, 8% apart, symmetric as
+      registered) and leave DNa02 at L-R +36, +31 and +35 - the game's standing LEFT bias, not a goal. The
+      published goal cells cannot do it: FC2B at 150 Hz gives PFL3 0.4 Hz despite +785 synapses, FC2A 9/15, FC2C
+      0/2. Over the whole upstream panel the largest |DNa02 L-R| is 44 Hz, under the game's TURN_HZ of 60: none of
+      it would move her legs. So the bearing-error -> PFL3 map stays a RULE.
+  The predicted degeneracy showed up exactly as registered: facing EXACTLY away from the goal, the rule gives its
+  20 Hz floor, DNa02 L-R reads +55.1 Hz and that is under TURN_HZ in 8/8 seeds, so she does not turn. Backlog item
+  27 (PFL2) is the thing that would fix it.
 """
 import math
 
@@ -72,18 +105,184 @@ def goal_sides(err):
         return 0.0, 0.0
     hz = GOAL_MIN + (GOAL_MAX - GOAL_MIN) * abs(math.sin(err))
     return (0.0, hz) if err < 0 else (hz, 0.0)
+# the rule's own arithmetic, before any brain: symmetric by construction, so only the BRAIN can break clause (b)
+for _e in (45, 90, 135):
+    assert goal_sides(math.radians(_e))[0] == goal_sides(math.radians(-_e))[1], _e
+    assert GOAL_MIN <= max(goal_sides(math.radians(_e))) <= GOAL_MAX, _e
+assert goal_sides(0) == (0.0, 0.0) and goal_sides(math.radians(22)) == (0.0, 0.0), 'on course: PFL3 silent'
+assert goal_sides(math.radians(-90)) == (0.0, GOAL_MAX), 'goal out to her left -> the RIGHT PFL3 (crossed)'
+assert abs(max(goal_sides(math.pi)) - GOAL_MIN) < 1e-9, 'facing exactly away: the floor, and no side to prefer'
+
+import numpy as np
+from fastbrain import FastBrain, _seed, W_SYN
+from lab import World, SENSOR_TYPES, TURN_HZ, FRUITY
+
+SEEDS, MS = range(1, 9), 1000
+ERRS = (45, 90, 135)                                     # the game's 8-way heading, off course, both signs
+READ = ('DNa02', GOAL_TYPE, 'Delta7', 'DNa01', 'DNp01', 'DNp09', 'MDN')
+UPSTREAM = ('EPG', 'Delta7', 'hDeltaA', 'hDeltaI', 'PFNp', 'FC2A', 'FC2B', 'FC2C')
+b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')   # the game's default brain
+b.live_start([GOAL_TYPE, *UPSTREAM, *SENSOR_TYPES])
+assert all(t in b.live_types for t in (GOAL_TYPE, *UPSTREAM)), 'live_start drops unknown types silently'
+sel = lambda t, k: b.groups[t][b.side[b.groups[t]] == k]
+mx = lambda r, t, k: r[sel(t, k)].max(initial=0)
+col = lambda a, t, k: a[:, 2 * READ.index(t) + (k == 'right')]
+
+print('cells: ' + ', '.join(f'{t} {len(b.groups[t])} ({len(sel(t, "left"))} L / {len(sel(t, "right"))} R)'
+                            for t in (GOAL_TYPE, 'DNa02', *UPSTREAM)))
+assert len(b.groups[GOAL_TYPE]) == 24 and len(sel(GOAL_TYPE, 'left')) == 12, 'PFL3 is not the 24 cells the pilot saw'
+assert len(b.groups['DNa02']) == 2, 'DNa02 is one cell a side'
+SRC = np.repeat(np.arange(b.n), np.diff(b.ptr))          # presynaptic cell of every synapse (clock_ring.py)
+syn = lambda a, c: int(round((b.w0[np.isin(SRC, a) & np.isin(b.post, c)] / W_SYN).sum()))
+cross = {(k, o): syn(sel(GOAL_TYPE, k), sel('DNa02', o)) for k in ('left', 'right') for o in ('left', 'right')}
+print('wiring (signed synapses): ' + ', '.join(f'PFL3 {k} -> DNa02 {o} {v:+d}' for (k, o), v in cross.items())
+      + f'; EPG -> PFL3 {syn(b.groups["EPG"], b.groups[GOAL_TYPE]):+d}, '
+        f'Delta7 -> PFL3 {syn(b.groups["Delta7"], b.groups[GOAL_TYPE]):+d}, '
+        f'FC2B -> PFL3 {syn(b.groups["FC2B"], b.groups[GOAL_TYPE]):+d}')
+assert cross[('left', 'left')] == 0 and cross[('right', 'right')] == 0, ('PFL3 is not purely crossed here', cross)
 
 
-if __name__ == '__main__':
-    d = math.degrees
-    for e in (0, 10, 22, 23, 45, 90, 135, 179, 180, 181, -45, -90, -135):
-        print(f'error {e:+4.0f} deg -> PFL3 L/R {goal_sides(math.radians(e))[0]:5.1f} / '
-              f'{goal_sides(math.radians(e))[1]:5.1f} Hz')
-    assert goal_sides(0) == (0.0, 0.0) and goal_sides(math.radians(22)) == (0.0, 0.0), 'on course: PFL3 silent'
-    assert goal_sides(math.radians(-90)) == (0.0, GOAL_MAX), 'goal out to her left -> the RIGHT PFL3 at full rate'
-    assert goal_sides(math.radians(90)) == (GOAL_MAX, 0.0), 'and mirrored'
-    for e in (45, 90, 135):                                    # the rule itself is symmetric; the brain is the test
-        assert goal_sides(math.radians(e))[0] == goal_sides(math.radians(-e))[1], e
-        assert GOAL_MIN <= max(goal_sides(math.radians(e))) <= GOAL_MAX, e
-    assert abs(max(goal_sides(math.pi)) - GOAL_MIN) < 1e-9, 'facing exactly away: the floor rate, and no side to prefer'
-    print('rule self-check PASS (the measurement is not in this commit: the prediction is registered first)')
+def run(rates):
+    """1 s from rest per seed. Returns seeds x (left, right busiest cell) for every type in READ, then PFL3's
+    POPULATION mean per side: DNa02 is one cell a side, but PFL3 is 12, and the two readouts disagree below."""
+    out = []
+    for s in SEEDS:
+        _seed(s)
+        b.rest()
+        r = b.live_step(rates, MS)
+        out.append([mx(r, t, k) for t in READ for k in ('left', 'right')]
+                   + [r[sel(GOAL_TYPE, k)].mean() for k in ('left', 'right')])
+    return np.array(out)
+
+
+def show(name, rates):
+    a = run(rates)
+    l, r = col(a, 'DNa02', 'left'), col(a, 'DNa02', 'right')
+    other = '  '.join(f'{t} {max(col(a, t, "left").max(), col(a, t, "right").max()):3.0f}'
+                      for t in ('DNa01', 'DNp01', 'DNp09', 'MDN'))
+    print(f'{name:40s} PFL3 {col(a, GOAL_TYPE, "left").mean():5.1f}/{col(a, GOAL_TYPE, "right").mean():5.1f}  '
+          f'DNa02 L {l.mean():6.1f} +-{l.std(ddof=1):4.1f}  R {r.mean():6.1f} +-{r.std(ddof=1):4.1f}  '
+          f'L-R {(l - r).mean():+7.1f}   max {other}', flush=True)
+    return a
+
+
+def goal_rates(deg):
+    """The RULE: a goal `deg` degrees off her course (+ = out to her right on the y-down map) -> PFL3 rates."""
+    l, r = goal_sides(math.radians(deg))
+    return {GOAL_TYPE + '@left': l, GOAL_TYPE + '@right': r}
+
+
+def world(mote=None, smell=None):
+    """The game's own input (lab.World.senses()), facing east: `smell` places that odour one cell to her LEFT,
+    `mote` is its map bearing in radians (-pi/2 is straight out to her left)."""
+    w = World()
+    w.heading, w.mote = 0, mote
+    if smell:
+        fx, fy = w.fly
+        w.place(fx, fy - 1, smell)
+    return w.senses()
+
+
+# ---- (a) and (b): the rule's six bearing errors, and whether the two directions agree
+print(f'\n{len(list(SEEDS))} seeds, {MS} ms from rest. The goal is a RULE (goal_sides); everything after PFL3 is wiring.')
+goal = {e: show(f'goal {e:+4.0f} deg off course (PFL3 L/R '
+                f'{goal_sides(math.radians(e))[0]:.0f}/{goal_sides(math.radians(e))[1]:.0f})', goal_rates(e))
+        for e in (-135, -90, -45, 45, 90, 135)}
+goal[180] = show('goal 180 deg: facing exactly away (floor)', goal_rates(180))     # predicted degeneracy, not a clause
+contra = lambda e: col(goal[e], 'DNa02', 'right' if e > 0 else 'left')      # PFL3 is crossed: + error drives PFL3 L
+ipsi = lambda e: col(goal[e], 'DNa02', 'left' if e > 0 else 'right')
+a_ok = all((contra(e) >= 60).all() and (ipsi(e) < 5).all() for e in goal if abs(e) in ERRS)
+asym = {e: abs(contra(e).mean() - contra(-e).mean()) / max(contra(e).mean(), contra(-e).mean()) for e in ERRS}
+b_ok = all(v < 0.25 for v in asym.values())
+
+# ---- (c) does the goal override what she smells and what she sees?
+# Each pair is the conflict alone, then the same with a 75 Hz goal pulling the other way. Pilot doses first
+# (what the prediction was registered on), then the game's own doses through World.senses().
+print('\nconflicts: the pull alone, then the same with a 75 Hz goal the other way')
+FRUITY_HZ = {t: 150 for t in FRUITY}                                      # the pilot's dose, not the game's SMELL_HZ
+conflict = {
+    'fruity 150 (pulls left)': (FRUITY_HZ, 90),                           # goal out to her RIGHT -> PFL3 left
+    'mote LC10d right 75 (pulls right)': ({'LC10d@right': 75}, -90),      # goal out to her LEFT  -> PFL3 right
+    'game: fruity patch beside her left': (world(smell='fruity'), 90),
+    'game: mote out to her left (150/45)': (world(mote=-math.pi / 2), 90),
+}
+flips = {}
+for name, (rates, deg) in conflict.items():
+    base = show(name, rates)
+    both = show(f'  + goal {deg:+.0f} deg ({"PFL3 left" if deg > 0 else "PFL3 right"} 75)', {**rates, **goal_rates(deg)})
+    d0 = col(base, 'DNa02', 'left') - col(base, 'DNa02', 'right')
+    d1 = col(both, 'DNa02', 'left') - col(both, 'DNa02', 'right')
+    flips[name] = (d0, d1, d0 * d1 < 0)
+    print(f'  ^ L-R {d0.mean():+.1f} -> {d1.mean():+.1f}: sign flipped in {(d0 * d1 < 0).sum()}/{len(d0)} seeds; '
+          f'past TURN_HZ ({TURN_HZ}) after the goal in {(np.abs(d1) >= TURN_HZ).sum()}/{len(d1)} '
+          f'(before: {(np.abs(d0) >= TURN_HZ).sum()}/{len(d0)})')
+REGISTERED = ('fruity 150 (pulls left)', 'mote LC10d right 75 (pulls right)')
+c_ok = all(flips[n][2].all() for n in REGISTERED)
+
+# ---- (d) the PRE-REGISTERED NEGATIVE: can anything in the connectome set the goal?
+print('\n(d) the negative: what the connectome can and cannot do to PFL3')
+neg = {f'{t} 150': show(f'{t} 150 Hz', {t: 150}) for t in UPSTREAM if t != 'Delta7'}
+# one EPG side at a time: if PFL3's lateralisation followed the driven side it would be carrying a heading. The
+# whole-population drive above cannot carry one by construction (every wedge at once), so this is the control that
+# matters for "can the connectome set a goal".
+neg.update({f'EPG {k} 150': show(f'EPG {k} 150 Hz', {f'EPG@{k}': 150}) for k in ('left', 'right')})
+b.silence(['Delta7'])
+# Delta7 is the reason EPG cannot wake PFL3: +671 synapses from EPG against -1833 from Delta7. With the inhibitor
+# gone, does EPG get through - and if it does, does it get through with a SIDE? (The bare silence is the control
+# that nothing else is driving: with no input at all this brain is silent.)
+neg['Delta7 off, EPG 150'] = show('Delta7 silenced + EPG 150 Hz', {'EPG': 150})
+neg['Delta7 off, nothing'] = show('Delta7 silenced, nothing driven', {})
+b.silence(['Delta7'], False)
+pfl = lambda a: (col(a, GOAL_TYPE, 'left'), col(a, GOAL_TYPE, 'right'))   # busiest PFL3 cell a side
+pavg = lambda a: (a[:, -2], a[:, -1])                                     # the 12 cells a side, averaged
+lop = lambda v: abs(v[0].mean() - v[1].mean()) / max(v[0].mean(), v[1].mean(), 1e-9)
+steer = lambda a: col(a, 'DNa02', 'left') - col(a, 'DNa02', 'right')
+# The registered line was "EPG at 150 Hz leaves PFL3 under 5 Hz", and it did not say WHICH readout. On the
+# population mean (the pilot's) it holds; on the busiest cell it does not. Both are printed, neither is hidden.
+quiet = {n: (max(v.mean() for v in pavg(neg[n])), max(v.max() for v in pfl(neg[n]))) for n in ('EPG 150', 'FC2B 150')}
+# usable = woken to a rate in the band the RULE works in (GOAL_MIN up), i.e. a drive that could actually steer
+woke = {n: a for n, a in neg.items() if max(v.mean() for v in pfl(a)) >= GOAL_MIN}
+lateral = {n: lop(pfl(a)) for n, a in woke.items() if lop(pfl(a)) >= 0.25}
+# the decisive one, and the only readout the player ever sees: does any of it reach the legs?
+drives = {n: steer(a) for n, a in neg.items() if (np.abs(steer(a)) >= TURN_HZ).any()}
+d_ok = all(m < 5 for m, _ in quiet.values()) and not lateral and not drives
+
+print()
+for label, ok in (('(a) contra DNa02 >= 60 Hz and ipsi < 5 Hz, 8/8, at all six errors', a_ok),
+                  (f'(b) mirrored errors within 25%: ' + ', '.join(f'{e} deg {100 * v:.0f}%' for e, v in asym.items()), b_ok),
+                  ('(c) a 75 Hz goal flips the registered smell and mote conflicts, 8/8', c_ok),
+                  ('(d) the negative holds: nothing in the connectome sets a PFL3 that steers', d_ok)):
+    print(('PASS  ' if ok else 'FAIL  ') + label)
+print(f'(a) contra DNa02 per error: ' + ', '.join(f'{e:+4d} deg {contra(e).mean():.0f} +-{contra(e).std(ddof=1):.0f} '
+                                                  f'(min {contra(e).min():.0f}, ipsi max {ipsi(e).max():.0f})'
+                                                  for e in (-135, -90, -45, 45, 90, 135)))
+print(f'    facing exactly away (180 deg, the predicted degeneracy): DNa02 L-R '
+      f'{(col(goal[180], "DNa02", "left") - col(goal[180], "DNa02", "right")).mean():+.1f} Hz, '
+      f'past TURN_HZ in {(np.abs(col(goal[180], "DNa02", "left") - col(goal[180], "DNa02", "right")) >= TURN_HZ).sum()}'
+      f'/{len(SEEDS)} seeds')
+print('(d) "PFL3 under 5 Hz": ' + ', '.join(f'{n} {m:.1f} Hz on the 12 cells a side, {c:.0f} Hz on the busiest '
+                                                f'cell' for n, (m, c) in quiet.items())
+      + ' - the registered line holds on the population mean (the pilot\'s readout) and NOT on the busiest cell')
+print('    woken to the rule\'s own band (busiest cell >= ' + f'{GOAL_MIN:.0f} Hz): '
+      + ', '.join(f'{n} (L/R {pfl(a)[0].mean():.0f}/{pfl(a)[1].mean():.0f}, {100 * lop(pfl(a)):.0f}% apart, '
+                  f'DNa02 L-R {steer(a).mean():+.0f})' for n, a in woke.items()))
+print('    one EPG side at a time: ' + ', '.join(
+    f'EPG {k} -> PFL3 L/R {pfl(neg[f"EPG {k} 150"])[0].mean():.0f}/{pfl(neg[f"EPG {k} 150"])[1].mean():.0f}'
+    for k in ('left', 'right')) + ' - if PFL3 carried a heading this would follow the driven side')
+print('    nothing upstream reaches the legs: max |DNa02 L-R| over every condition above '
+      f'{max(abs(steer(a).mean()) for a in neg.values()):.0f} Hz, against TURN_HZ {TURN_HZ}'
+      + ('' if not drives else ' - EXCEPT ' + ', '.join(drives)))
+if lateral:
+    print('    lopsided but far under the rule\'s own rates: ' + ', '.join(
+        f'{n} {100 * v:.0f}% apart' for n, v in lateral.items()))
+print('PASS' if a_ok and b_ok and c_ok and d_ok else 'FAIL (see which line)')
+
+# The registered falsifiers, asserted - this script is its own self-check.
+for e in (-135, -90, -45, 45, 90, 135):
+    assert (contra(e) >= 60).all(), (f'FALSIFIER: goal {e} deg leaves the contralateral DNa02 under TURN_HZ',
+                                     contra(e))
+assert max(asym.values()) <= 0.25, ('FALSIFIER: the two directions are more than 25% apart', asym)
+for n in REGISTERED:
+    assert flips[n][2].sum() > len(SEEDS) - 2, (f'FALSIFIER: {n} was not flipped in 2 or more of 8 seeds', flips[n])
+assert not drives, ('(d) falsified, and that is a POSITIVE finding: something upstream of PFL3 steers DNa02 past '
+                   'TURN_HZ by itself - the connectome setting its own goal', {n: v.mean() for n, v in drives.items()})
