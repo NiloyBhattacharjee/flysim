@@ -2224,7 +2224,7 @@ func draw_charts() -> void:
     # top left: commands to its body, last 10 s, one shared Hz scale
     chart_text(c, Vector2(0, 12), "COMMANDS TO ITS BODY   last 10 s, 0-%d Hz (rows marked %% : 0-%d%%)" % [int(CMD_MAX), int(PCT_MAX)])
     var by := 240.0                                            # the regions chart below: command rows shrink to fit above it
-    var per := ceili(cmd_hist.size() / 2.0)                    # two columns: 26 rows don't fit one at a readable height
+    var per := ceili(cmd_hist.size() / 2.0)                    # two columns: 34 rows don't fit one at a readable height
     var cw := half / 2.0
     var rh := minf(26.0, (by - 40.0) / maxf(1.0, per))
     for k in range(cmd_hist.size()):
