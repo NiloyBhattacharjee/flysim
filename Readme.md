@@ -701,6 +701,29 @@ What is added on top, and labelled as such in the game:
   (pC1d -> pC1e is only +25 synapses), so the aIPg half the game shows is really aIPg1 and aIPg2; no published
   function was found for DNa11, so it is a readout, not a claim; DNa11 moves nothing (no nerve cord); and the game has
   no rival, so the provocation is scripted and the fighting is not simulated.
+- **Aggression, part two: the loop's gain is real, and it still latches nothing.** pC1d <-> aIPg1 is the one
+  genuinely reciprocal edge in the group — pC1d -> aIPg1 +377 synapses and aIPg1 -> pC1d +179, against aIPg2's +10
+  return — so the negative above left a question open: while something is holding the loop up, is the recurrence
+  load-bearing, and is there any setting where it latches? `experiments/aggression_loop.py` (seeds 4-6, mean Hz,
+  both loop cells held at 1.02x threshold by a slow bias current, everything against a Poisson background of
+  `mind.IDLE_HZ` on every central cell so no run is deterministic). **The gain is the connectome's**: pC1d runs
+  45.0/55.5/55.5 Hz with the loop whole and 11.0/13.5/13.5 Hz with the aIPg1 -> pC1d edge alone cut — -76% in 3/3 —
+  and silencing aIPg1 outright gives 11.0/13.5/13.0, within 0.5 Hz of cutting that one edge, so what is lost is the
+  projection and not the cell. aIPg1 falls 38.3/46.7/45.7 -> 17.7/19.3/19.6 Hz and DNa11 12.5/12.0/13.5 -> 1.5/1.5/2.5,
+  an 8x drop and not an off switch: aIPg1 -> DNa11 is 0 synapses, so DNa11 hangs off pC1d's +215 and pC1d still fires
+  11-13 Hz on its own bias (the registered "0-1 Hz" was wrong by 1.5 Hz). With the background off the same pair reads
+  56.5 -> 14.0 Hz, bit-identical across seeds; at 10x the background the gap survives on 2 of 3 seeds and vanishes on
+  the third, so how much gain you measure depends on how loud the background is, while its existence does not.
+  **The pre-registered negative survives, and the control that saved it is not one that was registered.** Swept 0.90
+  to 1.10x threshold, from 0.94x up the loop sits at 35-60 Hz 500 ms after the provocation stops while the cut
+  condition is at 0-20 — which reads exactly like a latch, and at 0.94x it passed both registered halves (stays up
+  when the drive goes, dies when the edge is cut). It is not one. Run the same bias with **no provocation ever** and
+  the loop climbs to the same 44/43/34 Hz within a second, and at 0.90x and 1.06x it falls back out of the up-state
+  by itself mid-run. That is one noisy fixed point, which noise finds and noise leaves — not two states, and nothing
+  that remembers being provoked. A third clause, that cutting aIPg2's +10-synapse return should move pC1d by <= 10%,
+  could not be tested as written: it moves it +16/-2/-18% while the whole-loop condition itself spreads 23% over the
+  three seeds, so the threshold was below this simulation's own noise (averaged over the seeds it is -1.4%, against
+  the aIPg1 edge's -76%). **`lab.ANGER_SECONDS` stays a rule, and no game code changed.**
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 
