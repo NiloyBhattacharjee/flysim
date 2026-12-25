@@ -155,11 +155,13 @@ SAG, SAG_HZ = 'AN_SMP_2', 40
 # after the light went off; that persistence was explicitly NOT seen from pC1d, and this model has only fast synapses,
 # so the loop holds nothing past ~100 ms (experiments/aggression.py, the pre-registered negative). The lasting part is
 # therefore this decay, not wiring: provoking her sets anger to 1 and it falls to 0 over ANGER_SECONDS, driving pC1d at
-# PC1D_HZ * anger. The loop's GAIN is real and is this brain's - hold pC1d and aIPg1 near threshold and the
-# aIPg1 -> pC1d edge (+179 synapses) carries 76% of pC1d's rate, 45-55 Hz whole against 11-13 Hz cut
-# (experiments/aggression_loop.py) - but its PERSISTENCE is not: swept 0.90-1.10 x V_TH, every bias that stays up
-# after a provocation also climbs there with no provocation at all, so it is one noisy fixed point and not a
-# latch, and ANGER_SECONDS stays a rule.
+# PC1D_HZ * anger. The loop's GAIN is real and is this brain's - hold BOTH pC1d and aIPg1 near threshold and the
+# aIPg1 -> pC1d edge (+179 synapses) carries ~75% of pC1d's rate, 45.5-51.0 Hz whole against 9.5-13.0 Hz cut
+# (experiments/aggression_loop.py). That operating point is hand-chosen and the gain lives only at it: pC1d biased
+# on its own recruits aIPg1 not at all through those +377 synapses (0.0/0.0/0.1 Hz), so there is no claim here that
+# the fly ever puts the pair near threshold. The PERSISTENCE is not real either: swept 0.90-1.10 x V_TH, every bias
+# at which the loop is still up after a provocation is one it also climbs to with no provocation at all, so it is
+# one noisy fixed point and not a latch, and ANGER_SECONDS stays a rule.
 # pC1d's input is an even split by synapse count (+3387 excitatory, -3418 inhibitory, 50.2%
 # inhibitory) but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
 # AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; printed by experiments/aggression.py), so nothing in there is a

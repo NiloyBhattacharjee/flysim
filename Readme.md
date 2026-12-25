@@ -706,25 +706,37 @@ What is added on top, and labelled as such in the game:
   return — so the negative above left a question open: while something is holding the loop up, is the recurrence
   load-bearing, and is there any setting where it latches? `experiments/aggression_loop.py` (seeds 4-6, mean Hz,
   both loop cells held at 1.02x threshold by a slow bias current, everything against a Poisson background of
-  `mind.IDLE_HZ` on every central cell so no run is deterministic). **The gain is the connectome's**: pC1d runs
-  45.0/55.5/55.5 Hz with the loop whole and 11.0/13.5/13.5 Hz with the aIPg1 -> pC1d edge alone cut — -76% in 3/3 —
-  and silencing aIPg1 outright gives 11.0/13.5/13.0, within 0.5 Hz of cutting that one edge, so what is lost is the
-  projection and not the cell. aIPg1 falls 38.3/46.7/45.7 -> 17.7/19.3/19.6 Hz and DNa11 12.5/12.0/13.5 -> 1.5/1.5/2.5,
-  an 8x drop and not an off switch: aIPg1 -> DNa11 is 0 synapses, so DNa11 hangs off pC1d's +215 and pC1d still fires
-  11-13 Hz on its own bias (the registered "0-1 Hz" was wrong by 1.5 Hz). With the background off the same pair reads
-  56.5 -> 14.0 Hz, bit-identical across seeds; at 10x the background the gap survives on 2 of 3 seeds and vanishes on
-  the third, so how much gain you measure depends on how loud the background is, while its existence does not.
-  **The pre-registered negative survives, and the control that saved it is not one that was registered.** Swept 0.90
-  to 1.10x threshold, from 0.94x up the loop reads 34-61 Hz in the last 300 ms of the half second after the
-  provocation stops, against 6-20 Hz with the return edge cut — which reads exactly like a latch, and at 0.94x it
-  passed both registered halves (stays up when the drive goes, dies when the edge is cut; by 1.02x the cut condition
-  is itself at 23-36 Hz, which is the bias firing the cells and not the loop). It is not a latch. Run the same bias
-  with **no provocation ever** and the loop climbs to the same 44/49/34 Hz within a second, and at 0.90x, 1.06x and
-  1.10x it falls back out of the up-state by itself mid-run. That is one noisy fixed point, which noise finds and noise leaves — not two states, and nothing
-  that remembers being provoked. A third clause, that cutting aIPg2's +10-synapse return should move pC1d by <= 10%,
-  could not be tested as written: it moves it +16/-2/-18% while the whole-loop condition itself spreads 23% over the
-  three seeds, so the threshold was below this simulation's own noise (averaged over the seeds it is -1.4%, against
-  the aIPg1 edge's -76%). **`lab.ANGER_SECONDS` stays a rule, and no game code changed.**
+  `mind.IDLE_HZ` on every central cell — the two measured cells included — so no run is deterministic).
+  **That bias on BOTH cells is the whole operating point, and it is hand-chosen, not derived.** The experiment was
+  registered with the bias on pC1d alone and that setting is empty: pC1d's own 12 Hz through those +377 synapses
+  recruits aIPg1 not at all (0.0/0.0/0.1 Hz in 3/3, confirmed independently of the main run), pC1d then reads
+  exactly what it reads with aIPg1 silenced, and every condition below would be the same measurement. The loop has
+  gain only where both cells already sit near threshold; nothing here says the fly ever puts them there.
+  **At that operating point the gain is the connectome's**: pC1d runs 51.0/45.5/46.0 Hz with the loop whole and
+  12.5/9.5/13.0 Hz with the aIPg1 -> pC1d edge alone cut — -75/-79/-72%, 3/3 — and silencing aIPg1 outright gives
+  14.0/9.5/13.0, within 1.5 Hz of cutting that one edge, so what is lost is the projection and not the cell.
+  aIPg1 falls 43.4/39.0/39.3 -> 17.9/16.6/20.3 Hz. **Clause (b) FAILED**: DNa11 was registered to drop to 0-1 Hz
+  with the return cut and it reads 2.0/1.0/1.5 against 12.5/12.5/11.5 whole — the direction is right and the fall
+  is 6-8x (the third seed's 13x is 12.5 Hz over two spikes), but it is not the off switch that was predicted, and
+  it cannot be: aIPg1 -> DNa11 is 0 synapses, so DNa11 hangs off pC1d's +215 directly and pC1d still fires
+  9.5-14 Hz on its own bias with the loop cut. With the background off the same pair reads 56.5 -> 14.0 Hz,
+  bit-identical across seeds; at 10x the background the up-state itself largely collapses (23.0/6.0/6.0 whole
+  against 10.0/2.5/9.0 cut), so a ~57% gap survives on two seeds and reverses on the third — how much gain you
+  measure depends on how loud the background is, while its existence does not.
+  **The pre-registered negative survives.** Swept 0.90 to 1.10x threshold, the provoked loop is still up in the
+  last 300 ms of the half second after the drive, in 3/3 seeds, only from 1.00x up — and there the cut condition is
+  itself at 14-29 Hz, which is the bias firing the cells and not the loop, which is what the second registered
+  clause is for. Below 1.00x the state does not survive in 3/3: at 0.94x and 0.98x two seeds hold 40-51 Hz while
+  the third falls out of it by itself. So no setting satisfies both registered clauses. A **quiet control that was
+  not registered** says why: run the same bias with **no provocation ever** and the loop climbs to the same state
+  at 0.98-1.10x — every bias at which the provoked loop stays up, and one more — and a seed that has reached the
+  up-state falls back out of it mid-run at six of the seven biases. That is one noisy fixed point, which noise
+  finds and noise leaves — not two states, and nothing that remembers being provoked. A third clause, that cutting
+  aIPg2's +10-synapse return should move pC1d by <= 10%, could not be tested as written: it moves it -12/+10/+12%,
+  not even one-signed, while the whole-loop condition itself spreads 12% over the three seeds, so the threshold was
+  below this simulation's own noise. On the 3-seed mean it is +3.4% against the aIPg1 edge's -75% — no effect
+  comparable to the aIPg1 edge was seen, which is all three seeds this noisy can support; it is not a demonstration
+  that the aIPg2 edge does nothing. **`lab.ANGER_SECONDS` stays a rule, and no game code changed.**
 - **Frustration.** Not in the wiring at all; a game layer that builds when the brain says eat but
   the mouth is covered.
 
