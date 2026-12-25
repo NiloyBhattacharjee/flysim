@@ -10,7 +10,7 @@ like SAG's 40 Hz. 1 s from rest, fresh seeds 4-6, the game's brain (il3LN6 + DN1
 Per-seed max Hz per type.
 
 Prediction (journal 2026-12-15 item 19): (a) pC1d 60 Hz -> aIPg1 >= 8 Hz and aIPg2 >= 15 Hz in 3/3, and aIPg1 at
-100 Hz -> pC1d >= 30 Hz in 3/3 (the loop closes); (b) specificity: SAG at 40 Hz leaves aIPg1 and aIPg2 at 0 Hz while
+100 Hz -> pC1d >= 30 Hz in 3/3 (the loop closes); (b) specificity: SAG at 40 Hz leaves every aIPg at 0 Hz while
 pC1a >= 25 Hz; (c) silencing pC1d drops the aIPg1-driven aIPg2 and DNa11 to 0 Hz in 3/3; (d) PRE-REGISTERED NEGATIVE:
 after a 500 ms pC1d drive, nothing is above 10 Hz past the first 100 ms chunk. Falsified if (a) or (c) fails in 2 of 3.
 
@@ -52,7 +52,8 @@ def show(name, res):
 
 
 drive = show('pC1d 60', hz({PC1D: 60}))
-game = show(f'pC1d {PC1D_HZ} (the game)', hz({PC1D: PC1D_HZ}))
+show(f'pC1d {PC1D_HZ} (the game)', hz({PC1D: PC1D_HZ}))
+show('pC1d 220 (aIPg3 needs this much)', hz({PC1D: 220}))    # the only committed source for the README's aIPg3 figure
 back = show('aIPg1 100', hz({'aIPg1': 100}))
 sag = show(f'SAG {SAG_HZ} (mating, not anger)', hz({SAG: SAG_HZ}))
 base = show('nothing', hz({}))
@@ -95,17 +96,18 @@ print(f'\npC1d input: {pos:+.0f} excitatory, {neg:+.0f} inhibitory ({100 * -neg 
 
 a1 = all(d['aIPg1'] >= 8 and d['aIPg2'] >= 15 for d in drive)
 a2 = all(k[PC1D] >= 30 for k in back)
-spec = all(s['aIPg1'] == 0 and s['aIPg2'] == 0 and s['pC1a'] >= 25 for s in sag)
+spec = all(all(s[t] == 0 for t in AIPG) and s['pC1a'] >= 25 for s in sag)   # registered: *every* aIPg stays at 0
 c = all(k['aIPg2'] == 0 and k['DNa11'] == 0 for k in cut) and all(k['aIPg2'] > 0 for k in back)
 d = all(max(row[1:]) <= 10 for rows in after.values() for row in rows)
 assert all(x[t] == 0 for x in base for t in SHOW), ('the brain is not silent with no input', base)
+assert all(x['aIPg4'] == 0 for r in (drive, back, sag, cut) for x in r), ('the headline limitation moved: aIPg4 fired', drive, back)
 # the registered falsifier: (a) or (c) failing in 2 of 3 seeds, all three halves of (a) included
 bad = max(sum(x['aIPg1'] < 8 for x in drive), sum(x['aIPg2'] < 15 for x in drive),
           sum(x[PC1D] < 30 for x in back), sum(x['aIPg2'] > 0 for x in cut)) >= 2
 print('\n(a) pC1d 60 -> aIPg1 ' + '/'.join(f'{x["aIPg1"]:.0f}' for x in drive) + ' Hz, aIPg2 '
       + '/'.join(f'{x["aIPg2"]:.0f}' for x in drive) + '; aIPg1 100 -> pC1d '
       + '/'.join(f'{x[PC1D]:.0f}' for x in back) + ' Hz -> ' + ('PASS' if a1 and a2 else 'FAIL'))
-print(f'(b) SAG {SAG_HZ}: aIPg1 and aIPg2 at 0 Hz while pC1a ' + '/'.join(f'{x["pC1a"]:.0f}' for x in sag)
+print(f'(b) SAG {SAG_HZ}: every aIPg (1-4) at 0 Hz while pC1a ' + '/'.join(f'{x["pC1a"]:.0f}' for x in sag)
       + ' Hz (pC1d itself reaches ' + '/'.join(f'{x[PC1D]:.0f}' for x in sag)
       + ' Hz indirectly: SAG -> pC1d is 0 synapses) -> ' + ('PASS' if spec else 'FAIL'))
 print('(c) pC1d silenced: aIPg1 100 -> aIPg2 ' + '/'.join(f'{x["aIPg2"]:.0f}' for x in cut) + ', DNa11 '
