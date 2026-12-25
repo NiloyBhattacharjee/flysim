@@ -42,11 +42,13 @@ concentration (150 -> 1600 Hz) takes the fruity KC share with APL intact from 6.
 second), while silencing APL gives 24.6% at the ordinary 150 Hz and 36.3% at 1600 Hz (2.7x the intact share at the
 same drive); the loop-only cut gives 20.4% at 150 Hz. The intact curve is still creeping at 1600 Hz and ORN drive
 above ~300 Hz is not physiological, so this is a lower plateau at the tested maximum, not a ceiling proven against
-any gain. (2) At the one matched KC share (APL alive 800 Hz vs silenced 65 Hz) the SIMILAR pair fruity/vinegar
-overlaps 2.16x chance with APL alive against 2.93x silenced: an APL-specific decorrelation of the KC sets. It does
-not reach the learned values: the spill onto vinegar is -0.25 in both rows. So: sparseness yes, decorrelation of the
-similar pair at a matched share yes (one pair, three seeds), behavioural discrimination no. The verdict line is
-computed from these numbers, not written in advance.
+any gain. (2) At a matched KC share the SIMILAR pair fruity/vinegar overlaps a little less with APL alive: with
+both odours' shares matched (APL alive, both at 800 Hz, vs silenced, fruity 65 Hz + vinegar 106 Hz) it is 2.16x
+chance against 2.39x, 10% lower - consistent in direction but under the post-hoc 20% bar, and confounded with
+drive (800 vs 65/106 Hz), which share-matching cannot separate from APL. It does not reach the learned values: the
+spill onto vinegar is -0.25 in both rows. So: sparseness yes, decorrelation of the similar pair at most a small,
+sub-threshold residual, behavioural discrimination no. The verdict line is computed from these numbers, not
+written in advance.
 
 NOT claimed: concentration invariance. The dose table shows the KC share still rising ~4x over 50-400 Hz with the
 loop intact.
@@ -155,8 +157,8 @@ print('\nKC templates (measured once at start-up, APL intact, and held fixed thr
       + ', '.join(f'{k} {len(v)} KCs' for k, v in t.items())
       + '; shared with fruity: ' + ', '.join(f'{k} {len(np.intersect1d(t["fruity"], v))}'
                                              for k, v in t.items() if k != 'fruity')
-      + '. lab.MUSTY was chosen to share none, so clause (c)\'s dissimilar arm, and any fruity/musty overlap test, '
-        'is settled by construction; the similar pair is fruity/vinegar.')
+      + '. lab.MUSTY was chosen to share no template KCs, so clause (c)\'s dissimilar arm is settled by construction '
+        '(the live firing sets still overlap a little, see the Jaccards below); the similar pair is fruity/vinegar.')
 
 # ---- the control the registered prediction should have had: match the KC share instead of the lesion
 print('\nDose-matched control (not registered; added after the reviewers asked for it). Same 20 punish chunks on '
@@ -168,7 +170,7 @@ for alive, hz in MATCHED:
     apl(alive)
     b.forget()                                                     # overlaps first, on unlearned weights
     od = {k: [one(v, s, hz) for s in SEEDS] for k, v in ODORS.items()}
-    row = dict(alive=alive, hz=hz)
+    row = dict(alive=alive, hz=hz, vshare=float(np.mean([o[0] for o in od['vinegar']])))
     for k in ('musty', 'vinegar'):
         p, q = np.mean([o[0] for o in od['fruity']]) / 100, np.mean([o[0] for o in od[k]]) / 100
         row[k] = float(np.mean([jaccard(f[2], o[2]) for f, o in zip(od['fruity'], od[k])]))
@@ -179,25 +181,48 @@ for alive, hz in MATCHED:
                mus=float(np.mean([o[0]['musty'] for o in out])))
     matched.append(row)
     print(f'   APL {"alive   " if alive else "silenced"} fruity {hz:5d} Hz -> KC {row["share"]:5.2f}% firing, '
-          f'vinegar {row["vin"]:+.2f}, musty {row["mus"]:+.3f}; Jaccard fruity/vinegar {row["vinegar"]:.4f} '
+          f'vinegar {row["vin"]:+.2f}, musty {row["mus"]:+.3f}; vinegar alone at {hz} Hz fires {row["vshare"]:.2f}%; Jaccard fruity/vinegar {row["vinegar"]:.4f} '
           f'({row["vinegar_x"]:.2f}x chance), fruity/musty {row["musty"]:.4f} ({row["musty_x"]:.2f}x chance)',
           flush=True)
 alive_rows = [x for x in matched if x['alive']]
 near, sil = min(((x, y) for x in alive_rows for y in matched if not y['alive']),
                 key=lambda xy: abs(xy[0]['share'] - xy[1]['share']))
 top = max(alive_rows, key=lambda x: x['hz'])                   # the strongest smell tested with APL alive
+assert {(True, STIM_HZ), (False, STIM_HZ), (False, top['hz'])} <= set(MATCHED), 'MATCHED lost a row the text uses'
 base = next(x for x in alive_rows if x['hz'] == STIM_HZ)
 lesion = next(x for x in matched if not x['alive'] and x['hz'] == STIM_HZ)
 top_sil = next(x for x in matched if not x['alive'] and x['hz'] == top['hz'])
-spill_matched = abs(near['vin'] - sil['vin']) <= 0.2 * abs(sil['vin'])          # within 20% at the matched share
-decor = near['vinegar_x'] < 0.8 * sil['vinegar_x']             # APL alive >= 20% less correlated, chance-normalised
+spill_matched = abs(near['vin'] - sil['vin']) <= 0.2 * abs(sil['vin'])          # within 20% (post hoc) at matched share
+protects = abs(near['vin']) < 0.8 * abs(sil['vin'])                             # APL alive spills >= 20% less
+musty_decor = near['musty_x'] < 0.8 * sil['musty_x']
+
+# The matched rows match FRUITY's share only; vinegar at the silenced row's drive fires fewer KCs, and a smaller set
+# inflates the chance-normalised overlap. So drive vinegar at its own rate, APL silenced, until its share matches the
+# alive row's too (bisection on the seed-mean share), and compare overlaps with BOTH shares matched.
+apl(False)
+b.forget()
+lo, hi = 20.0, 400.0
+for _ in range(12):
+    vhz = (lo + hi) / 2
+    lo, hi = (vhz, hi) if np.mean([one(VINEGAR, s, vhz)[0] for s in SEEDS]) < near['vshare'] else (lo, vhz)
+fr, vi = [one(FRUITY, s, sil['hz']) for s in SEEDS], [one(VINEGAR, s, vhz) for s in SEEDS]
+apl(True)
+p, q = np.mean([o[0] for o in fr]) / 100, np.mean([o[0] for o in vi]) / 100
+sil_vx = float(np.mean([jaccard(f[2], v[2]) for f, v in zip(fr, vi)])) / float(p * q / (p + q - p * q))
+gap = 1 - near['vinegar_x'] / sil_vx
+decor = gap >= 0.2                                                # post-hoc 20% bar
+print(f'   Both shares matched: APL silenced, fruity {sil["hz"]} Hz ({100 * p:.2f}% of KCs) + vinegar {vhz:.0f} Hz '
+      f'({100 * q:.2f}%), against APL alive, both at {near["hz"]} Hz (vinegar {near["vshare"]:.2f}%): fruity/vinegar '
+      f'{near["vinegar_x"]:.2f}x chance alive vs {sil_vx:.2f}x silenced, {gap:.0%} lower with APL alive.', flush=True)
 reach = top['share'] >= lesion['share']
 print(f'   At the closest matched KC share ({near["share"]:.1f}% with APL alive at {near["hz"]} Hz vs '
       f'{sil["share"]:.1f}% with APL silenced at {sil["hz"]} Hz) the spill is {near["vin"]:+.2f} vs {sil["vin"]:+.2f} '
       + ('(within 20%: concentration alone reproduces it)' if spill_matched else '(NOT within 20%)')
-      + f', and fruity/vinegar is {near["vinegar_x"]:.2f}x vs {sil["vinegar_x"]:.2f}x chance '
-      + ('(APL alive is less correlated: APL-specific decorrelation)' if decor else
-         '(APL alive is not >= 20% less correlated than chance-matched: no APL-specific decorrelation)') + '.')
+      + f'; with both shares matched fruity/vinegar is {near["vinegar_x"]:.2f}x vs {sil_vx:.2f}x chance '
+      + ('(APL alive >= 20% less correlated: APL-specific decorrelation)' if decor else
+         f'({gap:.0%} lower with APL alive, under the post-hoc 20% bar: no APL-specific decorrelation shown, and the '
+         f'rows differ in drive, {near["hz"]} vs {sil["hz"]}/{vhz:.0f} Hz, which share-matching cannot separate '
+         'from APL)') + '.')
 print(f'   Concentration with APL alive, {base["hz"]} -> {top["hz"]} Hz, moves the fruity/musty Jaccard '
       f'{base["musty"]:.4f} -> {top["musty"]:.4f}, '
       f'{(top["musty"] - base["musty"]) / (lesion["musty"] - base["musty"]):.0%} of the way to the lesion\'s '
@@ -211,16 +236,18 @@ print(f'   The alive dose {"keeps rising past" if reach else "stays below"} the 
       f'{top_sil["share"]:.1f}% silenced ({top_sil["share"] / top["share"]:.1f}x). ORN drive above ~300 Hz is not '
       'physiological, so this is a tested maximum, not a proven asymptote: APL lowers the plateau, it does not '
       'fix it against any gain.')
-b_pass, by_construction = jac[1] >= 3 * jac[0], len(np.intersect1d(t['fruity'], t['musty'])) == 0
+b_pass = jac[1] >= 3 * jac[0]
 print(('FALSIFIED: ' if bad else 'not falsified on its own terms; ')
       + f'(a) {"PASS" if a else "FAIL"}, (b) {"PASS" if b_pass else "FAIL"}'
-      + ('-SUPERSEDED (musty shares 0 template KCs with fruity by construction)' if b_pass and by_construction else '')
+      + (f'-SUPERSEDED (at a matched fruity share fruity/musty is {near["musty_x"]:.2f}x chance alive vs '
+         f'{sil["musty_x"]:.2f}x silenced: APL alive is not less correlated)' if b_pass and not musty_decor else '')
       + f', (c) {"PASS" if c else "FAIL"}{"-SUPERSEDED (spill matched by concentration)" if c and spill_matched else ""}'
       + f'. This run {"reproduces" if a else "does NOT reproduce"} Lin et al.\'s SPARSENESS finding; '
-      + f'{"shows" if decor else "does NOT show"} an APL-specific DECORRELATION of the similar pair at a matched KC '
-      + f'share ({near["vinegar_x"]:.2f}x vs {sil["vinegar_x"]:.2f}x chance, one matched pair); and '
-      + f'{"does NOT reproduce" if spill_matched else "reproduces"} their DISCRIMINATION finding in the learned '
-      + 'values' + (' (the spill tracks how many KCs fire, not APL).' if spill_matched else '.'))
+      + ('shows an APL-specific DECORRELATION of the similar pair' if decor else
+         f'shows {"a small residual" if gap > 0 else "no"} decorrelation of the similar pair ({gap:.0%} lower overlap '
+         'with APL alive at matched shares, under the post-hoc 20% bar and confounded with drive)')
+      + f'; and {"reproduces" if protects else "does NOT reproduce"} their DISCRIMINATION finding in the learned '
+      + f'values (matched-share spill {near["vin"]:+.2f} alive vs {sil["vin"]:+.2f} silenced).')
 
 # ---- what the lesion actually removes, and the surgical loop-break beside it
 PRE = np.repeat(np.arange(b.n), np.diff(b.ptr))
