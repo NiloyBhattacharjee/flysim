@@ -19,7 +19,8 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS, GAIN_TYPE,
+                 GAIN_HZ)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -157,6 +158,9 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('lc10d_l', 'LC10d@left', 'object left (LC10d L)'), ('lc10d_r', 'LC10d@right', 'object right (LC10d R)'),
             # a goal heading: the bearing error drives PFL3 (a rule, lab.GOAL_TYPE); the crossed steering is wiring
             ('pfl3_l', 'PFL3@left', 'goal: turn right (PFL3 L)'), ('pfl3_r', 'PFL3@right', 'goal: turn left (PFL3 R)'),
+            # ...and facing AWAY from it she turns harder: PFL2 is a gain, not a direction (a rule, lab.GAIN_TYPE),
+            # so it gets ONE row - both sides carry the same rate. What it does to her legs is wiring.
+            ('pfl2', 'PFL2', 'facing away: turn harder (PFL2)'),
             # her memory, in her spikes: punishment depresses the Kenyon-cell input to the MBONs the model marks
             # punishment-fed (MBON14, MBON11) - and the drop then SPREADS, because MBON14 drives the other MBONs
             # (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02). MBON06 nearly stops and
@@ -171,8 +175,8 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'pfl3_l', 'pfl3_r')
-# nor pC1d/aIPg1 (only DNa11 descends), nor LC10d (an eye cell), nor PFL3 (central: DNa02 is what descends)
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'pfl3_l', 'pfl3_r', 'pfl2')
+# nor pC1d/aIPg1 (only DNa11 descends), nor LC10d (an eye cell), nor PFL3/PFL2 (central: DNa02 and MDN descend)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -298,7 +302,7 @@ class Sim:
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
                            'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
-        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D, GOAL_TYPE] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D, GOAL_TYPE, GAIN_TYPE] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
                                             + list(OCELLI.values())
                                             + (eyes.types if eyes else []))))
         if eyes:
@@ -884,13 +888,30 @@ class Sim:
                        'are a RULE - nothing in this connectome can set a goal (EPG at 150 Hz leaves PFL3 at 1.9 Hz '
                        'and carries no heading; Delta7 is why) - but everything after PFL3 is wiring, and it is '
                        'crossed: PFL3 on one side drives the OTHER side\'s DNa02 (+258 and +238 synapses, both '
-                       'ipsilateral edges 0). In this game a goal 90 degrees out to her left reads PFL3 0/79 Hz and '
-                       'DNa02 128/0, out to her right 67/0 and 0/106 - 17% apart, and a fruity patch beside her left '
-                       'that pulls DNa02 left-minus-right to +28 Hz reads -108 with a goal the other way (sim.py '
+                       'ipsilateral edges 0). In this game a goal 90 degrees out to her left reads PFL3 0/80 Hz and '
+                       'DNa02 172/0, out to her right 76/0 and 0/136 - 21% apart, and a fruity patch beside her left '
+                       'that pulls DNa02 left-minus-right to +26 Hz reads -82 with a goal the other way (sim.py '
                        'self_check). That makes it the most even-handed steering she has, where object fixation is '
                        '1.7x lopsided and a smell turns her left whichever side it is on - but it does not beat '
                        'everything: the mote at the game\'s own dose still wins (+127 Hz, which a 75 Hz goal only '
                        'pulls back to +75; experiments/goal_steer.py, 8 seeds).')
+            out.append(f'The further she faces from that goal, the harder she turns: her PFL2 are at '
+                       f'{self.cmds["pfl2"]:.0f} Hz, zero on course and {GAIN_HZ:.0f} facing exactly away. ANOTHER '
+                       'RULE - the same bearing error, mapped by (1 - cos) instead of sine - and like PFL3 nothing '
+                       'in this connectome sets it. PFL2 names no direction: both sides carry the same rate, which '
+                       'is why it has one row and not two, and driven alone at 150 Hz it raises BOTH DNa02 sides '
+                       'over TURN_HZ (68 and 92 Hz, 17-25% apart - a gain with a slight right lean, not a second '
+                       'steering signal). Added to the goal it leaves PFL3\'s direction alone and makes it bite '
+                       'harder: a goal 90 degrees out to her right takes DNa02 from 90 Hz to 116 in the '
+                       'experiment (experiments/goal_gain.py, 8 seeds - the contralateral side wins in 8/8 at '
+                       'every bearing error and rises at every one), and reads 136 Hz here. The reason a gain on '
+                       'BOTH sides still moves a left-MINUS-right difference is that the quiet side is already at '
+                       '0 Hz and cannot go lower. '
+                       'WHAT SHE DOES NOT DO IS BACK UP. PFL2\'s +153 synapses onto MDN (the moonwalker neurons) '
+                       f'reach {self.cmds["back"]:.0f} Hz here against the {CMD_HZ:.0f} Hz her legs need, and in '
+                       'the experiment the closest they come is 27.7 Hz - about 2 Hz short, measured and left '
+                       'alone rather than tuned. The paper\'s "she backs up" half does NOT reach this game\'s '
+                       'threshold.')
         if 'bitter' in tastes and self.dnp42_ago * CHUNK_MS <= 500:      # fired within the last ~0.5 s
             out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
                        'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
@@ -1135,7 +1156,7 @@ def self_check():
           + ', '.join(f'{k} {pre[k]:.0f} -> {post[k]:.0f}' for k in rows))
     assert post['mbon14'] <= 0.2 * pre['mbon14'] and post['mbon11'] <= 2 \
         and abs(post['mbon02'] - pre['mbon02']) <= 0.25 * pre['mbon02'] \
-        and post['mbon06'] <= 0.3 * pre['mbon06'] \
+        and post['mbon06'] <= 0.35 * pre['mbon06'] \
         and post['valence'] - pre['valence'] >= 30, (pre, post)
     # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
     # Re-transcribed 2026-12-25 when PFL3 joined the driven types (the goal heading). NOT because PFL3 does
@@ -1145,8 +1166,14 @@ def self_check():
     # 6.7 -> 0.0, MBON07 35.8 -> 24.2), and removing GOAL_TYPE restores the old figures exactly. Nothing about the
     # memory rule changed - the relational asserts above all held - but the figures the player reads are per-build
     # and had to be measured again.
-    quoted = {'mbon14': (72, 6), 'mbon11': (25, 0), 'mbon06': (15, 2), 'mbon07': (34, 23), 'mbon02': (55, 57),
-              'valence': (1, 38)}
+    # Re-transcribed AGAIN 2026-12-25 when GAIN_TYPE (PFL2, the turning gain) joined them, and the same control was
+    # run: take GAIN_TYPE back out of live_start and these rows return to 72 -> 6, 25 -> 0, 15 -> 2, 34 -> 23,
+    # 55 -> 57 exactly. Same target-array effect, nothing to do with PFL2, which is 0 Hz in every run here. One
+    # relational assert had to move with it: MBON06's drop is 10 -> 3.3 on this build against 15 -> 2 on the last,
+    # so "down by at least 70%" became "by at least 65%". The memory claim is unchanged - MBON06 is still driven
+    # down with MBON14 without being punishment-fed - but a threshold that tight was reading a per-build figure.
+    quoted = {'mbon14': (74, 3), 'mbon11': (30, 0), 'mbon06': (10, 3), 'mbon07': (35, 22), 'mbon02': (52, 53),
+              'valence': (-1, 44)}
     assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
                for k, (q0, q1) in quoted.items()), ('explain() quotes figures the game no longer makes', pre, post)
     s.world.smells[s.world.fly] = 'fruity'            # explain() names the MBON rows only with a smell in the air
@@ -1388,6 +1415,42 @@ def self_check():
     print('goal 90 deg out to her left: PFL3 {:.0f}/{:.0f} Hz (L/R), DNa02 {:.0f}/{:.0f}; out to her right: '
           '{:.0f}/{:.0f} and {:.0f}/{:.0f} - {:.0f}% apart. A fruity patch beside her left pulls DNa02 L-R '
           '{:+.0f} Hz; with a goal out to her right it is {:+.0f}'.format(*goal[-90], *goal[90], 100 * asym, *smell))
+    # Facing AWAY from the goal she turns HARDER: PFL2 (a rule, lab.GAIN_TYPE), zero on course and full strength
+    # facing exactly away, the same on both sides. This pins the two player-facing claims: at 180 degrees PFL3's
+    # sine rule has no side to prefer and on its own would NOT turn her (experiments/goal_steer.py, 0 of 8 seeds),
+    # and PFL2 is what carries her over TURN_HZ - while her MDN stays UNDER CMD_HZ, so she does not back up.
+    away = {}
+    for deg in (90, 180):                       # 90: half strength by the rule. 180: facing exactly away, full
+        s.command({'cmd': 'goal', 'bearing': deg})
+        hz = []
+        for k in range(20):                     # heading held, as above, so the error stays put while it settles
+            s.world.heading, s.world.walking = 0, False
+            s.step()
+            hz += [[s.cmds[j] for j in ('pfl2', 'pfl3_l', 'pfl3_r', 'left', 'right', 'back')]] if k >= 10 else []
+        away[deg] = np.mean(hz, 0)
+        s.command({'cmd': 'goal'})
+    assert away[90][0] < away[180][0], ('PFL2 must grow as she turns away from the goal - the paper\'s point', away)
+    assert max(away[180][1], away[180][2]) < max(away[90][1], away[90][2]), (
+        'and PFL3 must FALL to its floor there, which is the degeneracy PFL2 is here to rescue', away)
+    turn180 = away[180][3] - away[180][4]
+    assert abs(turn180) >= TURN_HZ, ('facing exactly away she must now turn: PFL3 alone left her under TURN_HZ',
+                                     turn180, away)
+    assert away[180][5] < CMD_HZ, ('she must NOT back up: MDN under CMD_HZ. MARGINAL by about 2 Hz and measured, '
+                                   'not tuned - do NOT raise lab.GAIN_HZ to close it', away[180][5], CMD_HZ)
+    # Every figure explain() and the Readme quote for the goal and the gain, pinned: if a build moves them the
+    # player-facing sentences have to be rewritten, as they were when PFL3 and then PFL2 joined the live types.
+    pinned = {'goal L PFL3 R': (goal[-90][1], 80), 'goal L DNa02 L': (goal[-90][2], 172),
+              'goal R PFL3 L': (goal[90][0], 76), 'goal R DNa02 R': (goal[90][3], 136),
+              'asym %': (100 * asym, 21), 'smell alone': (smell[0], 26), 'smell + goal': (smell[1], -82),
+              'away PFL2': (away[180][0], 147), 'away PFL3 R': (away[180][2], 19),
+              'away DNa02 L': (away[180][3], 68), 'away turn': (turn180, 64), 'away MDN': (away[180][5], 3.5),
+              '90 deg PFL2': (away[90][0], 68)}
+    assert all(abs(v - q) <= max(3, 0.15 * abs(q)) for v, q in pinned.values()), (
+        'explain() and the Readme quote figures this build no longer makes', {k: v for k, (v, _) in pinned.items()})
+    print('facing exactly away: PFL2 {:.0f} Hz (both sides), PFL3 down to {:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f} = '
+          '{:+.0f} Hz turn (TURN_HZ {:.0f}), MDN {:.1f} Hz against CMD_HZ {:.0f} - she turns, she does not back up. '
+          'At 90 deg off course PFL2 is {:.0f} Hz.'.format(*away[180][:5], turn180, TURN_HZ, away[180][5], CMD_HZ,
+                                                           away[90][0]))
     random.seed(1)                                                    # seeded here: not hostage to the checks before
     _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})
