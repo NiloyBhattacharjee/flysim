@@ -145,7 +145,8 @@ print('wiring (signed synapses): ' + ', '.join(f'PFL2 -> {t} {v:+d}' for t, v in
 assert out['MDN'] > 15 * out['DNa02'], ('PFL2 -> DNa02 is meant to be negligible beside PFL2 -> MDN', out)
 # (registered as "> 20x" and corrected to 15x on the first run: the real ratio is 19x, 153 against 8. A guard
 # on the wiring, not a clause - no measurement moved, and the pilot's two figures are unchanged.)
-assert out['DNp01'] == out['DNp09'] == 0, ('PFL2 should touch no other descending command', out)
+assert out['DNp01'] == out['DNp09'] == out['DNa01'] == 0, (
+    'PFL2 should touch no other descending command - DNa01 included, which the Readme also claims', out)
 
 
 def run(rates):
@@ -232,7 +233,14 @@ b.live_start(LIVE)
 # readout (the mean over all 4 MDN cells, sim.py line 579), the busiest cell is roughly twice that.
 # The game's own worst operating point is NOT "PFL2 at 150 alone": the rule only reaches 150 Hz when she faces
 # exactly away, and there PFL3 is firing too (its 20 Hz floor). hot[180] is that condition on the hot set.
-d_ok = mdn_game(hot[180]).mean() < CMD_HZ                # marginal by design: GAIN_HZ is never raised to close it
+# TWO operating points, and the clause is judged at the one it was REGISTERED at, not the one that passes.
+# Registered: "MDN tops out at 29 +-1 Hz at 150 Hz PFL2" - that is PFL2 alone at its maximum dose, and the quoted
+# margin is the HOT set, so d_registered is hot[150]. It FAILS there. The game's own worst operating point is a
+# different condition (both rules, facing exactly away: the only place the rule reaches 150 Hz while PFL3 also
+# fires) and it holds there. Both are printed, the registered one named as the registered one. A PASS may not be
+# taken from whichever of the two happens to clear the threshold.
+d_registered = mdn_game(hot[150]).mean() < CMD_HZ        # the REGISTERED condition: PFL2 alone at 150 Hz, hot
+d_game = mdn_game(hot[180]).mean() < CMD_HZ              # marginal by design: GAIN_HZ is never raised to close it
 
 # ---- (e) the game reads a DIFFERENCE, so a gain on both sides cannot make her turn harder
 print('\n(e) the game\'s own readout: turn = DNa02 left - right, so what does a bilateral gain do to it?')
@@ -246,13 +254,17 @@ turns_away = {k: (np.abs(steer(a)) >= TURN_HZ).sum() for k, a in away.items()}
 print()
 for label, ok in (
         (f'(a) PFL2 150 Hz puts BOTH DNa02 sides over TURN_HZ {TURN_HZ}, 8/8', a_ok),
-        ('(b) a GAIN, not a direction: |L-R|/max < 0.35 at every dose, 8/8 - '
-         + ', '.join(f'{hz} Hz {100 * lop(a).max():.0f}% worst seed' for hz, a in alone.items()), b_ok),
+        (f'(b) a GAIN, not a direction: |L-R|/max < 0.35 at every dose, 8/8. At the REGISTERED dose ({GAIN_HZ:.0f} '
+         f'Hz, the one the rule reaches and the one the clause is judged at) {100 * lop(alone[150]).mean():.0f}% on '
+         f'the mean and {100 * lop(alone[150]).max():.0f}% worst seed; the lower doses are '
+         + ', '.join(f'{hz} Hz {100 * lop(a).max():.0f}% worst seed' for hz, a in alone.items() if hz != 150), b_ok),
         ('(c) PFL3 keeps its direction (contra wins 8/8 at all six errors) and the gain adds to it', c_ok),
         ('(c) AS REGISTERED, which also asked the already-silent ipsilateral side to rise', c_registered),
-        (f'(d) MARGINAL as pre-registered: at the game\'s own worst operating point MDN reads '
-         f'{mdn_game(hot[180]).mean():.1f} Hz (hot) / {mdn_game(away[True]).mean():.1f} (cold) on the GAME\'s '
-         f'readout, under CMD_HZ {CMD_HZ} - but {mdn_of(hot[180]).mean():.0f} Hz on the busiest MDN cell', d_ok),
+        (f'(d) AT THE REGISTERED OPERATING POINT (PFL2 alone at {GAIN_HZ:.0f} Hz, hot set, the margin the clause '
+         f'quoted): MDN {mdn_game(hot[150]).mean():.1f} Hz against CMD_HZ {CMD_HZ}', d_registered),
+        (f'(d) at the GAME\'s own worst operating point instead (both rules, facing exactly away - NOT what was '
+         f'registered): MDN {mdn_game(hot[180]).mean():.1f} Hz (hot) / {mdn_game(away[True]).mean():.1f} (cold) on '
+         f'the GAME\'s readout - but {mdn_of(hot[180]).mean():.0f} Hz on the busiest MDN cell', d_game),
         ('(e) a bilateral gain barely moves the game\'s difference: |L-R| changes '
          + ', '.join(f'{e:+d} deg {100 * rise[e]:+.0f}%' for e in (-90, 90)), e_ok)):
     print(('PASS  ' if ok else 'FAIL  ') + label)
@@ -284,9 +296,26 @@ print(f'    THE GAME\'S OWN WORST OPERATING POINT (both rules, facing exactly aw
       f'on the hot set\n    reaches {mdn_game(hot[150]).mean():.1f} Hz (worst seed {mdn_game(hot[150]).max():.0f}), '
       f'over - a condition the rule never produces, but one the lab UI can.')
 print('(e) the game turns on |L-R|, and PFL2 moves it by ' + ', '.join(f'{e:+d} deg {100 * rise[e]:+.0f}%' for e in ERRS))
+# TWO DIFFERENT MECHANISMS, and the headline case is the one that is NOT rectification. Printed side by side so
+# the write-up cannot go on attributing all of it to the floor.
+print(f'    WHY, per error - the ipsilateral DNa02, goal alone -> with PFL2: '
+      + ', '.join(f'{e:+4d} deg {ipsi(goal, e).mean():.1f}->{ipsi(gained, e).mean():.1f}' for e in ERRS)
+      + f'; facing exactly away {both(away[False])[0].mean():.1f}->{both(away[True])[0].mean():.1f} (left, the '
+        f'firing side) and {both(away[False])[1].mean():.1f}->{both(away[True])[1].mean():.1f} (right, the quiet '
+        f'one).')
+print('    At +-45 and +-90 the quiet side stays AT ZERO and cannot go below silent, so the bilateral gain lands '
+      'on one side: that is\n    rectification. At 180 degrees it is NOT: the quiet side leaves zero too, and the '
+      'difference grows only because the side\n    that is already firing gains MORE than the side that is not - a '
+      'threshold nonlinearity, not a floor. Note also that PFL2\n    alone leans RIGHT (clause (b)) while the '
+      'difference here grows to the LEFT, so the lean is not what is doing it.')
 print(f'    facing EXACTLY away (item 26\'s open degeneracy): DNa02 L-R {steer(away[False]).mean():+.1f} Hz on the '
       f'goal alone, past TURN_HZ in {turns_away[False]}/{len(SEEDS)} seeds; with PFL2 at {GAIN_HZ:.0f} Hz '
       f'{steer(away[True]).mean():+.1f} Hz, {turns_away[True]}/{len(SEEDS)}')
+print('    THIS RESCUE IS THE MODEL\'S FLOOR, NOT THE FLY\'S WIRING. It needs the ipsilateral DNa02 to sit at '
+      'exactly 0.0 Hz, which it does in\n    48 of 48 runs here (item 26) - a real DNa02 has a spontaneous rate '
+      'and swings both ways, so nothing in the fly guarantees it.\n    And it does not survive a hotter operating '
+      'point: in the running game the quiet side is 10-36 Hz and the facing-away turn\n    is already past '
+      'TURN_HZ with PFL2 SILENCED, so there is no rescue left to do (sim.py self_check, the paired control).')
 print('PASS' if a_ok and b_ok and c_ok else 'FAIL (see which line)')
 
 # The registered falsifiers, asserted - this script is its own self-check.
@@ -308,6 +337,20 @@ assert mdn_game(alone[150]).mean() < CMD_HZ, ("(d) failed on the pilot's own con
 assert mdn_game(hot[180]).mean() < CMD_HZ <= mdn_of(hot[180]).mean(), (
     '(d) moved: MDN no longer straddles CMD_HZ at the game\'s operating point - under it on the game\'s readout, '
     'over it on the busiest cell', mdn_game(hot[180]).mean(), mdn_of(hot[180]).mean(), CMD_HZ)
+# and at the REGISTERED operating point it is OVER - asserted so the write-up cannot drift back to calling (d) a
+# clean PASS by quoting the condition that happens to clear the threshold.
+assert mdn_game(hot[150]).mean() > CMD_HZ, (
+    '(d) at the operating point it was REGISTERED at (PFL2 alone at GAIN_HZ, hot set) used to FAIL. If it now '
+    'holds, say so - but say which operating point the verdict came from', mdn_game(hot[150]).mean(), CMD_HZ)
+# (e)'s MECHANISM, not just its size: at 180 the quiet side does NOT stay at zero, so the difference grows by a
+# threshold nonlinearity (the firing side gains more) and not by rectification. The write-up said rectification
+# and was wrong for this case; this pins the distinction.
+assert both(away[False])[1].mean() == 0 < both(away[True])[1].mean(), (
+    'at 180 deg the quiet DNa02 is meant to LEAVE zero when PFL2 is added', both(away[False])[1], both(away[True])[1])
+assert (both(away[True])[0] - both(away[False])[0]).mean() > (both(away[True])[1] - both(away[False])[1]).mean(), (
+    '(e) at 180 deg: the difference grows because the FIRING side gains more than the quiet one. If that reverses, '
+    'the mechanism has changed and the explanation has to be rewritten again',
+    both(away[True])[0].mean(), both(away[False])[0].mean(), both(away[True])[1].mean(), both(away[False])[1].mean())
 assert max(rise.values()) > 0.25, ('(e) moved: a bilateral PFL2 gain DOES raise the game\'s left-minus-right '
                                    'difference, because the ipsilateral DNa02 is rectified at zero', rise)
 assert turns_away[False] == 0 and turns_away[True] == len(SEEDS), (

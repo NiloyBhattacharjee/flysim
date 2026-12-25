@@ -99,8 +99,9 @@ DNa02 left +238, both ipsilateral edges exactly 0, and PFL3 is 24 cells, 12 a si
       0/2. Over the whole upstream panel the largest |DNa02 L-R| is 44 Hz on the mean of 8 seeds and 49 Hz in the
       worst SINGLE seed (Delta7 silenced + EPG on the HOT live set), both under TURN_HZ 60: none of it would move her
       legs. So the bearing-error -> PFL3 map stays a RULE.
-  WHY THE GAME PATH READS HIGHER than this script (sim.py self_check: DNa02 128/106 at +-90 deg and 17% apart,
-      against 101/90 and 11% here): the same live_start effect. sim.py's target array holds dozens more types -
+  WHY THE GAME PATH READS HIGHER than this script (sim.py self_check: DNa02 172/136 at +-90 deg and 21% apart,
+      against 101/90 and 11% here - re-transcribed 2026-12-25, when PFL2 joined the game's live set and moved
+      them again from 128/106 and 17%): the same live_start effect. sim.py's target array holds dozens more types -
       every sensor, the eyes, SAG, PC1D, the sleep and clock drives - so a different and much larger set of cells
       runs refractory-free there, and the game reads a running brain rather than 1 s from rest. Same wiring, same
       rule, different operating point; both are quoted, and neither is the other's check.

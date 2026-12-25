@@ -821,8 +821,8 @@ class Sim:
                        f'which MBON14 drives (+111 synapses); MBON07 ({self.cmds["mbon07"]:.0f} Hz) and MBON02 '
                        f'({self.cmds["mbon02"]:.0f} Hz) hold up better. Her spike valence index reads '
                        f'{self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity with punishment takes '
-                       'MBON14 about 72 -> 6 Hz, MBON11 25 -> 0 and MBON06 15 -> 2, while MBON02 55 -> 57 barely '
-                       'moves and MBON07 34 -> 23, with the index +0.01 -> +0.38 (sim.py self_check, ONE seed and '
+                       'MBON14 about 74 -> 3 Hz, MBON11 30 -> 0 and MBON06 10 -> 3, while MBON02 52 -> 53 barely '
+                       'moves and MBON07 35 -> 22, with the index -0.01 -> +0.44 (sim.py self_check, ONE seed and '
                        'one build). Across seeds MBON07 loses about a fifth (experiments/mbon_valence.py, 3 seeds, '
                        '-18/-21/-12%), and that is the figure to trust. So the memory '
                        'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
@@ -1154,9 +1154,14 @@ def self_check():
     post = {k: np.mean([(s.step(), s.cmds[k])[1] for _ in range(6)]) for k in rows}
     print('fruity + punish, MBON rows (Hz, valence index x100): '
           + ', '.join(f'{k} {pre[k]:.0f} -> {post[k]:.0f}' for k in rows))
+    # MBON06's clause is RELATIVE TO MBON02, not an absolute fraction. An absolute one ("down 65%") was fitted to
+    # whatever the last build happened to read and had 6% headroom left; the claim it stands for is comparative -
+    # MBON06 goes down WITH MBON14 although it is not punishment-fed, where MBON02 does not - so it is written
+    # that way and survives the next live_start change. 0.33 against 1.02 on this build, 0.13 against 1.04 on the
+    # one before. experiments/mbon_valence.py reads the same comparison on 3 seeds of its own.
     assert post['mbon14'] <= 0.2 * pre['mbon14'] and post['mbon11'] <= 2 \
         and abs(post['mbon02'] - pre['mbon02']) <= 0.25 * pre['mbon02'] \
-        and post['mbon06'] <= 0.35 * pre['mbon06'] \
+        and post['mbon06'] / pre['mbon06'] < 0.5 * post['mbon02'] / pre['mbon02'] \
         and post['valence'] - pre['valence'] >= 30, (pre, post)
     # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
     # Re-transcribed 2026-12-25 when PFL3 joined the driven types (the goal heading). NOT because PFL3 does
@@ -1169,9 +1174,9 @@ def self_check():
     # Re-transcribed AGAIN 2026-12-25 when GAIN_TYPE (PFL2, the turning gain) joined them, and the same control was
     # run: take GAIN_TYPE back out of live_start and these rows return to 72 -> 6, 25 -> 0, 15 -> 2, 34 -> 23,
     # 55 -> 57 exactly. Same target-array effect, nothing to do with PFL2, which is 0 Hz in every run here. One
-    # relational assert had to move with it: MBON06's drop is 10 -> 3.3 on this build against 15 -> 2 on the last,
-    # so "down by at least 70%" became "by at least 65%". The memory claim is unchanged - MBON06 is still driven
-    # down with MBON14 without being punishment-fed - but a threshold that tight was reading a per-build figure.
+    # assert moved with it and was then rewritten scale-free (above): MBON06's drop is 10 -> 3.3 on this build
+    # against 15 -> 2 on the last, which left "down by at least 65%" with 6% headroom - a threshold fitted to one
+    # build. The memory claim is unchanged; MBON06 is still driven down with MBON14 without being punishment-fed.
     quoted = {'mbon14': (74, 3), 'mbon11': (30, 0), 'mbon06': (10, 3), 'mbon07': (35, 22), 'mbon02': (52, 53),
               'valence': (-1, 44)}
     assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
@@ -1415,42 +1420,14 @@ def self_check():
     print('goal 90 deg out to her left: PFL3 {:.0f}/{:.0f} Hz (L/R), DNa02 {:.0f}/{:.0f}; out to her right: '
           '{:.0f}/{:.0f} and {:.0f}/{:.0f} - {:.0f}% apart. A fruity patch beside her left pulls DNa02 L-R '
           '{:+.0f} Hz; with a goal out to her right it is {:+.0f}'.format(*goal[-90], *goal[90], 100 * asym, *smell))
-    # Facing AWAY from the goal she turns HARDER: PFL2 (a rule, lab.GAIN_TYPE), zero on course and full strength
-    # facing exactly away, the same on both sides. This pins the two player-facing claims: at 180 degrees PFL3's
-    # sine rule has no side to prefer and on its own would NOT turn her (experiments/goal_steer.py, 0 of 8 seeds),
-    # and PFL2 is what carries her over TURN_HZ - while her MDN stays UNDER CMD_HZ, so she does not back up.
-    away = {}
-    for deg in (90, 180):                       # 90: half strength by the rule. 180: facing exactly away, full
-        s.command({'cmd': 'goal', 'bearing': deg})
-        hz = []
-        for k in range(20):                     # heading held, as above, so the error stays put while it settles
-            s.world.heading, s.world.walking = 0, False
-            s.step()
-            hz += [[s.cmds[j] for j in ('pfl2', 'pfl3_l', 'pfl3_r', 'left', 'right', 'back')]] if k >= 10 else []
-        away[deg] = np.mean(hz, 0)
-        s.command({'cmd': 'goal'})
-    assert away[90][0] < away[180][0], ('PFL2 must grow as she turns away from the goal - the paper\'s point', away)
-    assert max(away[180][1], away[180][2]) < max(away[90][1], away[90][2]), (
-        'and PFL3 must FALL to its floor there, which is the degeneracy PFL2 is here to rescue', away)
-    turn180 = away[180][3] - away[180][4]
-    assert abs(turn180) >= TURN_HZ, ('facing exactly away she must now turn: PFL3 alone left her under TURN_HZ',
-                                     turn180, away)
-    assert away[180][5] < CMD_HZ, ('she must NOT back up: MDN under CMD_HZ. MARGINAL by about 2 Hz and measured, '
-                                   'not tuned - do NOT raise lab.GAIN_HZ to close it', away[180][5], CMD_HZ)
-    # Every figure explain() and the Readme quote for the goal and the gain, pinned: if a build moves them the
-    # player-facing sentences have to be rewritten, as they were when PFL3 and then PFL2 joined the live types.
+    # Every figure explain() and the Readme quote for the goal, pinned: if a build moves them the player-facing
+    # sentences have to be rewritten, as they were when PFL3 and then PFL2 joined the live types. (PFL2's own
+    # figures are pinned in the LAST block of this check, which measures them in a brain reset to rest.)
     pinned = {'goal L PFL3 R': (goal[-90][1], 80), 'goal L DNa02 L': (goal[-90][2], 172),
               'goal R PFL3 L': (goal[90][0], 76), 'goal R DNa02 R': (goal[90][3], 136),
-              'asym %': (100 * asym, 21), 'smell alone': (smell[0], 26), 'smell + goal': (smell[1], -82),
-              'away PFL2': (away[180][0], 147), 'away PFL3 R': (away[180][2], 19),
-              'away DNa02 L': (away[180][3], 68), 'away turn': (turn180, 64), 'away MDN': (away[180][5], 3.5),
-              '90 deg PFL2': (away[90][0], 68)}
+              'asym %': (100 * asym, 21), 'smell alone': (smell[0], 26), 'smell + goal': (smell[1], -82)}
     assert all(abs(v - q) <= max(3, 0.15 * abs(q)) for v, q in pinned.values()), (
         'explain() and the Readme quote figures this build no longer makes', {k: v for k, (v, _) in pinned.items()})
-    print('facing exactly away: PFL2 {:.0f} Hz (both sides), PFL3 down to {:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f} = '
-          '{:+.0f} Hz turn (TURN_HZ {:.0f}), MDN {:.1f} Hz against CMD_HZ {:.0f} - she turns, she does not back up. '
-          'At 90 deg off course PFL2 is {:.0f} Hz.'.format(*away[180][:5], turn180, TURN_HZ, away[180][5], CMD_HZ,
-                                                           away[90][0]))
     random.seed(1)                                                    # seeded here: not hostage to the checks before
     _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -1478,7 +1455,9 @@ def self_check():
     # GOAL_DEAD and then hold. Heading FREE (every block above pinned it), position pinned, so the only thing
     # moving is her heading and the only thing moving it is DNa02. -100 deg is deliberately off her 8-way grid:
     # the error cannot reach 0, only the dead zone, which is also the test that she stops instead of oscillating.
-    # Last in the self_check and freshly seeded, so it perturbs none of the figures above.
+    # Freshly seeded, so it is not hostage to the checks above. The PFL2 block below it resets the brain to rest
+    # and re-seeds for every read, so it does not perturb this one either - but this block's step count HAS moved
+    # once already (6 -> 5 when a block was inserted above it), so it is printed, not asserted, and re-transcribed.
     random.seed(1)
     _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -1491,37 +1470,93 @@ def self_check():
     closed = next(i for i, e in enumerate(err) if abs(e) <= math.degrees(GOAL_DEAD)) + 1
     held = [abs(e) for e in err[closed:]]                 # EVERY step after it closes, not the back half:
     # hunting across the dead-zone edge would show in exactly the steps a back-half window skips
-    assert abs(err[0]) > math.degrees(GOAL_DEAD) and max(held) <= math.degrees(GOAL_DEAD), (
-        'the goal loop must close: her DNa02 turn has to bring the error inside the dead zone and keep it there', err)
+    assert abs(err[0]) > math.degrees(GOAL_DEAD) and max(held) <= math.degrees(GOAL_DEAD) and 3 <= closed <= 8, (
+        'the goal loop must close: her DNa02 turn has to bring the error inside the dead zone and keep it there, '
+        'and within a few steps - the Readme quotes the count, so a build that moves it has to re-transcribe', err)
     print(f'goal 100 deg off course, heading FREE: bearing error {abs(err[0]):.0f} -> '
           + ' -> '.join(f'{abs(e):.0f}' for e in sorted({round(abs(e)) for e in err[:closed]}, reverse=True)[1:])
           + f' deg in {closed} steps ({CHUNK_MS * closed} ms), then held within {max(held):.0f} deg for the '
             f'{len(err) - closed} after - the loop closes')
     s.command({'cmd': 'goal'})
-    # LAST, deliberately: the same facing-exactly-away case with PFL2 silenced, so the game's own answer to "what
-    # does PFL2 actually add here?" is printed by a script instead of taken from the experiment. It runs at the
-    # very end because 20 more steps of world and brain state move every figure measured after them, which is how
-    # the goal loop above went from 6 steps to 5 when the block above it was added.
-    # silence() snapshots the refractory periods, so no live_start may run between the two calls.
-    s.command({'cmd': 'goal', 'bearing': 180})
-    s.b.silence([GAIN_TYPE])
-    lr = []
-    for k in range(20):
-        s.world.heading, s.world.walking = 0, False
-        s.step()
-        lr += [[s.cmds[j] for j in ('pfl2', 'left', 'right', 'back')]] if k >= 10 else []
-    mute = np.mean(lr, 0)
-    s.b.silence([GAIN_TYPE], False)
-    s.command({'cmd': 'goal'})
-    assert mute[0] == 0, ('PFL2 was meant to be silenced', mute)
-    # pinned like the rest: this pair is the Readme's claim that PFL2 is what carries her over TURN_HZ in the game
-    assert abs(mute[1] - 56) <= 5 and mute[2] == 0 and mute[1] - mute[2] < TURN_HZ <= turn180, (
-        'the Readme says PFL2 takes the facing-exactly-away turn from under TURN_HZ to over it', mute, turn180)
-    print('facing exactly away with PFL2 SILENCED: DNa02 {:.0f}/{:.0f} = {:+.0f} Hz turn, MDN {:.1f} - so in the '
-          'game PFL2 adds {:+.0f} Hz of turn at exactly 180 deg, where goal_gain.py has it adding +23. The game '
-          'runs hotter, its quiet DNa02 side is not pinned at 0 Hz (it reads {:.0f}), and the bilateral gain '
-          'largely cancels.'.format(mute[1], mute[2], mute[1] - mute[2], mute[3],
-                                    turn180 - (mute[1] - mute[2]), away[180][4]))
+    # ---- LAST, deliberately: what does PFL2 actually add in the GAME, facing exactly away from the goal?
+    # The first version of this block was CONFOUNDED and its answer was wrong, which is worth recording because
+    # the mistake is easy to make again. It measured the PFL2-ON arm in the middle of the self-check and the
+    # PFL2-OFF arm here at the end - so the two arms differed by a `scene roam` that had wiped the fruity patch
+    # (worth ~26 Hz of leftward DNa02 on its own), by ~30 steps of sleep pressure (0.90 by then, which halves
+    # everything downstream), and by a different RNG state. Three confounds, each bigger than the +8 Hz it
+    # reported. PAIRED and in one world it comes out the other way: see the retraction below.
+    # So: both arms here, back to back, same seed, same world, same patches, in a brain reset to rest. b.rest()
+    # zeroes the membrane state (not live_start's target array), and re-seeding plus a fresh `scene roam` gives
+    # each read the same starting point - which is also what makes the brain seed the only thing that varies in
+    # the sweep. Checked against eight separately-constructed Sims: same figures to 0.5 Hz, in a tenth of the time.
+    # It runs on a SECOND, freshly built Sim and not on the one above: this is what a player's game reads, and the
+    # one above has 1000 steps and a trained mushroom body in it, worth about 2 Hz of MDN on its own.
+    # silence() snapshots the refractory periods, so no live_start may run between a silence and its release.
+    g = Sim(FastBrain(seed=1, fix_smell=True, wiring='il3LN6'))
+
+    def away_hold(sd, mute=None, deg=180):
+        """One second held at a fixed bearing error, from rest, on brain seed `sd`: heading and position pinned so
+        the error cannot move. Returns the last 10 steps' mean of PFL2, PFL3 L/R, DNa02 L/R, MDN.
+        The WORLD's dice are held at seed 1 for every read, so `sd` means the brain's seed and nothing else -
+        otherwise a sweep mixes the brain's Poisson draws with a different scatter of patches."""
+        random.seed(1)
+        _seed(sd)
+        g.b.rest()
+        g.command({'cmd': 'scene', 'name': 'roam'})
+        g.command({'cmd': 'goal', 'bearing': deg})
+        if mute is not None:
+            g.b.silence([GAIN_TYPE], mute)
+        hz = []
+        for k in range(20):
+            g.world.heading, g.world.walking = 0, False
+            g.step()
+            hz += [[g.cmds[j] for j in ('pfl2', 'pfl3_l', 'pfl3_r', 'left', 'right', 'back')]] if k >= 10 else []
+        return np.array(hz).mean(0)
+
+    SEEDS = range(1, 9)
+    sweep = np.array([away_hold(sd) for sd in SEEDS])                 # the game as a player gets it, per brain seed
+    turn, mdn = sweep[:, 3] - sweep[:, 4], sweep[:, 5]
+    n90 = away_hold(1, deg=90)                                        # half strength by the rule, same brain seed
+    # THE PAIRED CONTROL: silence PFL2, 20 steps, release it, 20 more, same seed and world for both arms.
+    pair = np.array([[away_hold(sd, True), away_hold(sd, False)] for sd in SEEDS])
+    off, on = pair[:, 0, 3] - pair[:, 0, 4], pair[:, 1, 3] - pair[:, 1, 4]
+    prints = ('facing exactly away, {} brain seeds from rest: PFL2 {:.0f} Hz (both sides), PFL3 down to its floor '
+              '{:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f} = {:+.0f} Hz turn (TURN_HZ {:.0f}), MDN {:.1f} Hz ({:.1f}-{:.1f}, '
+              'over CMD_HZ {:.0f} in {}/{}). At 90 deg off course PFL2 is {:.0f} Hz.'
+              .format(len(sweep), sweep[:, 0].mean(), sweep[:, 1].mean(), sweep[:, 2].mean(), sweep[:, 3].mean(),
+                      sweep[:, 4].mean(), turn.mean(), TURN_HZ, mdn.mean(), mdn.min(), mdn.max(), CMD_HZ,
+                      (mdn >= CMD_HZ).sum(), len(mdn), n90[0]),
+              'PAIRED PFL2 control, one world and one brain seed per pair, silence then release: {:+.0f} Hz turn '
+              'silenced ({:+.0f} to {:+.0f}, at or over TURN_HZ {:.0f} in {}/{} seeds), {:+.0f} released ({:+.0f} to '
+              '{:+.0f}, {}/{}). PFL2 roughly DOUBLES the turn (x{:.1f}) - but she is at or over TURN_HZ WITHOUT it on '
+              'every seed, so it is NOT what carries her over the threshold.'
+              .format(off.mean(), off.min(), off.max(), TURN_HZ, (np.abs(off) >= TURN_HZ).sum(), len(off),
+                      on.mean(), on.min(), on.max(), (np.abs(on) >= TURN_HZ).sum(), len(on), (on / off).mean()))
+    print(*prints, sep='\n')                      # printed BEFORE the asserts: a failure should still show the run
+    assert (pair[:, 0, 0] == 0).all() and (pair[:, 1, 0] > 0).all(), ('PFL2 was meant to be silenced, then released',
+                                                                      pair[:, :, 0])
+    assert n90[0] < sweep[:, 0].mean(), ('PFL2 must grow as she turns away from the goal - the paper\'s point', n90)
+    assert max(sweep[:, 1].mean(), sweep[:, 2].mean()) < max(n90[1], n90[2]), (
+        'and PFL3 must FALL to its floor facing exactly away - the degeneracy PFL2 was meant to rescue', n90, sweep)
+    # THE RETRACTION, asserted so the old sentence cannot quietly come back. PFL2 roughly doubles the turn, and
+    # she is ALREADY at or over TURN_HZ without it on half the seeds or better: it is not the thing that carries
+    # her over. (The silenced arm straddles the threshold - that is the finding, not a margin.)
+    assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).sum() >= len(off) // 2, (
+        'the game-side claim is that PFL2 roughly DOUBLES a turn she already makes without it - not that it is '
+        'what carries her over TURN_HZ. If the silenced arm has moved clear of the threshold either way, '
+        're-measure and rewrite the Readme rather than restoring the old sentence', off, on)
+    # (d) in a FRESH game: MDN is NOT the 3.5 Hz the confounded block read, and the margin is the experiment's
+    # ~2 Hz, not 26. It must still CROSS CMD_HZ on at least one seed - that is the honest reading of "marginal".
+    assert 24 <= mdn.mean() <= 30 and mdn.max() >= CMD_HZ - 2 and (mdn >= CMD_HZ).sum() <= 3, (
+        'MDN sits about 2 Hz under CMD_HZ on the mean and the worst seed is within a Hz or two of it - the same '
+        'margin goal_gain.py measures, NOT a comfortable one, and on some seeds she DOES back up. Do NOT raise '
+        'lab.GAIN_HZ to move this either way', mdn, CMD_HZ)
+    pinned = {'away PFL2': (sweep[:, 0].mean(), 148), 'away PFL3 R': (sweep[:, 2].mean(), 21),
+              'away DNa02 L': (sweep[:, 3].mean(), 121), 'away DNa02 R': (sweep[:, 4].mean(), 21),
+              'away turn': (turn.mean(), 100), 'away MDN': (mdn.mean(), 27.4), '90 deg PFL2': (n90[0], 76),
+              'silenced turn': (off.mean(), 64), 'PFL2 adds': ((on - off).mean(), 40)}
+    assert all(abs(v - q) <= max(3, 0.12 * abs(q)) for v, q in pinned.values()), (
+        'explain() and the Readme quote figures this build no longer makes', {k: v for k, (v, _) in pinned.items()})
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
