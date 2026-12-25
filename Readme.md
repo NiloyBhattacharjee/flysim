@@ -419,10 +419,17 @@ What is added on top, and labelled as such in the game:
   MBON07 -18/-21/-12%, MBON10 27/27/26 -> 21/20/21 Hz, MBON31 10/10/10 -> 5/4/3, MBON33 20/20/18 -> 12/10/10;
   only MBON02 holds (-7/-8/-4%). The cause is in the wiring, and it is measured, not guessed: MBON14 drives the others
   (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02), and silencing MBON14 alone on the
-  **untrained** brain, with no learning anywhere, reproduces most of the trained pattern -- cosine between the
-  trained and the silenced change over the eight other MBON types +0.962/+0.977/+0.858, 93/87/85% of the trained
-  population drop, and even MBON11 falls 30/28/22 -> 12.0/13.0/15.5 Hz purely from losing MBON14's drive. That
-  control (clause (e)) was added after measuring and was not registered; it is the one that should have been.
+  **untrained** brain, with no learning anywhere, reproduces much of the trained pattern -- but non-uniformly, and
+  the size depends on which measure you take. Over the eight other MBON types (MBON14 itself excluded from every
+  total, since it is the cell being silenced and is near zero in both conditions), the cosine between the trained
+  and the silenced change is +0.962/+0.977/+0.858, while sum|silenced|/sum|trained| is only 0.85/0.71/0.61 --
+  "most" only just, on seed 12. On the four types the teaching rule barely touches (pun_gain < 0.05, so any change
+  there can only be propagation) the two changes line up better still, cosine +0.992/+0.999/+0.885. The
+  non-uniformity is real and visible per type: on seed 12 MBON07 reads 32 Hz silenced against 28 Hz trained, so
+  MBON14's drive explains none of its drop on that seed, which is where the lower 0.858 cosine comes from. Even
+  MBON11 falls 30/28/22 -> 12.0/13.0/15.5 Hz from losing MBON14 -- indirectly, through the cells MBON14 does
+  drive, since MBON14 makes only +3 synapses onto MBON11 itself. That control (clause (e)) was added after
+  measuring and was not registered; it is the one that should have been.
   So the honest claim is that the depression reaches the spikes and then spreads downstream, not that it is
   confined to a compartment.
 - **What the valence index does and does not show.** The game charts a spike valence index (each MBON type's mean

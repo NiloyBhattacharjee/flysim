@@ -189,18 +189,31 @@ print(f'    {"MBON":9s}' + '  '.join(f'{"seed " + str(s):>22s}' for s in SEEDS) 
 for t in OTHER:
     print(f'    {t:9s}' + '  '.join(f'{x[t]:6.0f}->{y[t]:5.0f} |{z[t]:5.0f}' for x, y, z in zip(before, after, sil)))
 prop = []
+# MBON14 is EXCLUDED from every total here: it is the cell being silenced, its 70 -> ~0 is about half the trained
+# drop, and it is identical in the two conditions by construction, so counting it would inflate the agreement.
+# PURE is the subset the teaching rule barely touches (pun_gain < 0.05: MBON02 0.00, MBON07 0.00, MBON06 0.03,
+# MBON10): there a change can only be propagation, while MBON11/31/33 in OTHER mix direct depression in. A plain
+# == 0 test would keep MBON02 alone, and a cosine over one type is +-1 whatever the data says.
+PURE = [t for t in OTHER if b.pun_gain[b.groups[t]].mean() < 0.05 and max(x[t] for x in before) >= 1]
 for k, s in enumerate(SEEDS):
     dt = np.array([after[k][t] - before[k][t] for t in OTHER])
     ds = np.array([sil[k][t] - before[k][t] for t in OTHER])
     cos = float(dt @ ds / max(np.linalg.norm(dt) * np.linalg.norm(ds), 1e-9))
     share = float(np.abs(ds).sum() / max(np.abs(dt).sum(), 1e-9))
-    ts_, tt, tsl = summary(before[k])[0], summary(after[k])[0], summary(sil[k])[0]
+    pt = np.array([after[k][t] - before[k][t] for t in PURE])
+    ps = np.array([sil[k][t] - before[k][t] for t in PURE])
+    pcos = float(pt @ ps / max(np.linalg.norm(pt) * np.linalg.norm(ps), 1e-9))
+    ts_, tt, tsl = (sum(m[k][t] for t in OTHER) for m in (before, after, sil))
     drop = (ts_ - tsl) / max(ts_ - tt, 1e-9)
-    prop.append((cos, share, drop, summary(sil[k])[1], sil[k]['MBON11']))
-    print(f'    seed {s}: over the {len(OTHER)} other MBONs, cosine(trained delta, silenced delta) {cos:+.3f}, '
-          f'sum|silenced|/sum|trained| {share:.2f}; population total {ts_:.0f} -> trained {tt:.0f} | silenced '
-          f'{tsl:.0f} ({100 * drop:.0f}% of the trained drop); valence index silenced {summary(sil[k])[1]:+.2f} vs '
-          f'trained {ta[k][1]:+.2f}; MBON11 {before[k]["MBON11"]:.0f} -> {sil[k]["MBON11"]:.1f} with MBON14 gone alone')
+    prop.append((cos, share, drop, summary(sil[k])[1], sil[k]['MBON11'], pcos))
+    print(f'    seed {s}: over the {len(OTHER)} other MBONs (MBON14 itself left out of every total), '
+          f'cosine(trained delta, silenced delta) {cos:+.3f} and sum|silenced|/sum|trained| {share:.2f} '
+          f'(on the {len(PURE)} types with pun_gain < 0.05, which the rule barely touches, cosine {pcos:+.3f}); '
+          f'their total {ts_:.0f} -> trained {tt:.0f} | silenced {tsl:.0f}, {100 * drop:.0f}% of the trained drop '
+          f'- the same number as the sum ratio, since every type moves the same way; valence '
+          f'index silenced {summary(sil[k])[1]:+.2f} vs trained {ta[k][1]:+.2f}; MBON11 '
+          f'{before[k]["MBON11"]:.0f} -> {sil[k]["MBON11"]:.1f} with MBON14 gone alone (indirectly: MBON14 makes '
+          f'only {syn("MBON14", "MBON11"):+d} synapses onto it, so this runs through the cells it does drive)')
 
 print('\nwiring: ' + '; '.join(
     f'{t} {len(b.groups[t])} cells, KC syn {int(round(np.abs(b.w0[np.isin(PRE, np.flatnonzero(b.is_kc)) & np.isin(b.post, b.groups[t])]).sum() / W_SYN))}, '
@@ -235,12 +248,17 @@ print('(d) vinegar MBON14 ' + '/'.join(f'{100 * (1 - y["MBON14"] / max(x["MBON14
                                        for x, y in zip(vin_before, vin_after))
       + ' depressed -> ' + ('PASS' if dd else 'FAIL'))
 # 0.8 is a round "same direction" bar, not one tuned to the data (the measured cosines are 0.86-0.98)
-e_prop = all(cos >= 0.8 and drop >= 0.5 for cos, share, drop, v, m11 in prop)
+e_prop = all(cos >= 0.8 and drop >= 0.5 for cos, share, drop, v, m11, pcos in prop)
 print('(e) MBON14 silenced, untrained: cosine ' + '/'.join(f'{p[0]:+.3f}' for p in prop) + ', sum ratio '
       + '/'.join(f'{p[1]:.2f}' for p in prop) + ', ' + '/'.join(f'{100 * p[2]:.0f}%' for p in prop)
-      + ' of the trained population drop, MBON11 ' + '/'.join(f'{p[4]:.1f}' for p in prop) + ' Hz -> '
-      + ('CONFIRMED: training\'s effect on the other MBONs is mostly MBON14\'s missing drive, so the depression '
-         'PROPAGATES; it is not confined' if e_prop else 'NOT reproduced by MBON14\'s drive alone'))
+      + ' of the trained drop in those types (MBON14 excluded throughout; the same figure as the sum ratio, as '
+        'every type moves the same way), pun_gain<0.05 cosine '
+      + '/'.join(f'{p[5]:+.3f}' for p in prop) + ', MBON11 ' + '/'.join(f'{p[4]:.1f}' for p in prop) + ' Hz -> '
+      + ('CONFIRMED but NON-UNIFORM: training\'s effect on the other MBONs is largely MBON14\'s missing drive, so '
+         'the depression PROPAGATES and is not confined - though how much varies by seed and by type (sum ratio '
+         + '/'.join(f'{p[1]:.2f}' for p in prop) + f', and on seed {SEEDS[-1]} MBON07 reads '
+         + f'{sil[-1]["MBON07"]:.0f} Hz silenced against {after[-1]["MBON07"]:.0f} trained, i.e. MBON14\'s drive '
+           'explains none of its drop there)' if e_prop else 'NOT reproduced by MBON14\'s drive alone'))
 print(('FALSIFIED: ' + ('a concentration change reproduced the valence shift' if not c else
                         'MBON02/MBON07 moved as much as MBON14: a global gain change, not a compartment')
        if bad else 'not falsified as registered, but the registered falsifier was too narrow: concentration cannot '
