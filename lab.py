@@ -58,9 +58,12 @@ PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg
 # LC10 (whether flyvis can drive LC10 at all is untested). A mote circling her drives LC10d by its BEARING alone, the
 # same shape as the LPLC2 shadow rule (rates = STIM_HZ x level): the near eye at MOTE_NEAR of STIM_HZ, the far eye at
 # MOTE_FAR, a cosine between them, so a mote dead ahead drives both the same. LC10d only (188 cells, L 93 / R 95):
-# LC10a is lopsided (at 75 Hz either side it drives the LEFT DNa02 to 86-96 Hz and the right to 0,
-# experiments/loom_side.py), so the game never drives it. What follows from LC10d is wiring (experiments/fixation.py).
-MOTE_TYPE, MOTE_NEAR, MOTE_FAR, MOTE_SPIN, MOTE_RADIUS = 'LC10d', 1.0, 0.3, 0.6, 4.0   # MOTE_SPIN: radians per second
+# LC10a, the other object type, is ipsilateral too but three times more lopsided (at 75 Hz it drives its own side's
+# DNa02 to 96 Hz from the left eye and 31 from the right, against LC10d's 91 and 54), so the game never drives it
+# (experiments/fixation.py, the off-target panel). What follows from LC10d is wiring.
+# ponytail: MOTE_SPIN circles her at a fixed rate whatever she does, so her steering cannot catch the mote up and the
+# fixation loop never closes. Make the bearing follow her heading (mote fixed in the world) if closing it ever matters.
+MOTE_TYPE, MOTE_NEAR, MOTE_FAR, MOTE_SPIN = 'LC10d', 1.0, 0.3, 0.6      # MOTE_SPIN: radians per second
 SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, *PEGS, 'LPLC2', MOTE_TYPE] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
 FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'brine': '#ff8c1a', 'yeast': '#c89b5a', 'bitter': RED, 'water': BLUE}
@@ -394,10 +397,6 @@ class World:
         lat = math.cos(self.mote - math.atan2(hy, hx) + math.pi / 2)   # +1 = straight out to its left (y-down map)
         return (MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 + 0.5 * lat),
                 MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 - 0.5 * lat))
-
-    def mote_pos(self):
-        """Where the mote is on the map (floats), for drawing it."""
-        return (self.fly[0] + MOTE_RADIUS * math.cos(self.mote), self.fly[1] + MOTE_RADIUS * math.sin(self.mote))
 
     def temp_levels(self):
         """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
@@ -1530,7 +1529,7 @@ def check():
     w.mote = 0.0                                                     # dead ahead: both eyes alike
     assert abs(w.mote_sides()[0] - w.mote_sides()[1]) < 1e-9, w.mote_sides()
     w.react(0, 0)
-    assert w.mote > 0 and w.mote_pos()[0] < w.fly[0] + MOTE_RADIUS, 'the mote moves (it circles her)'
+    assert w.mote == MOTE_SPIN * CHUNK_MS / 1000, 'the mote moves (it circles her)'
     print('lab world OK')
 
 

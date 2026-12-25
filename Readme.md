@@ -831,7 +831,9 @@ instead, which nobody has shown sets takeoff direction: `experiments/loom_side.p
 one eye's LPLC2 at 75 Hz and the far side's steering neurons fire, the near ones stay silent: left eye DNa02 L/R 0/33,
 0/25, 0/32 (DNa01 0/33, 0/26, 0/33), right eye 33/0, 35/0, 35/0 (DNa01 17/0, 19/0, 19/0), both eyes 2/8, 2/6, 5/6. The
 object cells give the opposite sign: LC10a on the left gives DNa02 86/0, 86/0, 96/0, a turn toward, as unilateral LC10
-activation orients males toward a female (Ribeiro et al. 2018, Cell 174:607; v783 is a female brain, a caveat). It
+activation orients males toward a female (Ribeiro et al. 2018, Cell 174:607; v783 is a female brain, a caveat). That is
+the LEFT eye only, which is all this script drives; driven on the right, LC10a steers to the right (*Object fixation*
+below). It
 needs ~40 Hz of LPLC2 (20 Hz: 0/0; 40 Hz: 0/2-6; 150 Hz: 0/25-35). Silencing PVLP141 (the top two-step link, LPLC2 L
 -> PVLP141 L -> DNa02 R) leaves DNa02 at 0/19-24 but cuts DNa01 to 0/12-13, so it carries part of the signal. The
 prediction passed, but the game cannot use it: with the shadow's real ramp (LPLC2 = 150 Hz x 1/8 ... 1 over 50 ms
@@ -843,38 +845,64 @@ takeoff direction (Dombrovski 2023); real flies aim through pre-jump postural ad
 which the model can't make (no nerve cord; LC4 -> DNp02/DNp11 unreached, see *Escape style*); a direction would
 need a delayed or rule-made jump. No front/back either: LPLC2 does not reach DNp02/DNp11.
 
-**Object fixation** (used in the game). LC10 visual projection neurons answer to a small moving object; silencing them
-abolishes a male's orienting toward the target, and switching them on down one side alone makes him orient that way
-(Ribeiro, Drews, Bahl, Machacek, Borst & Dickson 2018, Cell 174:607). The caveats come first. Ribeiro et al. tested
-MALES and courtship, and v783 is a FEMALE brain: the only claim here is that the female connectome carries the route
-and that it steers in this model. LC10a, the other object type (234 cells), is lopsided — at 75 Hz on either side it
-drives the LEFT DNa02 to 86-96 Hz and the right to 0 (*Escape direction* above) — so the game does not drive it; it
-drives LC10d (188 cells, left 93 / right 95). And the object's drive is a RULE, not vision: `vision.py` feeds T4/T5,
-Tm, T2/T3 and LPLC2 only, nothing in the facet stream reaches LC10, and whether flyvis can drive LC10 at all is
-UNTESTED (a follow-up, not part of this). The mote's bearing alone sets the rates — the near eye at 150 Hz, the far
-eye at 0.3 of that, a cosine between them (`lab.MOTE_TYPE`), the same shape as the shadow's LPLC2 rule.
+**Object fixation** (a server command, `{"cmd": "mote"}`; the Godot game has no button for it yet). LC10 visual
+projection neurons answer to a small moving object; silencing them abolishes a male's orienting toward the target, and
+switching them on down one side alone makes him orient that way (Ribeiro, Drews, Bahl, Machacek, Borst & Dickson 2018,
+Cell 174:607). The caveats come first. Ribeiro et al. tested MALES and courtship, and v783 is a FEMALE brain: the only
+claim here is that the female connectome carries the route and that it steers in this model. The object's drive is a
+RULE, not vision: `vision.py` feeds T4/T5, Tm, T2/T3 and LPLC2 only, nothing in the facet stream reaches LC10, and
+whether flyvis can drive LC10 at all is UNTESTED (a follow-up, not part of this). The mote's bearing alone sets the
+rates - the near eye at 150 Hz, the far eye at 0.3 of that, a cosine between them (`lab.MOTE_TYPE`), the same shape as
+the shadow's LPLC2 rule. The mote circles her at a fixed rate whatever she does, so her steering cannot catch it up:
+the fixation loop does not close (marked `ponytail:` in `lab.py`).
 
-What follows LC10d is wiring. `experiments/fixation.py` (fresh seeds 7-9, 1 s probes, the prediction registered in its
-header before measuring) drives one side's LC10d at 75 Hz: the IPSILATERAL DNa02 fires 87, 92, 95 Hz from the left and
-58, 50, 55 from the right, the contralateral one 0 Hz in 6/6 (DNa01 ipsilateral 12-29 Hz, contralateral 0). At 40 Hz,
-48, 49, 48 left and 41, 40, 36 right: a 15% left/right asymmetry. Looming pushes the other way, the double
-dissociation: LPLC2 driven at the rate that delivers the SAME input spikes per second (65 Hz left, 70 right, matching
-its 108/102 cells against LC10d's 93/95) leaves the ipsilateral DNa02 at 0 Hz and fires the contralateral one at 25-30
-(left) and 28-38 (right), in 6/6. Object pulls, looming pushes, at matched drive.
+What follows LC10d (188 cells, left 93 / right 95) is wiring. `experiments/fixation.py` (seeds 7-9, 1 s probes, the
+prediction registered in its header before measuring) drives one side's LC10d at 75 Hz: the IPSILATERAL DNa02 fires 87,
+92, 95 Hz from the left and 58, 50, 55 from the right, the contralateral one 0 Hz in 6/6 (DNa01 ipsilateral 12-29 Hz,
+contralateral 0). At 40 Hz, 48, 49, 48 left (mean 48.3) and 41, 40, 36 right (mean 39.0): a 19% left/right asymmetry.
+On the right it passes by one spike - over 15 held-out seeds (10-24) the right ipsilateral DNa02 is 49-66 Hz, median 57,
+with 14/15 at or above the 50 Hz the prediction asked for. Looming pushes the other way, the double dissociation: LPLC2
+driven at the rate that delivers the SAME input spikes per second (65 Hz left, 70 right, matching its 108/102 cells
+against LC10d's 93/95) leaves the ipsilateral DNa02 at 0 Hz and fires the contralateral one at 25-30 (left) and 28-38
+(right), in 6/6. Object pulls, looming pushes, at matched drive.
+
+The ipsilateral push is specific to object cells, but NOT to LC10d. At 75 Hz, ipsi/contra DNa02 by type: LC10d 91/54
+ipsi and 0 contra, LC10a 96/31 and 0, LC9 3/42 and 8, LC18 14/35 and 38, LC11 13/15 and 16, LC17 0/7 and 53, LPLC1 0/7
+and 30, LC12 and LPLC2 0 ipsi (18 and 34 contra), JO-FV and Tm5b 0/0. LC10a reproduces the effect, and LC9 does it from
+the right eye only. The game drives LC10d because LC10a's side bias is 3.1x (96 left against 31 right) and LC10d's only
+1.7x (91 against 54) - not because LC10a collapses contralaterally. **Correction:** *Escape direction* above, and an
+earlier version of this paragraph, said LC10a drives the LEFT DNa02 whichever eye is stimulated. That was wrong:
+`experiments/loom_side.py` only ever drove LC10a on the left. Driven on the right it is ipsilateral too (25, 34, 35 Hz
+right, 0 left).
 
 The fourth clause was FALSIFIED, and that is the finding. LC10d -> DNa02 is 0 direct synapses, and the signed two-step
-ranking makes AOTU025 the dominant relay (w1 x w2 / 100 = 1251 left, 1352 right, ahead of AOTU015a's 432/511). But
-AOTU025 itself fires only 0-3 Hz under LC10d drive, and silencing it leaves DNa02 at 88/93/91 and 58/48/58 Hz: a 1%
-drop on the left and -1% on the right, against 4% and 7% for AOTU063a, an off-route pair matched for its LC10d input
-(1969 synapses from LC10d, 0 onto DNa02). Silencing the top six relays together (AOTU025, AOTU015a, AOTU015b,
-AOTUv3B_P02, LAL027, AOTU027) drops it only 49% left and 57% right. So the steering is real, ipsilateral and
-side-correct, but it is not a labelled line: synapse-product rankings overstate single relays, and the drive is spread
-across many anterior optic tubercle cells. Clauses (a)-(c) stand; (d) is wrong, not merely unmet.
+product makes AOTU025 the dominant relay (w1 x w2 / 100 = 1251 left, 1352 right, ahead of AOTU015a's 432/511). But
+AOTU025 fires only 0-3 Hz under LC10d drive, and silencing it leaves DNa02 at 88/93/91 and 58/48/58 Hz: a 1% drop left
+and -1% right, against 4% and 7% for AOTU063a, an off-route pair matched for its LC10d input (1969 synapses from LC10d,
+0 onto DNa02). Silencing the top six relays by synapse product together drops it only 49% and 57%.
+
+AOTU025 is dead because AOTU041 holds it down: LC10d -> AOTU041 is +4689 (left) / +5966 (right) synapses, AOTU041 (4
+cells) fires 203/215 Hz, and AOTU041 -> AOTU025 is -190 / -297. Silence AOTU041 and AOTU025 wakes to 93/82 Hz while
+DNa02 rises to 112/79. The same holds at 40 Hz (AOTU041 162/174 Hz, AOTU025 0 -> 59/53, DNa02 48 -> 95 and 39 -> 55),
+so it is not a saturation artifact at one dose. Treat this as a MODEL-vs-BIOLOGY discrepancy, not a connectome result:
+in the real fly the LC10 -> AOTU025 -> DNa02 line is functional, so either AOTU041's sign or strength is wrong here, or
+the modulatory gating that would release AOTU025 is missing from a model that has only fast synapses.
+
+Ranked instead by MEASURED drive - each input's own firing rate times its synapses onto DNa02, as a percent of the
+total positive drive - the route is findable. Left: PS013 +18%, AOTU015a +14%, DNae005 +13%, LAL018 +12%,
+"PS230,PLP242" +10%, AOTU015b +6%, AOTU027 +3%, LAL027 +3%, against PS059 -14%, LAL046 -6%, CB0172 -4%. Right: PS013
++23%, AOTU015a +15%, DNae005 +11%, "PS230,PLP242" +9%, AOTU012 +6%, LAL018 +5%, AOTU026 +5%, LAL081 +5%, against PS059
+-31% and PS049 -29% - most of why the right side is weaker. Silencing them cumulatively in that order takes DNa02 from
+91 Hz left down by 19% -> 41% -> 53% -> 62% -> 69% -> 82% -> 85% -> 92% (11 cells), and from 54 Hz right by 37% -> 73%
+-> 89% -> 90% -> 94% -> 98% (8 cells). AOTU015a is the only strong two-hop relay (887 / 1060 synapses straight from
+LC10d); PS013, DNae005, LAL018, "PS230,PLP242" and LAL081 take ZERO direct LC10d synapses and sit three hops out, which
+is exactly why the two-hop product ranking missed them. So the steering is real, ipsilateral and side-correct, and it
+does run through nameable cells - just not two hops out and not one cell. Clauses (a)-(c) stand; (d) is wrong.
 
 Driven on both sides at once at 75 Hz, DNa02 reads 66/15, 64/15, 61/15 Hz (L/R): a residual left bias of about +48 Hz,
-the same direction as smell's and vision's, and not small. In the game the mote runs at full strength and steers her
-toward it either way: out to her left, LC10d 150/45 Hz and DNa02 188/0; out to her right, LC10d 45/149 and DNa02 2/62
-(`python sim.py`, 10 steps averaged with her heading held still) — three times harder to the left.
+the same direction as smell's and vision's, and not small. Through the server command the mote runs at full strength
+and steers her toward it either way: out to her left, LC10d 150/45 Hz and DNa02 188/0; out to her right, LC10d 45/149
+and DNa02 2/62 (`python sim.py`, 10 steps averaged with her heading held still) - three times harder to the left.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
