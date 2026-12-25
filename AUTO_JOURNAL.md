@@ -1592,3 +1592,35 @@ prints "3 draws x 3 seeds, of which 3 are independent for the silent and tonic r
    "unfixable". The sweep was the item's real result — it showed there is no sweet spot, only a trade against the
    very signal the measure exists to show — and it is also what proves the shipped value was not tuned, because
    it makes visible that a PASS verdict was purchasable and was declined.
+
+## Run 2026-12-25 16:44 (session 8aa56e) — item 25 re-check, branch auto/2026-12-25, PR https://github.com/NiloyBhattacharjee/flysim/pull/10
+Started 16:44, so only the journal's "first action" fitted: re-check commit 9575d69 (the unscored last round).
+### Item 25 re-check — CLOSED at code 85 / sim 86 (re-check of 9575d69 scored code 72, sim 82)
+Commits, all pushed: 83f3130 (fix round), 77d3021 (last two wording must-fixes, text only, not re-scored —
+trivial: README game-idle 0.149 -> 0.157 at two lines, and the 1.5 Hz sentence downgraded from "PASSING").
+**What the re-check caught.** (1) `fastbrain._seed` is a numba-jitted np.random.seed, and `sweep_at` calls
+`m.trials`, which reseeds — so the isoflurane warm-up (after the awake sweep) and the Poisson bisection (after
+the tonic sweep) depended on what was in SWEEP_HZ. Fixed by reseeding before each (`_seed(seed*100+k)` before
+the bisection, `_seed(1000+i)` per game label). (2) The published sweep table did not reproduce, even its
+IDLE_HZ=0 row — the docs were a mix of runs. (3) The busy fraction was hard-coded, and "permanently saturated"
+was impossible (a slot is skipped while a job runs).
+**Every figure re-transcribed from ONE run** (seeds 4-6, 421 s; seed-4 re-run gives a byte-identical sweep).
+Moved: awake 0.288 -> 0.268 (shipped), 0.240 -> 0.250 (idle); isoflurane 0.129 -> 0.128 / 0.126; game idle
+0.149 -> 0.157, broadcast 4.7 -> 5.2%; Poisson 6.27 -> 6.28 Hz, 0.176 -> 0.168; regularity 90 -> 93% (97/90/88
+by draw, 85% idle); clause (b) 5/9 -> 7/9 on a 0.018 base; tonic/awake 1.47 -> 1.30 became 1.59 -> 1.25;
+awake/iso 1.9x -> 2.0x; floor/mineffect tonic/awake 1.26/1.24, floor iso 64%; cost 4.8x, busy 96% at 6 s refresh.
+**The sweep conclusion got sharper, and one claim was withdrawn.** Now 0 -> 1.5 Hz: tonic/awake 1.38 -> 0.96,
+awake/iso 2.06 -> 1.38 — both fall ~30%, so "the signal falls FASTER" was wrong and is gone. At 1.5 Hz tonic
+drops below awake, but isoflurane is then 72% of awake, so (d) still fails: it is NOT a purchasable PASS, and
+the text now says so (the simulator caught the first rewrite overselling it). `mineffect` ties `idle` on
+tonic/awake (1.24 vs 1.25); idle is preferred for keeping the isoflurane signal (50% vs 59%) and for biology.
+Open nits (not must-fix): the script's printed VERDICT line still names mineffect "best" by tonic/awake alone;
+the README's "69.7-79.3%" broadcast range predates this run (this run tops at 78.6%).
+Process lesson: a measurement helper that reseeds a GLOBAL RNG is a side effect on everything after it. Any
+added diagnostic (a sweep, a probe) must be followed by a reseed, or it silently moves the published numbers —
+the same trap as item 23's "a read inside the seed loop shifts the RNG stream".
+#### Next steps
+1. Items 21, 22, 23, 25 CLOSED; PR #9 (item 21) and PR #10 (items 22, 23, 25) open, bodies current. Do NOT merge.
+2. Backlog: item 24 (pC1d <-> aIPg persistence; the persistence is a RULE, only the 3.2x loop gain is the
+   connectome's) or a fresh neuroscientist round. Start a new day branch from main for new items.
+3. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
