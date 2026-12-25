@@ -32,7 +32,7 @@ FIVE candidate fixes are measured here, all on the same runs, so the comparison 
 The decisive question for a fix, and the one the within-25% clause misses: does the CLOCKWORK brain still
 outrank the AWAKE one?
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\baseline.py        (3 cell draws x 3 seeds, ~15 min)
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\baseline.py        (3 cell draws x 3 seeds, ~10 min)
 
 RESULT, 3 cell draws x 3 seeds (every figure quoted in mind.py and the README comes from a run of this
 script; means below, and nine replicates of which three are independent for the silent and tonic rows -
@@ -53,7 +53,7 @@ resting at exactly rest is wrong about the biology whatever PCI does with it; th
 corroboration, not the reason. The sweep is the item's real conclusion: as IDLE_HZ goes 0 -> 1.5 Hz,
 tonic/awake falls 1.38 -> 0.96 but awake/isoflurane falls 2.06 -> 1.38 with it, by as much. There is no sweet
 spot, only a dial between killing the artefact and keeping the effect the measure exists to show, and a
-PASSING verdict (tonic below awake) was available at 1.5 Hz and not taken. IDLE_HZ = 0.069 was calibrated against
+tonic-below-awake reading was available at 1.5 Hz (still a (d) FAIL: isoflurane 72% of awake) and not taken. IDLE_HZ = 0.069 was calibrated against
 an independent target: the background that leaves a silent brain at arousal ~0.07 Hz.
 The three cleverer statistics are informative failures. `signflip` cannot help BY CONSTRUCTION: with
 bit-identical trials the difference is reproducible under every sign pattern, so no resampling null sees

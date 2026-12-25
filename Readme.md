@@ -113,7 +113,7 @@ in animals, measured on its live central brain:
 - **Signature index**: broadcast and complexity as a share of the awake reference, with a plain label.
 
 **Complexity can be bought with regularity — the game now measures against an idle.** The game's own numbers
-barely move (its only pacemaker cells are DN1a's 4: its idle reads 0.149 against a dead brain's 0.145), but the
+barely move (its only pacemaker cells are DN1a's 4: its idle reads 0.157 against a dead brain's 0.145), but the
 measure itself is gameable and three backlog items would add tonic cells. `experiments/baseline.py` (3 cell
 draws x 3 seeds) holds 1,000 central cells at a regular 5 Hz with a bias current and no sensory input at all:
 complexity reads **0.425 against the silent brain's 0.149 — and against the awake brain's 0.268** — at an
@@ -147,8 +147,9 @@ never against the gap it is being judged on. Swept (seed 4, draw 25), tonic/awak
 | awake / isoflurane (signal, want high) | 2.06 | 2.02 | **1.96** | 1.82 | 1.53 | 1.38 |
 
 So the artefact can be bought down, but only by spending the effect the measure exists to show. A
-passing verdict was available — at 1.5 Hz the clockwork brain drops below the awake one (0.96) — and was not
-taken, because it costs a third of the anaesthesia signal.
+headline-looking fix was available — at 1.5 Hz the clockwork brain drops below the awake one (0.96) — and was
+not taken: isoflurane rises to 72% of awake there, so (d) would still fail, and it costs a third of the
+anaesthesia signal (one seed, one draw).
 
 Two things follow. **Broadcast is closer to a liveness test than a workspace test**: it reads 75% and 79% in
 those two baselines against 42% awake. And the **isoflurane result stands** — it was measured with no tonic
@@ -642,7 +643,7 @@ What is added on top, and labelled as such in the game:
   and 97% of isoflurane's have SE = 0; before the idle, 100/67/97%), so the ordering rests on bin COUNT. That
   runs the safe way for the headline, and awake beats isoflurane under all five rules (0.268/0.128,
   0.106/0.067, 0.121/0.071, 0.227/0.126, 0.250/0.126).
-  Latent in the shipped game: its idle, with DN1a's 4 tonic cells, reads 0.149 against a dead brain's 0.145.
+  Latent in the shipped game: its idle, with DN1a's 4 tonic cells, reads 0.157 against a dead brain's 0.145 (idle rule).
   One loose end: the pilot's own condition reproduces at 0.933 complexity (pilot 0.863) and 96.5% broadcast —
   the pilot's 47.8% broadcast is not reproduced by any draw or warm-up we tried (69.7-79.3%) and is unexplained.
 

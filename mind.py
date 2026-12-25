@@ -70,8 +70,8 @@ x 3 seeds), where the whole argument is laid out.
   0.0 -> tonic/awake 1.38, awake/isoflurane 2.06; 0.02 -> 1.33, 2.02; 0.069 (ships) -> 1.20, 1.96; 0.2 -> 1.09,
   1.82; 0.5 -> 1.09, 1.53; 1.5 -> 0.96, 1.38. Both fall together (by ~30% each over the sweep): there
   is no sweet spot, only a dial between killing the artefact and keeping the effect the measure exists to show.
-  A PASSING verdict was available - at 1.5 Hz the clockwork brain drops below the awake one (0.96) - and was
-  not taken, because it costs a third of the anaesthesia signal.
+  A headline-looking fix was available - at 1.5 Hz the clockwork brain drops below the awake one (0.96) - and
+  was not taken: isoflurane rises to 72% of awake there, so (d) still fails (one seed, one draw).
   The three rules that failed, and why they are worth keeping. 'signflip' (a permutation null) cannot work BY
   CONSTRUCTION - with bit-identical trials the difference is reproducible under every sign pattern, so the null
   sees nothing: 0.425 -> 0.425. 'floor' (shot-noise floor on SE) and 'mineffect' (|mean| >= 2 spikes) scale
