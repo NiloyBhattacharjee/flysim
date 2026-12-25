@@ -1520,55 +1520,59 @@ hemibrain compartment names here, except MBON11 = MBON-gamma1pedc>alpha/beta).
    second checker caught it. Corollary from item 22: rank a route by MEASURED drive (presynaptic rate x synapses
    onto the target), never by the 2-hop synapse product — the top-ranked relay was silent, gated shut.
 
-### Item 25: the complexity number can be bought with regularity — BUILT, (a)(c) PASS 9/9, (b) FAIL 5/9, (d) FAIL for all five rules; the idle HALVES the artefact and ships
+### Item 25: the complexity number can be bought with regularity — CLOSED. (a)(c) PASS 9/9, (b) FAIL 5/9, (d) FAIL for all five rules; the idle ships and the IDLE_HZ sweep is the real conclusion
 
-Prediction registered in `experiments/baseline.py`'s header and committed BEFORE measuring (2a05de5). Fix round
-after review (code 88, sim 82): 3 cell draws x 3 seeds, five candidate rules measured on the same runs, the
-game's own idle row added, and the rate match asserted rather than printed.
+Prediction registered in `experiments/baseline.py`'s header and committed BEFORE measuring (2a05de5). Two fix
+rounds after review (88/82, then 85/88). Final numbers, 3 cell draws x 3 seeds:
 
-| condition | arousal Hz | broadcast | shipped | floor | mineffect | signflip | **idle** | SE=0 bins |
-|---|---|---|---|---|---|---|---|---|
-| silent | 0.00 | 0.0% | 0.149 | 0.084 | 0.084 | 0.149 | 0.145 | 100% |
-| tonic, 1,000 central at 5 Hz | 0.24 | 75.0% | **0.425** | 0.133 | 0.150 | 0.425 | 0.312 | 100% |
-| Poisson, same cells, 6.3 Hz | 0.23 | 79.0% | 0.176 | 0.086 | 0.086 | 0.163 | 0.176 | 85% |
-| game idle (DN1a's 4 cells) | 0.04 | 4.7% | 0.148 | 0.083 | 0.083 | 0.148 | 0.147 | 96% |
-| awake | 1.37 | 40.1% | 0.293 | 0.088 | 0.114 | 0.249 | 0.268 | 65% |
-| isoflurane | 0.19 | 8.9% | 0.137 | 0.067 | 0.067 | 0.128 | 0.133 | 97% |
+| condition | arousal Hz | broadcast | shipped | floor | mineffect | signflip | **idle** | SE=0 | SE=0 idle |
+|---|---|---|---|---|---|---|---|---|---|
+| silent | 0.00 | 0.0% | 0.149 | 0.084 | 0.084 | 0.149 | 0.145 | 100% | 94% |
+| tonic, 1,000 central at 5 Hz | 0.24 | 75.0% | **0.425** | 0.133 | 0.150 | 0.425 | 0.312 | 100% | 60% |
+| Poisson, same cells, 6.27 Hz | 0.23 | 79.0% | 0.176 | 0.086 | 0.086 | 0.163 | 0.174 | 85% | 85% |
+| game idle (DN1a's 4 cells) | 0.04 | 4.7% | 0.148 | 0.083 | 0.083 | 0.148 | 0.149 | 96% | 92% |
+| awake | 1.47 | 41.8% | 0.288 | 0.099 | 0.113 | 0.252 | 0.240 | 66% | 66% |
+| isoflurane | 0.19 | 8.5% | 0.129 | 0.067 | 0.070 | 0.125 | 0.129 | 98% | 96% |
 
-(a) PASS 9/9 — and the first round's "3/3" was ONE measurement printed three times: with no Poisson drive the
-seed is inert, so varying the seed varies nothing. Varying the CELL DRAW is the real replicate: 0.333-0.574
-over five draws (2.2x-3.8x silent), which also answers "was the 2x bar falsifiable?" — the weakest draw clears
-it by 10% — and explains the pilot's 0.636 as draw choice, not an implementation error. (b) FAIL 5/9: the
-rate-matched Poisson control gains 18% on average, 43% on the hottest draw (cells at 7.6 Hz), so it is not
-"unchanged"; it is nowhere near the 2x that would have falsified the item, so the artefact stands and the
-clause as written does not. (c) PASS 9/9. (d) FAIL for every rule.
+**The IDLE_HZ sweep is the item's real result** (seed 4, draw 25). tonic/awake and awake/isoflurane fall
+TOGETHER, the signal faster: 0.0 Hz -> 1.38 / 2.13; 0.02 -> 1.34 / 1.92; **0.069 (ships) -> 1.28 / 1.79**;
+0.2 -> 1.17 / 1.62; 0.5 -> 1.20 / 1.29; 1.5 -> 1.11 / 1.17. No sweet spot: IDLE_HZ is a smooth dial between
+killing the artefact and keeping the anaesthesia effect the measure exists to show. A nicer verdict was
+purchasable at a higher IDLE_HZ and was not taken — 0.069 was calibrated against an INDEPENDENT target, the
+background that leaves a silent brain at arousal ~0.07 Hz, never against these ratios.
 
-The shipped answer is `mind.RULE = 'idle'`, the falsifier's own branch at measurement time: a 0.069 Hz Poisson
-background on all 44,076 central cells while a measurement runs. Tonic 0.425 -> 0.312, awake 0.293 -> 0.268,
-tonic/awake 1.45 -> 1.16, awake still 2.0x isoflurane, 6.1 s a measurement against 1.3 s. **Halved, not
-fixed** — the clockwork brain still outranks the awake one and the two baselines are still 44% apart. The
-simulator's one-seed 0.234 vs 0.251 (clockwork BELOW awake) did not survive the fair test; the difference is
-the hot draw and the 3x3 matrix, not the idea.
+Clauses. (a) PASS 9/9 (0.333-0.574 over five draws, 2.2-3.8x silent; the first round's "3/3 seeds" was one
+measurement printed three times, since with no Poisson drive the seed is inert and only the CELL DRAW is a
+real replicate). (b) FAIL 5/9, and the falsifier did NOT fire (>= 2x needed, 1.53x peak): decomposing the rise
+against the rate-matched control puts **90% on regularity, 10% on the extra activity** (85/89/101% by draw,
+83% under the idle), so (b) failed a +/-25% tolerance on a 0.027 absolute base, not a direction test.
+(c) PASS 9/9. (d) FAIL for every rule; `idle` is the best at tonic/awake 1.47 -> 1.30.
+
+The idle ships for a BIOLOGICAL reason, not the leaderboard: real brains are never silent (Schaffer et al.
+2023 Nat Commun 14:5572), so a model whose neurons rest at exactly rest is wrong whatever PCI does with it.
+SE_FLOOR changed the statistic to compensate for a model defect; the idle fixes the defect. Cost 4.7x a
+measurement, so PCI_EVERY was raised 3 s -> 6 s to keep the background thread off saturation (complexity now
+refreshes every ~12 s; its 20-reading history fills in ~4 min).
 
 Three informative failures, all kept in code: `signflip` (permutation null) cannot work BY CONSTRUCTION —
-bit-identical trials make the difference reproducible under every sign pattern, 0.425 -> 0.425; `floor` and
-`mineffect` scale signal and artefact down together (tonic/awake 1.51 and 1.32), and `floor` lets isoflurane
-climb to 76% of awake.
+bit-identical trials are reproducible under every sign pattern, 0.425 -> 0.425; `floor` and `mineffect` scale
+signal and artefact down together (1.35 and 1.33), and `floor` lets isoflurane reach 68% of awake.
 
-The deeper finding, and the reason "latent in the shipped game" was only half true: the artefact is latent in
-the game's tonic CELL COUNT but the STATISTIC is vacuous everywhere — 65% of the AWAKE brain's surviving bins
-and 97% of isoflurane's also have SE = 0, at a median effect of exactly 1.00 spike in every condition. What
-carries the awake-vs-anaesthetised ordering is bin COUNT, not reliability. It runs the safe way for the
-headline (isoflurane's bins are the most contaminated, so the true drop is if anything larger) and awake >
-isoflurane under all five rules. Unexplained and said so in the README: the pilot's 47.8% broadcast is not
-reproduced by any draw or warm-up (69.7-79.3%); the pilot's PCI (0.863 at 10% of central) reproduces at 0.933.
+The deeper finding: the STATISTIC is near-vacuous everywhere, before AND after the idle — 66% of the AWAKE
+brain's surviving bins and 96-98% of isoflurane's have SE = 0, at a median effect of exactly 1.00 spike. What
+the idle mostly changes is the NUMBER of surviving bins, and bin count is what carries the
+awake-vs-anaesthetised ordering. It runs the safe way for the headline and awake > isoflurane under all five
+rules. Unexplained, and said so in the README: the pilot's 47.8% broadcast is not reproduced by any draw or
+warm-up (69.7-79.3%); the pilot's PCI (10% of central tonic) reproduces at 0.933 against 0.863.
 
-Regression handled: REF/REF_DELTA re-measured under the shipped rule from `python sim.py` (seeds 1-3), not
-edited — REF complexity 0.31 -> 0.29 -> **0.28**, arousal 1.5 -> 1.31, broadcast 0.41 -> 0.38; REF_DELTA
-0.17 -> **0.14**, 1.3 -> 1.13, 0.32 -> 0.30. README: isoflurane "lowers complexity by more than half (0.31 to
-0.14)" -> "halves complexity (0.28 to 0.14)".
+Regression handled: REF/REF_DELTA re-measured from `python sim.py` (seeds 1-3) under the shipped rule at every
+change, never edited — REF complexity 0.31 -> **0.27**, arousal 1.5 -> 1.31, broadcast 0.41 -> 0.38; REF_DELTA
+0.17 -> **0.13**, 1.3 -> 1.12, 0.32 -> 0.30. README: "lowers complexity by more than half (0.31 to 0.14)" ->
+"roughly halves complexity (0.27 to 0.14)".
 
-Lesson for the next measure: a reliability test is only as good as the noise it is tested against, and a
-deterministic simulation has none — check what fraction of a statistic's surviving bins have zero variance
-before quoting it. And a "3/3 seeds" claim is worth nothing where the seed cannot change the answer: find the
-dimension the result actually varies along (here the cell draw) and replicate over that.
+Lessons. (1) A reliability test is only as good as the noise it is tested against, and a deterministic
+simulation has none: check what fraction of a statistic's surviving bins have zero variance before quoting it.
+(2) "3/3 seeds" is worth nothing where the seed cannot change the answer — replicate over the dimension the
+result actually varies along (here the cell draw). (3) Any shipped free parameter needs its sweep printed, or
+the choice reads as tuned however it was made; a sweep that shows the knob trades signal for artefact is a
+stronger result than a passing threshold.

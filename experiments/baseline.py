@@ -34,30 +34,37 @@ outrank the AWAKE one?
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\baseline.py        (3 cell draws x 3 seeds, ~9 min)
 
-RESULT, 3 cell draws x 3 seeds (every figure quoted in mind.py and the README comes from a run of this script;
-means below):
-  (a) PASS 9/9. Tonic 0.425 against silent 0.149. The draws matter and none of them rescues the measure: 2.2x
-      (0.333) to 3.8x (0.574) over five draws, so the registered 2x bar was conservative - the weakest draw
-      clears it by 10%. The tonic score beats the AWAKE brain's 0.293 on every draw.
-  (b) FAIL 5/9, and the falsifier did NOT fire. The rate-matched Poisson control reads 0.176, +18% on silent
-      and nowhere near the 2x the falsifier needed, but on the hottest draw (cells at 7.6 Hz, arousal 0.46 Hz)
-      it reaches 0.213, outside the registered +/-25%. So irregular activity does buy a little complexity;
-      regularity buys 2-4x more. The artefact stands, the clause as written does not.
-  (c) PASS 9/9. Broadcast 75% tonic and 79% Poisson against 41% awake: a liveness test, not a workspace test.
-  (d) FAIL for all five rules. `idle` is much the best of them - it nearly halves the artefact (tonic 0.425 ->
-      0.312 against awake 0.293 -> 0.268, so tonic/awake 1.45 -> 1.16) while keeping awake at 2.0x isoflurane -
-      and it is what ships, but the clockwork brain still outranks the awake one and the two baselines are
-      still 44% apart, so the item's honest answer is "halved, not fixed".
+RESULT, 3 cell draws x 3 seeds (every figure quoted in mind.py and the README comes from a run of this
+script; means below, and nine replicates of which three are independent for the silent and tonic rows -
+nothing Poisson drives those, so only the cell draw can change them):
+  (a) PASS 9/9. Tonic 0.425 against silent 0.149 - and against the AWAKE brain's 0.288 - at arousal 0.24 Hz.
+      Five draws give 0.333 to 0.574 (2.2x to 3.8x), so the registered 2x bar was conservative, and the
+      pilot's 0.636 is explained as draw choice rather than an implementation error.
+  (b) FAIL 5/9, and the falsifier did NOT fire (it needed the Poisson control at >= 2x; it peaked at 1.53x).
+      Splitting the rise against that control puts 90% of it on REGULARITY and 10% on the extra activity
+      (85/89/101% by draw, 83% under the idle rule), so the failed clause is a +/-25% tolerance on a 0.027
+      absolute base, not a direction test.
+  (c) PASS 9/9. Broadcast 75% tonic and 79% Poisson against 42% awake: a liveness test, not a workspace test.
+  (d) FAIL for all five rules. `idle` is the best of them - tonic 0.425 -> 0.312 against awake 0.288 -> 0.240,
+      tonic/awake 1.47 -> 1.30, awake still 1.9x isoflurane - and it is what ships, but the clockwork brain
+      still outranks the awake one.
+The idle ships because real brains are never silent (Schaffer et al. 2023, Nat Commun 14:5572), so a model
+resting at exactly rest is wrong about the biology whatever PCI does with it; the better ratios are
+corroboration, not the reason. The sweep is the item's real conclusion: as IDLE_HZ goes 0 -> 1.5 Hz,
+tonic/awake falls 1.38 -> 1.11 but awake/isoflurane falls 2.13 -> 1.17 with it, FASTER. There is no sweet
+spot, only a dial between killing the artefact and keeping the effect the measure exists to show, and a
+nicer-looking verdict was available at a higher IDLE_HZ and not taken. IDLE_HZ = 0.069 was calibrated against
+an independent target: the background that leaves a silent brain at arousal ~0.07 Hz.
 The three cleverer statistics are informative failures. `signflip` cannot help BY CONSTRUCTION: with
-bit-identical trials the difference is reproducible under every sign pattern, so no resampling null can see
-anything wrong (tonic 0.425 -> 0.425). `mineffect` and `floor` scale the artefact and the signal down together
-(tonic/awake 1.32 and 1.51, still above 1). What the artefact really rests on is in the SE=0 columns: 100% of
-the tonic brain's surviving bins have a zero standard error, and so do 65% of the AWAKE brain's and 97% of
-isoflurane's, with a median effect of exactly 1.00 spike everywhere. The shipped reliability test is near
-vacuous in every condition; what carries the awake-vs-anaesthetised ordering is the NUMBER of bins, not their
-reliability. That also makes the artefact conservative for the headline: isoflurane's bins are the most
-SE=0-contaminated, so the true drop is if anything larger, and awake > isoflurane survives every rule tested.
-See mind.py's header and Readme.md, "The science, and its limits".
+bit-identical trials the difference is reproducible under every sign pattern, so no resampling null sees
+anything (0.425 -> 0.425). `mineffect` and `floor` scale artefact and signal down together (tonic/awake 1.33
+and 1.35, both above 1), and `floor` lets isoflurane climb to 68% of awake. What the artefact really rests on
+is in the SE=0 columns: before the idle, 100% of the tonic brain's surviving bins have a zero standard error,
+and so do 66% of the AWAKE brain's and 98% of isoflurane's, at a median effect of exactly 1.00 spike. With the
+idle it is 60/66/96%, so the test stays near vacuous and what the idle mostly changes is the NUMBER of
+surviving bins. The shipped ordering therefore rests on bin count, which runs the safe way for the headline -
+isoflurane's bins are the most SE=0-contaminated, so the true drop is if anything larger - and awake >
+isoflurane survives every rule tested. See mind.py's header and Readme.md, "The science, and its limits".
 """
 import random
 import sys
@@ -75,6 +82,8 @@ NCELL, TONIC_HZ = 1000, 5.0       # 1,000 central cells (2.3% of the 44,076) pac
 WARM = 40                         # 50 ms chunks run before each measurement (2 s)
 RULES = ('shipped', 'floor', 'mineffect', 'signflip', 'idle')
 COST = []                         # seconds per measurement, without and with the idle background
+SWEEP_HZ = (0.0, 0.02, mind.IDLE_HZ, 0.2, 0.5, 1.5)   # the shipped IDLE_HZ is the only free parameter here:
+SWEEP = {}                        # sweep it, so what it does and does not buy is on the record
 
 
 def draw(m, k):
@@ -119,6 +128,12 @@ def score(m, b, seed):
     return out
 
 
+def sweep_at(m, b, seed, cond):
+    for hz in SWEEP_HZ:
+        d, _ = m.trials(b.fork(), seed, hz)
+        SWEEP[cond, hz] = mind.complexity(m.mask(d, None, 'shipped'))
+
+
 def row(rows, cond, k, seed, a, bc, hz, sc):
     rows.append(dict(cond=cond, draw=k, seed=seed, arousal=a, broadcast=bc, hz=hz, **sc))
 
@@ -132,11 +147,15 @@ def baselines(rows):
         setup(b)
         a, bc, _ = warm(b, m, cells0)
         row(rows, 'silent', 0, seed, a, bc, 0.0, score(m, b, seed))
+        if seed == SEEDS[0]:
+            sweep_at(m, b, seed, 'silent')
         for k in DRAWS:
             t0, cells = time.time(), draw(m, k)
             setup(b, cells, bias_hz=TONIC_HZ)
             a, bc, tonic_hz = warm(b, m, cells)
             row(rows, 'tonic', k, seed, a, bc, tonic_hz, score(m, b, seed))
+            if seed == SEEDS[0] and k == DRAWS[-1]:
+                sweep_at(m, b, seed, 'tonic')
             lo, hi = 1.0, 3000.0                      # match the Poisson drive to the tonic cells' own firing rate
             for _ in range(7):
                 mid = (lo * hi) ** 0.5
@@ -169,6 +188,8 @@ def game(rows):
         for seed in SEEDS:
             row(rows, label, 0, seed, s.mind.val['arousal'], s.mind.val['broadcast'], float('nan'),
                 score(s.mind, s.b, seed))
+        if label != 'game idle':
+            sweep_at(s.mind, s.b, SEEDS[0], label)
 
 
 def spread():
@@ -214,9 +235,32 @@ def main():
         print(f'{k:6d} {h("tonic", "hz"):9.2f} {h("tonic", "shipped"):14.3f} {h("poisson", "shipped"):16.3f} '
               f'{h("tonic", "idle"):11.3f} {h("poisson", "idle"):13.3f}')
 
+    print('\nhow much of the tonic rise is REGULARITY (tonic - poisson) and how much is just more activity '
+          '(poisson - silent)?')
+    print(f'{"rule":9s} {"draw":>6s} {"silent":>7s} {"poisson":>8s} {"tonic":>7s} {"activity":>9s} '
+          f'{"regularity":>11s} {"% regularity":>13s}')
+    for rule in ('shipped', 'idle'):
+        for k in list(DRAWS) + ['pooled']:
+            sel = (lambda cond: np.mean([r[rule] for r in rows if r['cond'] == cond
+                                         and (k == 'pooled' or cond == 'silent' or r['draw'] == k)]))
+            si, po, to = sel('silent'), sel('poisson'), sel('tonic')      # silent has no draw: always pooled
+            print(f'{rule:9s} {str(k):>6s} {si:7.3f} {po:8.3f} {to:7.3f} {po - si:9.3f} {to - po:11.3f} '
+                  f'{100 * (to - po) / (to - si):12.0f}%')
+
+    print(f'\nIDLE_HZ swept (seed {SEEDS[0]}, draw {DRAWS[-1]}; {mind.IDLE_HZ} Hz is what ships, and it was '
+          f'calibrated against\nan independent target - arousal ~0.07 Hz on a silent brain - not against any '
+          f'of these ratios)')
+    print(f'{"IDLE_HZ":>8s} {"silent":>7s} {"tonic":>7s} {"awake":>7s} {"isoflurane":>11s} {"tonic/awake":>12s} '
+          f'{"awake/iso":>10s}')
+    for hz in SWEEP_HZ:
+        si, to, aw, iso = (SWEEP[c, hz] for c in ('silent', 'tonic', 'awake', 'isoflurane'))
+        print(f'{hz:8.3f} {si:7.3f} {to:7.3f} {aw:7.3f} {iso:11.3f} {to / aw:12.2f} {aw / iso:10.2f}'
+              + ('   <- ships' if hz == mind.IDLE_HZ else ''))
+
     c = np.array(COST)
-    print(f'\ncost of one measurement: {c[:, 0].mean():.1f} s without the idle background, {c[:, 1].mean():.1f} s '
-          f'with it (a background thread, every 3 s at most)')
+    print(f'\ncost of one measurement: {c[:, 1].mean() / c[:, 0].mean():.1f}x with the idle background '
+          f'({c[:, 0].mean():.1f} s -> {c[:, 1].mean():.1f} s on this machine). mind.PCI_EVERY is 6 s of sim '
+          f'time, so the background thread is busy about two thirds of the time.')
     print('\nhow much does the artefact depend on WHICH cells pace? (shipped rule, seed %d)' % SEEDS[0])
     spread()
 
@@ -225,10 +269,20 @@ def main():
     a_ok = int((ton >= 2 * np.repeat(sil, len(DRAWS))).sum())
     b_ok = int((np.abs(poi - np.repeat(sil, len(DRAWS))) <= 0.25 * np.repeat(sil, len(DRAWS))).sum())
     c_ok = int(((g('tonic', 'broadcast') >= 0.4) & (g('poisson', 'broadcast') >= 0.4)).sum())
-    print(f'\n(a) tonic >= 2x silent:              {a_ok}/{n}  {"PASS" if a_ok == n else "FAIL"} '
+    print(f'\nclauses over {len(DRAWS)} draws x {len(SEEDS)} seeds, of which {len(DRAWS)} are independent for '
+          f'the silent and tonic rows:\n(nothing Poisson drives them, so the noise seed cannot change them - '
+          f'only the cell draw can)')
+    print(f'(a) tonic >= 2x silent:              {a_ok}/{n}  {"PASS" if a_ok == n else "FAIL"} '
           f'(weakest draw {(ton / np.repeat(sil, len(DRAWS))).min():.1f}x, strongest '
           f'{(ton / np.repeat(sil, len(DRAWS))).max():.1f}x)')
-    print(f'(b) poisson within +/-25% of silent: {b_ok}/{n}  {"PASS" if b_ok == n else "FAIL"}')
+    reg = [(g('tonic', r).mean() - g('poisson', r).mean()) / (g('tonic', r).mean() - g('silent', r).mean())
+           for r in ('shipped', 'idle')]
+    print(f'(b) poisson within +/-25% of silent: {b_ok}/{n}  {"PASS" if b_ok == n else "FAIL"} '
+          f'-- but {100 * reg[0]:.0f}% of the tonic rise is regularity and only {100 * (1 - reg[0]):.0f}% is the '
+          f'extra activity\n    (under the idle rule {100 * reg[1]:.0f}%; (b) is a +/-25% tolerance on a '
+          f'{g("poisson", "shipped").mean() - g("silent", "shipped").mean():.3f} absolute base, not a direction '
+          f'test, and the\n    registered falsifier at >= 2x peaked at '
+          f'{(poi / np.repeat(sil, len(DRAWS))).max():.2f}x)')
     print(f'(c) broadcast >= 40% in both:        {c_ok}/{n}  {"PASS" if c_ok == n else "FAIL"}')
     print('\n(d) per rule: do the two baselines agree, is isoflurane still low, and - the test (d) misses - does '
           'the clockwork brain stop outranking the awake one?')
