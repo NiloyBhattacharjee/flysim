@@ -407,49 +407,50 @@ What is added on top, and labelled as such in the game:
   the labelled rule is there for the taste half, not because the dopamine cells are quiet. Memories fade
   over time, and meeting a smell with nothing following weakens the memory (extinction) — a flat decay, not the
   compartment-specific dopaminergic event Felsenberg et al. 2018 describe.
-- **Her memory is readable in her spikes**, not only in her synapse weights. `odor_values()` reads the
-  Kenyon-cell-to-MBON WEIGHTS, so until now the memory existed nowhere in her live activity
+- **Her memory reaches her spikes, and then propagates through the MBON network.** `odor_values()` reads the
+  Kenyon-cell-to-MBON WEIGHTS, so until now the memory existed nowhere in her live activity. It does now
   (`experiments/mbon_valence.py`, seeds 10-12, the game's brain and its learning rate, 20 x 50 ms of fruity with
-  punishment, then 1 s reads with the learned weights live). Fruity's MBON14 falls 70/73/71 -> 3/2/2 Hz and MBON11
-  30/28/22 -> 0/0/0; MBON11 is MBON-gamma1pedc>alpha/beta, the cell Hige, Aso, Modi, Rubin & Turner 2015
+  punishment, then 1 s reads with the learned weights live). Fruity's MBON14 falls 70/73/71 -> 1/2/3 Hz and
+  MBON11 30/28/22 -> 0/0/0; MBON11 is MBON-gamma1pedc>alpha/beta, the cell Hige, Aso, Modi, Rubin & Turner 2015
   (Neuron 88:985) recorded, where pairing an odour with its compartment's dopamine neuron cut spiking by ~80%.
-  Comparably Kenyon-cell-rich MBONs are left nearly alone: MBON02 (9,931 KC synapses) moves -5/-6/-4% and MBON07
-  (22,762, more than MBON14's 20,412) -20/-20/-10%. A spike valence index (each MBON type's mean rate times its
-  sign, over the total) goes -0.03/-0.03/-0.02 -> +0.66/+0.68/+0.62, and the game charts it next to the four MBON
-  rows. Of the four registered clauses, three passed and **(a) failed**: MBON07 was predicted to stay within
-  +-15% and fell up to 20%, so the depression is not perfectly confined. It is still not a global gain change --
-  the registered falsifier (MBON02/MBON07 moving as much as MBON14, which fell 96%) is nowhere near met -- and a
+  **It does not stay there, and the first version of this bullet was wrong to say it did.** The whole MBON
+  population more than halves, 257/261/245 -> 119/114/120, and the fall is spread unevenly over cells the
+  teaching rule never touches: MBON06 (12,216 KC synapses, sign +1, pun_gain 0.03) 12/11/8 -> 2/0/2 Hz,
+  MBON07 -18/-21/-12%, MBON10 27/27/26 -> 21/20/21 Hz, MBON31 10/10/10 -> 5/4/3, MBON33 20/20/18 -> 12/10/10;
+  only MBON02 holds (-7/-8/-4%). The cause is in the wiring, and it is measured, not guessed: MBON14 drives the others
+  (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02), and silencing MBON14 alone on the
+  **untrained** brain, with no learning anywhere, reproduces most of the trained pattern -- cosine between the
+  trained and the silenced change over the eight other MBON types +0.962/+0.977/+0.858, 93/87/85% of the trained
+  population drop, and even MBON11 falls 30/28/22 -> 12.0/13.0/15.5 Hz purely from losing MBON14's drive. That
+  control (clause (e)) was added after measuring and was not registered; it is the one that should have been.
+  So the honest claim is that the depression reaches the spikes and then spreads downstream, not that it is
+  confined to a compartment.
+- **What the valence index does and does not show.** The game charts a spike valence index (each MBON type's mean
+  rate times its sign, over the total) beside the MBON14/MBON11/MBON06/MBON07/MBON02 rows; it goes
+  -0.03/-0.03/-0.02 -> +0.64/+0.69/+0.70. It is a composition measure, dominated by the loud sign=-1 group going
+  silent, and part of its rise is built in by construction: `enable_learning` sets sign=-1 exactly when
+  pun_gain > rew_gain while `learn()` cuts each synapse in proportion to pun_gain, so punishment depresses the
+  sign=-1 group by definition. Two printed variants show the rest: counting every type equally (each rate over its
+  own baseline, so MBON14's 70 Hz cannot dominate) it shifts only -0.03 -> +0.34/+0.44/+0.48, and freezing the
+  sign=+1 types at baseline gives +0.70/+0.74/+0.73 -- higher, i.e. the sign=+1 group falling *drags the headline
+  index down*. The non-trivial content is that any of it reaches spiking at all, and the size of it. A plain
   concentration change cannot imitate it: on the untrained brain a 30-150 Hz dose ladder gives population totals
-  34-269 with a valence index between -0.23 and +0.02 at every level, and at the dose matched to the trained total
-  (90 Hz, within +-15% in 3/3) the index is -0.01/-0.03/+0.02 with MBON14 still the top MBON. The spill onto an
-  untrained smell is partial, as Hige et al. also found: vinegar's MBON14 falls 17/21/31% (it shares a Jaccard
-  0.051 of its Kenyon cells with fruity). Caveats, and they matter. **Which** MBONs get depressed is this model's
-  own rule -- `mbon_sign` / `pun_gain`, derived from each MBON's PAM-vs-PPL1 input share (MBON14 pun_gain 1.00,
-  MBON11 0.94, MBON02 0.00, MBON07 0.00) -- **not** Hige's compartment map: FlyWire's MBON numbering is not
-  matched to hemibrain compartment names anywhere in this repo, the one exception being MBON11. What is measured
-  rather than assumed is that the depression reaches spiking at all, that comparably KC-rich MBONs are untouched,
-  that concentration cannot imitate it, and the partial vinegar spill. And musty settles nothing here: its
-  near-zero Kenyon-cell overlap with fruity is CHOSEN (`lab.py:38` picks those receptors for exactly that), so
-  musty is a pre-settled case and vinegar is the control that counts. One trap for anyone extending this:
-  `FastBrain.probe()` swaps the learned weights for `w0`, so it is blind to learning -- the first pilot read a
-  zero effect that way.
-- **Dopamine answers a smell**, and a different set of cells per smell, through the wiring alone, with no teaching
-  button pressed (`experiments/dan_odour.py`, seeds 4-6, 1 s, the game's 150 Hz on the receptors; per-seed max Hz,
-  while the in-game chart reads one 50 ms chunk and so peaks higher, PPL106 around 80 Hz).
-  Fruity drives PPL107 71/74/81, PPL106 64/62/63, PPL101 22/19/21 Hz and the busiest PAM cell (a PAM08) 17/17/16 Hz,
-  with 7.1-7.3% of the Kenyon cells firing; vinegar shifts the pattern (PPL107 91/97/96, PPL106 31/31/30,
-  PPL101 13/15/12); musty drives PPL107 alone (48/40/56), leaving every PAM and every other PPL1 type under 2 Hz.
-  One route is pinned down: silencing all 11 Kenyon cell types takes PPL106 to 0/0/0 and PPL101 to 0/1/0 while PPL107
-  keeps 89-111% of its rate (79/79/72 Hz), which is what the counts say — KCab makes +7,089 synapses onto PPL106 and
-  +5,433 onto PPL101 and none onto PPL107, which is fed from the lateral horn instead (LHPV10d1 +306, SMP178 +291);
-  Kenyon cells are 61.2% of the synaptic input onto the PPL1 and PAM cells (PPL106 80.2%, PPL101 67.3%, PPL107 0.0%).
-  Only PPL106 and PPL101 are shown to be the reciprocal Kenyon cell loop (Cervantes-Sandoval et al. 2017), and only
-  PPL107 the parallel lateral-horn route. PPL102 (13-17 Hz) and the charted busiest PAM cell (17/17/16 → 18/19/15)
-  survive KC silencing unchanged, so the chart's PAM row is not a Kenyon-cell readout; what feeds those two is not
-  identified here. The game charts PPL101, PPL106, PPL107
-  and the busiest PAM cell, but **nothing reads them**: learning still uses the labelled rule. Caveats: FlyWire's
-  PPL1xx numbering is not matched to hemibrain compartment names here, so no compartment is claimed; and "dopamine"
-  here is only a spike rate in a cell the connectome labels dopaminergic.
+  29-269 with an index between -0.23 and +0.02 at every level, and at the dose matched to the trained total
+  (90 Hz, within +-15% in 3/3) the index is -0.01/-0.03/+0.02 with MBON14 still the top MBON. That dose control
+  rules out concentration and nothing else -- it does **not** rule out MBON14's own downstream drive, which gives
+  index +0.56/+0.52/+0.53 untrained against the trained +0.64/+0.69/+0.70. The spill onto an untrained smell is
+  partial, as Hige et al. also found: vinegar's MBON14 falls 21/20/26%. Caveats, and they matter. **Which** MBONs
+  the rule depresses is this model's own (`mbon_sign` / `pun_gain`, from each MBON's PAM-vs-PPL1 input share:
+  MBON14 pun_gain 1.00, MBON11 0.94, MBON06 0.03, MBON02 0.00, MBON07 0.00), **not** Hige's compartment map:
+  FlyWire's MBON numbering is not matched to hemibrain compartment names anywhere in this repo, the one exception
+  being MBON11. "Seeds 10-12" are three Poisson-noise replicates of ONE brain, not three brains: `enable_learning`
+  runs once, and `forget()` resets only the weights, so the wiring and each odour's Kenyon-cell map are identical
+  in all three (the fruity/vinegar Jaccard prints 0.051 on every seed). Which synapses get depressed does vary
+  with the noise, so 3/3 means "robust to the brain's noise", not "robust across Kenyon-cell maps"; a second KC
+  map would be the real replicate and is left undone. And musty settles nothing here: its near-zero Kenyon-cell
+  overlap with fruity is CHOSEN (`lab.py:38` picks those receptors for exactly that), so musty is a pre-settled
+  case and vinegar is the control that counts. One trap for anyone extending this: `FastBrain.probe()` swaps the
+  learned weights for `w0`, so it is blind to learning -- the first pilot read a zero effect that way.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
