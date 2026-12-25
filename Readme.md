@@ -416,7 +416,7 @@ What is added on top, and labelled as such in the game:
   fruity's share is not enough: vinegar at the silenced row's 65 Hz fires 4.49% of Kenyon cells against 7.92% at
   the alive row's 800 Hz, and a smaller set inflates the chance-normalised figure (that version read 2.16x vs 2.93x
   and looked like a decorrelation). With vinegar driven at its own rate so both shares match (APL silenced: fruity
-  65 Hz, 13.55%, vinegar 106 Hz, 7.78%; APL alive: both at 800 Hz, vinegar 7.92%), fruity/vinegar is **2.16x chance
+  65 Hz, 13.55%, vinegar 106 Hz, 7.78%; APL alive: both at 800 Hz, fruity 12.71%, vinegar 7.92%; all 1 s shares), fruity/vinegar is **2.16x chance
   with APL alive against 2.39x silenced — 10% lower**. That is consistent in direction but a small residual, under
   the 20% bar, and confounded: the matched rows use very different ORN drive (800 vs 65/106 Hz), and no amount of
   share-matching separates drive from APL. The 20% tolerances (spill "matched" within 20%, decorrelation "shown" at

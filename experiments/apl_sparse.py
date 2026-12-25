@@ -170,7 +170,8 @@ for alive, hz in MATCHED:
     apl(alive)
     b.forget()                                                     # overlaps first, on unlearned weights
     od = {k: [one(v, s, hz) for s in SEEDS] for k, v in ODORS.items()}
-    row = dict(alive=alive, hz=hz, vshare=float(np.mean([o[0] for o in od['vinegar']])))
+    row = dict(alive=alive, hz=hz, vshare=float(np.mean([o[0] for o in od['vinegar']])),
+               fshare=float(np.mean([o[0] for o in od['fruity']])))
     for k in ('musty', 'vinegar'):
         p, q = np.mean([o[0] for o in od['fruity']]) / 100, np.mean([o[0] for o in od[k]]) / 100
         row[k] = float(np.mean([jaccard(f[2], o[2]) for f, o in zip(od['fruity'], od[k])]))
@@ -208,11 +209,13 @@ for _ in range(12):
 fr, vi = [one(FRUITY, s, sil['hz']) for s in SEEDS], [one(VINEGAR, s, vhz) for s in SEEDS]
 apl(True)
 p, q = np.mean([o[0] for o in fr]) / 100, np.mean([o[0] for o in vi]) / 100
+assert abs(100 * q - near['vshare']) < 0.5, f'vinegar search missed: {100 * q:.2f}% vs {near["vshare"]:.2f}% at {vhz:.0f} Hz'
 sil_vx = float(np.mean([jaccard(f[2], v[2]) for f, v in zip(fr, vi)])) / float(p * q / (p + q - p * q))
 gap = 1 - near['vinegar_x'] / sil_vx
 decor = gap >= 0.2                                                # post-hoc 20% bar
 print(f'   Both shares matched: APL silenced, fruity {sil["hz"]} Hz ({100 * p:.2f}% of KCs) + vinegar {vhz:.0f} Hz '
-      f'({100 * q:.2f}%), against APL alive, both at {near["hz"]} Hz (vinegar {near["vshare"]:.2f}%): fruity/vinegar '
+      f'({100 * q:.2f}%), against APL alive, both at {near["hz"]} Hz (fruity {near["fshare"]:.2f}%, vinegar '
+      f'{near["vshare"]:.2f}%; all 1 s shares, the measure the overlaps use): fruity/vinegar '
       f'{near["vinegar_x"]:.2f}x chance alive vs {sil_vx:.2f}x silenced, {gap:.0%} lower with APL alive.', flush=True)
 reach = top['share'] >= lesion['share']
 print(f'   At the closest matched KC share ({near["share"]:.1f}% with APL alive at {near["hz"]} Hz vs '
