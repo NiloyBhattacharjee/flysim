@@ -1794,3 +1794,33 @@ does running AND freezing, speed-dependently), and the MBON drift re-attributed 
    remember that live_start's target array is load-bearing — adding ANY type reorders the Poisson draws and moves
    unrelated figures, and zeroing a type's refractory period can bias a negative toward passing.
 4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
+
+### Item 27: PFL2 as a turning gain — BUILT, round 1 code 62 / sim 62, fix round running [22:55]
+Commits: 2572e86 (prediction registered, nothing driven), a4b63cf (measurement), c745482 (game wiring), 9cffab7
+(write-up). The EXPERIMENT side is strong and honestly registered; **the shipped GAME-side claims are not
+supported**, which is why both scores are 62.
+Measured, 8 seeds, and the simulator reproduced every figure: (a) PASS, PFL2 at 150 Hz -> DNa02 68.2+/-4.3 and
+91.5+/-4.9, both over TURN_HZ 60 in 8/8 (45/57 at 75, 54/66 at 100). (b) PASS, 20/17/25% apart on the mean, worst
+seed 33%, against a registered 35% and a 50% falsifier — a gain, not a second direction. (c) PASS on what it
+tested, FAIL as written: the contralateral side wins 8/8 and rises at all six errors (92->133, 101->126, 92->100,
+81->88, 90->116, 81->125), but the clause also asked the IPSILATERAL side to rise and it is already 0.0 Hz at four
+of six — a registration miss, disclosed. (d) she does NOT back up: MDN 25.4 cold / 27.7 hot against CMD_HZ 30.
+(e) an unregistered POSITIVE: the facing-exactly-away degeneracy item 26 left open goes +55.1 Hz / 0-of-8 seeds to
++78.0 / 8-of-8.
+**What both checkers caught, independently, and it is the lesson of the item: the PFL2-silenced control was
+CONFOUNDED.** sim.py measured the OFF arm after `scene roam` had rebuilt World.items — wiping the fruity patch the
+ON arm had, worth about +26 Hz of leftward DNa02 by itself — without re-seeding and ~24-40 steps later. The
+confound is about 3x the +8 Hz effect it claimed. Measured properly (fresh Sim, both arms adjacent, two orders x
+seeds 1/3/7) **PFL2-silenced reads +60 to +68 Hz, at or over TURN_HZ in 7 of 8 runs: she already turns without
+PFL2**, and the "+8 Hz" ranges +18 to +56 with order and seed. The shipped sentence is false and is being retracted.
+Also open and dispatched: (d)'s PASS rests on a post-hoc operating point (registered at 150 Hz, evaluated on the
+hot set where 32.4 > 30 is a FAIL); the README's "3.5 Hz in the game" margin is really 28.0-31.0, i.e. it CROSSES
+CMD_HZ on at least one seed; (e)'s stated mechanism is wrong for its headline case (at 180 deg the ipsilateral
+DNa02 goes 0.0 -> 25.9, so it is a threshold nonlinearity, not rectification, and the simulator judges the whole
+rescue to be THIS MODEL'S FLOOR — real DNa02 has a spontaneous rate — with no rescue at all in a fresh game where
+the baseline already clears TURN_HZ); sim.py:824 still quotes the PRE-PFL2 MBON figures to the player; the MBON06
+relational threshold was LOOSENED 70% -> 65% and now sits 6% from failing, fitted to this build; commit a4b63cf
+re-added the DNp09 scratch dump that 1e30653 had untracked; and several item-26 figures are stale again.
+Carry-forward finding (checked this run): the "prints FAIL, exits 0" pattern is NOT widespread — the house style
+is a graded PASS/FAIL/FALSIFIED verdict on a registered clause, where a FAIL is a recorded outcome. humidity.py
+was the one real case, because its summary line claimed an overall FAIL while exiting 0.

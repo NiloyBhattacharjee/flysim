@@ -906,8 +906,8 @@ class Sim:
                        'alone and makes it bite harder: a goal 90 degrees out to her right takes DNa02 from 90 Hz '
                        'to 116 in the experiment (experiments/goal_gain.py, 8 seeds - the contralateral side wins '
                        'in 8/8 at every bearing error and rises at every one), and reads 136 Hz here. '
-                       'FACING EXACTLY AWAY, PFL2 RAISES HER TURN BY ABOUT 60% IN THIS GAME - and does not rescue '
-                       'it: '
+                       'FACING EXACTLY AWAY, PFL2 RAISES HER TURN BY ABOUT 60% IN THIS GAME - and does not '
+                       'rescue it: '
                        'silence PFL2 there and she still turns +64 Hz, at or over TURN_HZ in 8 of 8 brain seeds, '
                        'against +104 with it (sim.py self_check, a paired control in one world). In the '
                        'experiment\'s colder setup PFL3 alone leaves her under the threshold and PFL2 carries '
@@ -1554,7 +1554,10 @@ def self_check():
     assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).all() and (pair[:, 0, 4] == 0).all(), (
         'the game-side claim is that PFL2 raises a turn she already makes without it by about 60% - not that it is '
         'what carries her over TURN_HZ. If the silenced arm has moved clear of the threshold either way, '
-        're-measure and rewrite the Readme rather than restoring the old sentence', off, on)
+        're-measure and rewrite the Readme rather than restoring the old sentence. And the quiet DNa02 must stay '
+        'at 0 with PFL2 silenced: that is the OTHER half of the claim - the game does not transfer the rescue '
+        'because the driving side is already past the threshold, NOT because the floor rises', off, on,
+        pair[:, 0, 4])
     # (d) in a FRESH game: MDN is NOT the 3.5 Hz the confounded block read, and the margin is the experiment's
     # ~2 Hz, not 26. It must still CROSS CMD_HZ on at least one seed - that is the honest reading of "marginal".
     assert 24 <= mdn.mean() <= 30 and mdn.max() >= CMD_HZ - 2 and (mdn >= CMD_HZ).sum() <= 3, (
