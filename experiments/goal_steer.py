@@ -9,10 +9,10 @@ exactly away.
 CAVEAT FIRST, because it is the honest half of this item and it is measured, not assumed: THE GOAL IS A RULE. In v783
 nothing this model carries can set it. EPG (the heading compass, 47 cells) at 150 Hz leaves PFL3 at 0-2 Hz, because
 EPG -> PFL3 is only +671 synapses against Delta7's -1833 and Delta7 is firing; silencing Delta7 wakes PFL3 but
-bilaterally EQUALLY (L 14 / R 16), which is a gate, not a direction; EPG wedge subsets picked by synapse bias give
-PFL3 <= 2 Hz either way; and the only inputs that do wake PFL3 (hDeltaA, hDeltaI, PFNp) wake both sides alike and
-leave DNa02 at the game's old left bias. The published goal cells cannot do it either: FC2B at 150 Hz leaves PFL3 at
-0 Hz despite +785 synapses (piloted, re-checked below). So the connectome here gives the crossed OUTPUT and not the
+bilaterally EQUALLY (27/32 Hz on the busiest cell a side, 16% apart), which is a gate, not a direction; EPG wedge
+subsets picked by synapse bias give PFL3 <= 2 Hz either way; and the only inputs that do wake PFL3 (hDeltaA,
+hDeltaI, PFNp) wake both sides alike and leave DNa02 at the game's old left bias. The published goal cells cannot
+do it either: FC2B at 150 Hz leaves PFL3 at 0.4 Hz despite +785 synapses (piloted, re-checked below). So the connectome here gives the crossed OUTPUT and not the
 goal that sets it. The bearing-error -> PFL3 map below is a RULE, labelled one in the docstring, in the code, in
 lab.py and in the README.
 
@@ -47,6 +47,13 @@ course, both signs: |error| = 45, 90 and 135 degrees.
       PFNp at 150 Hz wake PFL3 symmetrically and leave DNa02 lopsided the old way (left > right); FC2B at 150 Hz
       leaves PFL3 under 5 Hz. If any of these DID set a lateralised PFL3, that would be a POSITIVE finding - the
       connectome setting its own goal - and must be reported as one.
+TWO REGISTRATION MISSES, both found while measuring and both disclosed here rather than quietly patched:
+  1. "EPG at 150 Hz leaves PFL3 under 5 Hz" never said WHICH readout. PFL3 is 12 cells a side; the line holds on
+     the population mean (the pilot's readout) and NOT on the busiest cell. Both are printed below.
+  2. "Delta7 silenced wakes PFL3 bilaterally equal" registered a condition with NOTHING DRIVEN, and with no input
+     at all this brain is silent, so as registered it could only ever read 0/0 - it was empty. It is run here as
+     registered (and reads 0/0, printed), and again with the EPG drive it needs to mean anything. The second is
+     the one quoted; the first is the control that nothing else was driving.
 FALSIFIED if either direction is below 60 Hz, or the asymmetry is over 25%, or the smell or the mote is not flipped in
 2 or more of the 8 seeds. Specificity is read out too (DNp01, DNp09, MDN, DNa01), and the one free parameter is the
 rule's 20-75 Hz band, which is NOT tuned to make a clause pass: it is the band the prediction was registered with.
@@ -71,17 +78,31 @@ DNa02 left +238, both ipsilateral edges exactly 0, and PFL3 is 24 cells, 12 a si
       goal only pulls that back to +74.8, in 0/8 seeds. So the goal beats a smell outright and beats the mote only
       at the pilot's dose. The game's mote is twice the goal's strength and still wins; she keeps her goal
       everywhere else.
-  (d) HOLDS: nothing in the connectome sets a PFL3 that steers. EPG at 150 Hz leaves PFL3 at 1.9 Hz averaged over
-      the 12 cells a side - the registered "under 5 Hz" - though its BUSIEST cell reaches 12 Hz (17 at the loudest
+  (d) HOLDS, and it is now measured in the HONEST setup. Each condition runs with the game's own live types plus
+      the ONE type it drives, so every other cell keeps the refractory period it has in the game. The first pass
+      held all of UPSTREAM live at once, which zeroes the refractory period of Delta7, EPG, hDelta*, PFNp and
+      FC2* and leaves them firing harder than in any brain a player runs - a pre-registered NEGATIVE measured in
+      a setup biased toward the negative. Re-run honestly the negative comes out slightly STRONGER, not weaker:
+      the largest upstream |DNa02 L-R| falls from 44 Hz to 41. Clauses (a), (b) and (c) did not move at all, to
+      the decimal, because nothing drives those cells there and with no input this brain is silent (the "Delta7
+      silenced, nothing driven" control reads 0.0/0.0).
+      Nothing in the connectome sets a PFL3 that steers. EPG at 150 Hz leaves PFL3 at 1.9 Hz averaged over the 12
+      cells a side - the registered "under 5 Hz" - though its BUSIEST cell reaches 12 Hz (18 at the loudest
       seed), so the registered line holds on the population mean and not on the busiest cell, and that is said
       here rather than quietly fixed by picking a readout. It does not carry a heading either way: EPG driven on
-      the left alone gives PFL3 L/R 8/5 and on the right alone 0/5, which does not follow the driven side. Delta7
-      is indeed the reason - silence it and EPG wakes PFL3 to 28/34 Hz, 16% apart, awake but with no direction.
-      hDeltaA, hDeltaI and PFNp at 150 Hz wake PFL3 to 82/70, 56/60 and 81/75 Hz (16%, 7%, 8% apart, symmetric as
-      registered) and leave DNa02 at L-R +36, +31 and +35 - the game's standing LEFT bias, not a goal. The
+      the left alone gives PFL3 L/R 9/5 and on the right alone 0/5, which does not follow the driven side. Delta7
+      is indeed the reason - silence it and EPG wakes PFL3 to 27/32 Hz, 16% apart, awake but with no direction.
+      hDeltaA, hDeltaI and PFNp at 150 Hz wake PFL3 to 81/69, 56/60 and 81/74 Hz (15%, 7%, 8% apart, symmetric as
+      registered) and leave DNa02 at L-R +35, +31 and +36 - the game's standing LEFT bias, not a goal. The
       published goal cells cannot do it: FC2B at 150 Hz gives PFL3 0.4 Hz despite +785 synapses, FC2A 9/15, FC2C
-      0/2. Over the whole upstream panel the largest |DNa02 L-R| is 44 Hz, under the game's TURN_HZ of 60: none of
-      it would move her legs. So the bearing-error -> PFL3 map stays a RULE.
+      0/2. Over the whole upstream panel the largest |DNa02 L-R| is 41 Hz on the mean of 8 seeds and 48 Hz in the
+      worst SINGLE seed (Delta7 silenced + EPG), both under the game's TURN_HZ of 60: none of it would move her
+      legs. So the bearing-error -> PFL3 map stays a RULE.
+  WHY THE GAME PATH READS HIGHER than this script (sim.py self_check: DNa02 128/106 at +-90 deg and 17% apart,
+      against 101/90 and 11% here): the same live_start effect. sim.py's target array holds dozens more types -
+      every sensor, the eyes, SAG, PC1D, the sleep and clock drives - so a different and much larger set of cells
+      runs refractory-free there, and the game reads a running brain rather than 1 s from rest. Same wiring, same
+      rule, different operating point; both are quoted, and neither is the other's check.
   The predicted degeneracy showed up exactly as registered: facing EXACTLY away from the goal, the rule gives its
   20 Hz floor, DNa02 L-R reads +55.1 Hz and that is under TURN_HZ in 8/8 seeds, so she does not turn. Backlog item
   27 (PFL2) is the thing that would fix it.
@@ -106,8 +127,13 @@ ERRS = (45, 90, 135)                                     # the game's 8-way head
 READ = ('DNa02', GOAL_TYPE, 'Delta7', 'DNa01', 'DNp01', 'DNp09', 'MDN')
 UPSTREAM = ('EPG', 'Delta7', 'hDeltaA', 'hDeltaI', 'PFNp', 'FC2A', 'FC2B', 'FC2C')
 b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')   # the game's default brain
-b.live_start([GOAL_TYPE, *UPSTREAM, *SENSOR_TYPES])
-assert all(t in b.live_types for t in (GOAL_TYPE, *UPSTREAM)), 'live_start drops unknown types silently'
+# ONLY what the game drives on this path. live_start zeroes the refractory period of every type in its target
+# array, so holding Delta7, EPG, hDelta*, PFNp and FC2* live here would leave them firing harder than in any brain
+# a player runs - and clause (d) is a NEGATIVE about exactly those cells, so that setup would bias it toward
+# passing. Clause (d) adds the one type it is driving and nothing else (live_up).
+LIVE = [GOAL_TYPE, *SENSOR_TYPES]
+b.live_start(LIVE)
+assert GOAL_TYPE in b.live_types, 'live_start drops unknown types silently'
 sel = lambda t, k: b.groups[t][b.side[b.groups[t]] == k]
 mx = lambda r, t, k: r[sel(t, k)].max(initial=0)
 col = lambda a, t, k: a[:, 2 * READ.index(t) + (k == 'right')]
@@ -148,6 +174,14 @@ def show(name, rates):
           f'DNa02 L {l.mean():6.1f} +-{l.std(ddof=1):4.1f}  R {r.mean():6.1f} +-{r.std(ddof=1):4.1f}  '
           f'L-R {(l - r).mean():+7.1f}   max {other}', flush=True)
     return a
+
+
+def live_up(*extra):
+    """Clause (d) only: the game's own live set plus the one upstream type being driven, so every OTHER cell keeps
+    the refractory period it has in the game. live_start rests the brain, and silence() snapshots rfc, so this is
+    never called while anything is silenced."""
+    b.live_start([*LIVE, *extra])
+    assert all(t in b.live_types for t in extra), ('live_start drops unknown types silently', extra)
 
 
 def goal_rates(deg):
@@ -205,16 +239,27 @@ c_ok = all(flips[n][2].all() for n in REGISTERED)
 
 # ---- (d) the PRE-REGISTERED NEGATIVE: can anything in the connectome set the goal?
 print('\n(d) the negative: what the connectome can and cannot do to PFL3')
-neg = {f'{t} 150': show(f'{t} 150 Hz', {t: 150}) for t in UPSTREAM if t != 'Delta7'}
+print('each condition below is run with the game\'s own live types plus the ONE type it drives (live_up), so the '
+      'rest of the\nupstream panel keeps the refractory period it has in the game - the negative is not measured '
+      'in a setup that favours it.')
+neg = {}
+for t in UPSTREAM:
+    if t != 'Delta7':
+        live_up(t)
+        neg[f'{t} 150'] = show(f'{t} 150 Hz', {t: 150})
 # one EPG side at a time: if PFL3's lateralisation followed the driven side it would be carrying a heading. The
 # whole-population drive above cannot carry one by construction (every wedge at once), so this is the control that
 # matters for "can the connectome set a goal".
+live_up('EPG')
 neg.update({f'EPG {k} 150': show(f'EPG {k} 150 Hz', {f'EPG@{k}': 150}) for k in ('left', 'right')})
-b.silence(['Delta7'])
 # Delta7 is the reason EPG cannot wake PFL3: +671 synapses from EPG against -1833 from Delta7. With the inhibitor
 # gone, does EPG get through - and if it does, does it get through with a SIDE? (The bare silence is the control
 # that nothing else is driving: with no input at all this brain is silent.)
+b.silence(['Delta7'])                                    # EPG still live from above; no live_start inside a silence
 neg['Delta7 off, EPG 150'] = show('Delta7 silenced + EPG 150 Hz', {'EPG': 150})
+b.silence(['Delta7'], False)
+b.live_start(LIVE)
+b.silence(['Delta7'])
 neg['Delta7 off, nothing'] = show('Delta7 silenced, nothing driven', {})
 b.silence(['Delta7'], False)
 pfl = lambda a: (col(a, GOAL_TYPE, 'left'), col(a, GOAL_TYPE, 'right'))   # busiest PFL3 cell a side
@@ -245,7 +290,7 @@ print(f'    facing exactly away (180 deg, the predicted degeneracy): DNa02 L-R '
       f'past TURN_HZ in {(np.abs(col(goal[180], "DNa02", "left") - col(goal[180], "DNa02", "right")) >= TURN_HZ).sum()}'
       f'/{len(SEEDS)} seeds')
 print('(d) "PFL3 under 5 Hz": ' + ', '.join(f'{n} {m:.1f} Hz on the 12 cells a side, {c:.0f} Hz on the busiest '
-                                                f'cell' for n, (m, c) in quiet.items())
+                                                f'cell at the loudest seed' for n, (m, c) in quiet.items())
       + ' - the registered line holds on the population mean (the pilot\'s readout) and NOT on the busiest cell')
 print('    woken to the rule\'s own band (busiest cell >= ' + f'{GOAL_MIN:.0f} Hz): '
       + ', '.join(f'{n} (L/R {pfl(a)[0].mean():.0f}/{pfl(a)[1].mean():.0f}, {100 * lop(pfl(a)):.0f}% apart, '
@@ -253,8 +298,12 @@ print('    woken to the rule\'s own band (busiest cell >= ' + f'{GOAL_MIN:.0f} H
 print('    one EPG side at a time: ' + ', '.join(
     f'EPG {k} -> PFL3 L/R {pfl(neg[f"EPG {k} 150"])[0].mean():.0f}/{pfl(neg[f"EPG {k} 150"])[1].mean():.0f}'
     for k in ('left', 'right')) + ' - if PFL3 carried a heading this would follow the driven side')
+# d_ok is per SEED (one seed over TURN_HZ falsifies it), so the per-seed worst case is printed beside the mean:
+# a mean of 44 Hz would still hide a seed at 65.
+worst = max(neg, key=lambda n: np.abs(steer(neg[n])).max())
 print('    nothing upstream reaches the legs: max |DNa02 L-R| over every condition above '
-      f'{max(abs(steer(a).mean()) for a in neg.values()):.0f} Hz, against TURN_HZ {TURN_HZ}'
+      f'{max(abs(steer(a).mean()) for a in neg.values()):.0f} Hz on the mean of 8 seeds and '
+      f'{np.abs(steer(neg[worst])).max():.0f} Hz in the worst SINGLE seed ({worst}), against TURN_HZ {TURN_HZ}'
       + ('' if not drives else ' - EXCEPT ' + ', '.join(drives)))
 if lateral:
     print('    lopsided but far under the rule\'s own rates: ' + ', '.join(
