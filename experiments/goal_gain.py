@@ -57,18 +57,21 @@ every type in its target array, so a type held live fires harder than one that i
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\goal_gain.py      (about 10 minutes)
 
-RESULT (2026-12-25, seeds 1-8; the table this prints has every figure). (a), (b) and (c) PASS, (d) HOLDS and is
-marginal exactly as pre-registered, and (e) came out the OTHER WAY and is reported as a positive. The headline is
-(e)'s last line: PFL2 fixes the hole item 26 shipped with. Facing EXACTLY away from the goal, PFL3 alone leaves
-DNa02 at left-minus-right +55.1 Hz, past TURN_HZ in 0 of 8 seeds - she does not turn; add PFL2 at the rule's
-maximum and it is +78.0 Hz, past TURN_HZ in 8 of 8. The wiring re-checked here first: PFL2 is 12 cells (6 L / 6 R),
-PFL2 -> DNa02 only +8 synapses, PFL2 -> MDN +153, PFL2 -> PFL3 +48, PFL2 -> DNp01, DNp09 and DNa01 exactly 0.
+RESULT (2026-12-25, seeds 1-8, re-run after the game-side control was found to be confounded; the table this
+prints has every figure). (a), (b) and (c) PASS. (d) depends on WHICH operating point you judge it at and FAILS at
+the one it was registered at. (e) came out the OTHER WAY and is reported as a positive - but its mechanism is not
+the one first written down, and the rescue it describes is THIS MODEL'S FLOOR rather than anything about the fly.
+The wiring re-checked here first: PFL2 is 12 cells (6 L / 6 R), PFL2 -> DNa02 only +8 synapses, PFL2 -> MDN +153,
+PFL2 -> PFL3 +48, PFL2 -> DNp01, DNp09 and DNa01 exactly 0.
   (a) PASS. PFL2 at 150 Hz: DNa02 L 68.2 +-4.3, R 91.5 +-4.9, both over TURN_HZ in 8/8 seeds. The slope below it
       is 45.4/56.6 at 75 Hz and 54.0/65.5 at 100, so 150 is indeed the only dose that clears it - as the pilot had.
-  (b) PASS, and the falsifier is nowhere near. |L-R|/max is 20%, 17% and 25% on the mean at 75/100/150 Hz, worst
-      single seed 27%, 30% and 33%, against the registered 35% and the 50% that would have falsified it. There is
-      a consistent slight RIGHT lean (R above L at all three doses), but it is a lean on a gain, not a direction:
-      PFL2 raises both sides and names neither, which is what the paper says it does.
+  (b) PASS, and the falsifier is nowhere near. AT THE REGISTERED DOSE, which is the one the rule actually reaches
+      and the one the clause is judged at: |L-R|/max is 25% on the mean and 33% in the worst single seed, against
+      the registered 35% and the 50% that would have falsified it. (75 and 100 Hz are gentler - 20% and 17% on the
+      mean, 27% and 30% worst seed - so "17-25% apart" understates how close this came and is not quoted.)
+      There is a consistent slight RIGHT lean, about 23 Hz at 150 Hz. Read that as THIS MODEL'S standing DNa02
+      asymmetry rather than as a property of PFL2: other bilateral central drives lean just as far here, +35, +31
+      and +36 Hz from hDeltaA, hDeltaI and PFNp (goal_steer.py), only to the LEFT. What is PFL2's own is the sign.
   (c) PASS on what the clause was FOR, FAIL as it was literally written, and the difference is a registration miss
       that is disclosed here rather than quietly patched. What holds: with PFL2 added at the rule's own rate the
       contralateral DNa02 still wins in 8/8 seeds at all six bearing errors, and it rises at every one of them -
@@ -76,23 +79,35 @@ PFL2 -> DNa02 only +8 synapses, PFL2 -> MDN +153, PFL2 -> PFL3 +48, PFL2 -> DNp0
       at +135. What cannot be measured as registered: the clause also asked BOTH sides to rise, and the
       IPSILATERAL DNa02 is already 0.0 Hz on the goal alone (item 26 measured 0.0 in 48 of 48 runs), so at four of
       the six errors it stays 0.0 -> 0.0 and has nowhere to rise to (it reaches 0.4 and 0.5 Hz at -135 and +135).
-      Both verdicts are printed. That silent side is not a detail: it is the whole reason (e) came out as it did.
-  (d) HOLDS, marginal, and NOT tuned - but only on one of two readouts, and the clause never said which. The game
-      charts every command row as the MEAN over the type's cells (sim.py line 579), and MDN is 4 cells. On that
-      readout the pilot reproduces exactly: 7, 14 and 29 Hz at 75/100/150. At the game's own worst operating point
-      - both rules, facing exactly away, the only place the rule reaches 150 Hz - MDN reads 25.4 +-1.0 Hz cold and
-      27.7 +-1.2 hot, against CMD_HZ 30. So she does NOT back up, by about 2 Hz on a threshold nobody calibrated.
-      Two places that margin does not survive, both stated rather than buried: on the BUSIEST MDN cell the same
-      runs read 55 and 62 Hz, well over; and PFL2 driven alone at 150 Hz on the hot set reaches 32.4 Hz (worst
-      seed 36), over - a condition the rule never produces, but one the lab UI can. GAIN_HZ stays at STIM_HZ.
-  (e) POSITIVE: what was registered here was WRONG, and the reason is worth more than the clause was. Registered:
-      "the game turns on DNa02 left MINUS right, so a bilateral gain cannot make her turn harder". Measured: it
-      can, and does - |L-R| rises +9% at +-45 deg, +24% and +29% at -90 and +90, +44% and +53% at -135 and +135.
-      The registered reasoning missed that the ipsilateral DNa02 is RECTIFIED AT ZERO (clause (c) above): a gain
-      that is bilateral at the INPUT lands on only one side at the OUTPUT, because the other side is silent and
-      cannot go below silent. So PFL2 does raise her turning speed in this game, by the paper's mechanism arriving
-      through a floor the paper does not discuss. And at 180 degrees, where PFL3 has no side to prefer, that is
-      what carries her over TURN_HZ at last: 0/8 seeds -> 8/8.
+      Both verdicts are printed. That silent side is not a detail: it is half of why (e) came out as it did.
+  (d) TWO OPERATING POINTS, AND THE CLAUSE FAILS AT THE ONE IT WAS REGISTERED AT. The registration says "MDN tops
+      out at 29 +-1 Hz at 150 Hz PFL2" and quotes the HOT set, so that is where the verdict has to be taken:
+      MDN 32.4 +-1.8 Hz there (worst seed 36), OVER CMD_HZ 30 - clause (d) FAILS as registered, and the earlier
+      write-up's PASS came from quoting a different condition. At the GAME's own worst operating point (both
+      rules, facing exactly away - the only place the rule reaches 150 Hz, and there PFL3's 20 Hz floor fires too)
+      MDN reads 25.4 +-1.0 cold and 27.7 +-1.2 hot, UNDER it by 2.3 Hz, so the game's answer is still "she does
+      not back up" - but by 2 Hz, and in a fresh game the same read is 27.4 Hz over 8 brain seeds and crosses 30
+      on one of them (sim.py self_check). Both are printed and neither is quoted without the other. A third
+      disagreement sits inside this: the game charts a command row as the MEAN over a type's cells (sim.py line
+      579) and MDN is 4 cells; on the BUSIEST cell these same runs read 55-69 Hz, well over. GAIN_HZ stays at
+      STIM_HZ - the 2 Hz is the measurement, not a knob.
+  (e) POSITIVE: what was registered here was WRONG. Registered: "the game turns on DNa02 left MINUS right, so a
+      bilateral gain cannot make her turn harder". Measured: it can - |L-R| rises +9% at +-45 deg, +24% and +29%
+      at -90 and +90, +44% and +53% at -135 and +135. TWO DIFFERENT MECHANISMS, and the first write-up gave the
+      wrong one for the headline case. At +-45 and +-90 it IS rectification: the ipsilateral DNa02 stays at
+      exactly 0.0 Hz and cannot go below silent, so a gain that is bilateral at the input lands on one side at the
+      output. At 180 degrees it is NOT: the quiet side LEAVES zero (0.0 -> 25.9 Hz) and the difference grows only
+      because the side already firing gains more than the side that is not (55.1 -> 103.9, i.e. +48.8 against
+      +25.9) - a threshold nonlinearity. PFL2 alone also leans RIGHT while this difference grows to the LEFT, so
+      the lean is not doing it either.
+      AND THE RESCUE IT DESCRIBES IS THIS MODEL'S FLOOR, NOT THE FLY'S WIRING. Facing exactly away, DNa02 L-R is
+      +55.1 Hz and clears TURN_HZ in 0 of 8 seeds on the goal alone, +78.0 Hz and 8 of 8 with PFL2 - but that only
+      works because the quiet DNa02 sits at exactly 0.0 Hz, which it does in 48 of 48 runs here. A real DNa02 has
+      a spontaneous rate and swings both ways; nothing in the fly guarantees the floor this leans on. Nor does it
+      survive a hotter operating point: in the running game the quiet side is about 21 Hz and she is ALREADY at or
+      over TURN_HZ facing away with PFL2 SILENCED, in 8 of 8 brain seeds, so there is no rescue left to perform
+      (sim.py self_check, the paired control). The game-side claim that PFL2 is what carries her over the
+      threshold is RETRACTED; what it does there is roughly double a turn she already makes.
   SPECIFICITY throughout: DNp01 and DNp09 stay at 0-6 Hz and DNa01 at 13-24, so this is steering and backing-up
   machinery and nothing else.
 """
@@ -314,7 +329,7 @@ print(f'    facing EXACTLY away (item 26\'s open degeneracy): DNa02 L-R {steer(a
 print('    THIS RESCUE IS THE MODEL\'S FLOOR, NOT THE FLY\'S WIRING. It needs the ipsilateral DNa02 to sit at '
       'exactly 0.0 Hz, which it does in\n    48 of 48 runs here (item 26) - a real DNa02 has a spontaneous rate '
       'and swings both ways, so nothing in the fly guarantees it.\n    And it does not survive a hotter operating '
-      'point: in the running game the quiet side is 10-36 Hz and the facing-away turn\n    is already past '
+      'point: in the running game the quiet side is about 21 Hz and the facing-away turn\n    is already past '
       'TURN_HZ with PFL2 SILENCED, so there is no rescue left to do (sim.py self_check, the paired control).')
 print('PASS' if a_ok and b_ok and c_ok else 'FAIL (see which line)')
 
