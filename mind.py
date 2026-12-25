@@ -69,6 +69,8 @@ PCI_EVERY = 60                    # a new measurement starts on a multiple of 60
 PCI_BINS, PCI_BIN = 12, 50        # 12 bins of 50 steps (5 ms) = 60 ms: the reliable echo is over by ~50 ms
 TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0.2% false positive bins
 ZAP = 300                         # central neurons zapped (a fixed set)
+SE_FLOOR = True                   # floor the reliability test at Poisson shot noise (see perturb; False = the
+                                  # bare t-test, which regular pacemakers pass for free)
 # awake reference values (sugar and the fruity smell on) and awake-minus-isoflurane differences, measured by
 # self_check: calibration knobs
 REF = {'arousal': 1.5, 'broadcast': 0.41, 'complexity': 0.31}
@@ -156,6 +158,7 @@ class Mind:
         unzapped) spike counts is beyond trial-to-trial noise (|mean| > T_CRIT standard errors); that binary
         groups x time matrix goes to complexity()."""
         d = np.zeros((TRIALS, self.ng, PCI_BINS))
+        u = np.zeros((TRIALS, self.ng, PCI_BINS))
         for k in range(TRIALS):
             a, z = base.fork(weights=False), base.fork(weights=False)
             z.kick(self.zap, 20.0)
@@ -164,7 +167,16 @@ class Mind:
                 ca = self.counts(np.flatnonzero(a.run(PCI_BIN, a.last_r)))
                 _seed(seed * 10000 + k * 100 + t)
                 d[k, :, t] = self.counts(np.flatnonzero(z.run(PCI_BIN, z.last_r))) - ca
+                u[k, :, t] = ca
         m, se = d.mean(0), d.std(0, ddof=1) / math.sqrt(TRIALS)
+        if SE_FLOOR:
+            # Casali's reliability test assumes the brain's own noise. This one has none to spare: with no Poisson
+            # input the TRIALS runs are bit-identical, the standard error is 0, and a one-spike difference passes
+            # for free - so regular pacemakers buy complexity without doing anything (experiments/baseline.py).
+            # Floor the standard error at the shot noise the counts themselves imply: two Poisson counts with means
+            # ca and ca+m differ with variance 2*ca+m, so SE >= sqrt(max(2*ca+m, 1)/TRIALS). Spikes in a real brain
+            # are about Poisson; a noiseless clock is an artefact of the simulation, not evidence of reliability.
+            se = np.maximum(se, np.sqrt(np.maximum(2 * u.mean(0) + m, 1.0) / TRIALS))
         return complexity((m != 0) & (np.abs(m) > T_CRIT * se))
 
     def step(self, rates, drugged=False, asleep=False):
