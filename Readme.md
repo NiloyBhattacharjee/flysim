@@ -1199,7 +1199,8 @@ what the paper says it is, and it is not a rescue. The same fresh game facing ex
 both sides, PFL3 down to its floor 0/21, DNa02 121/21. The quiet side's 21 Hz there is PFL2's OWN doing - with
 PFL2 silenced the game's quiet side reads exactly 0.0, the same floor as the experiment - so the reason the rescue
 does not transfer is not a raised floor but a raised DRIVING side: at the game's hotter operating point it is
-already at 63 Hz facing away, past `TURN_HZ` before PFL2 adds anything.
+already at 64 Hz facing away - with the quiet side at 0, that difference IS the driving side - past
+`TURN_HZ` before PFL2 adds anything.
 
 **And the backing-up half: she does not back up, by about 2 Hz, and on one seed in eight she does.** That is the
 pre-registered wrinkle, registered before measuring and deliberately left alone. PFL2's +153 synapses onto MDN get

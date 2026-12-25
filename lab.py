@@ -124,7 +124,8 @@ def goal_sides(err):
 # threshold nonlinearity. BOTH are properties of THIS MODEL's floor, not of the fly: a real DNa02 has a
 # spontaneous rate and swings both ways. In the running game the rescue has nothing left to do, and not because
 # the floor rises: silence PFL2 there and the quiet side reads 0.0 too. It is the DRIVING side that is already
-# past TURN_HZ facing away (63 Hz, 8 of 8 seeds, PFL2 silenced).
+# past TURN_HZ facing away (+64 Hz, 8 of 8 seeds, PFL2 silenced; with the quiet side at 0 that IS the
+# driving side).
 # WHAT PFL2 ACTUALLY DOES IN THE GAME, measured paired - one world, one seed per pair, silence then release
 # (sim.py self_check): it raises the facing-away turn by about 60%, +64 Hz silenced to +104 Hz released on the
 # mean of 8 brain seeds. It is NOT what carries her over TURN_HZ: silenced she is already at or over it in 8 of 8.

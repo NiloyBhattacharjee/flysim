@@ -906,11 +906,14 @@ class Sim:
                        'alone and makes it bite harder: a goal 90 degrees out to her right takes DNa02 from 90 Hz '
                        'to 116 in the experiment (experiments/goal_gain.py, 8 seeds - the contralateral side wins '
                        'in 8/8 at every bearing error and rises at every one), and reads 136 Hz here. '
-                       'FACING EXACTLY AWAY, PFL2 ROUGHLY DOUBLES HER TURN IN THIS GAME - and does not rescue it: '
+                       'FACING EXACTLY AWAY, PFL2 RAISES HER TURN BY ABOUT 60% IN THIS GAME - and does not rescue '
+                       'it: '
                        'silence PFL2 there and she still turns +64 Hz, at or over TURN_HZ in 8 of 8 brain seeds, '
                        'against +104 with it (sim.py self_check, a paired control in one world). In the '
                        'experiment\'s colder setup PFL3 alone leaves her under the threshold and PFL2 carries '
-                       'her over, but that needs the quiet DNa02 pinned at exactly 0 Hz; here it reads about 21. '
+                       'her over. That does not transfer, and not because the quiet side rises: silence PFL2 here '
+                       'and it reads 0 Hz too, the same floor. It is the side that IS firing that the game lifts '
+                       'past the threshold before PFL2 adds anything. '
                        'WHAT SHE DOES NOT DO IS BACK UP - BY ABOUT 2 Hz. PFL2\'s +153 synapses onto MDN (the '
                        f'moonwalker neurons) reach {self.cmds["back"]:.0f} Hz here against the {CMD_HZ:.0f} Hz '
                        'her legs need; a fresh game facing exactly away reads 27.4 Hz over 8 brain seeds and 30.5 '
@@ -1546,7 +1549,9 @@ def self_check():
     # and she is ALREADY at or over TURN_HZ without it on EVERY seed: it is not the thing that carries her over.
     # 8 of 8 is what the Readme and lab.py quote, so that is what this pins - a slacker count is how a stale
     # "7 of 8" survived one re-transcription already.
-    assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).all(), (
+    # (pair[:, 0, 4] is the quiet DNa02 with PFL2 silenced: pinning it at 0 is the REPLACEMENT claim, that the
+    # game does not raise the floor, so it has to be asserted and not just written down.)
+    assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).all() and (pair[:, 0, 4] == 0).all(), (
         'the game-side claim is that PFL2 raises a turn she already makes without it by about 60% - not that it is '
         'what carries her over TURN_HZ. If the silenced arm has moved clear of the threshold either way, '
         're-measure and rewrite the Readme rather than restoring the old sentence', off, on)

@@ -106,7 +106,7 @@ PFL2 -> PFL3 +48, PFL2 -> DNp01, DNp09 and DNa01 exactly 0.
       a spontaneous rate and swings both ways; nothing in the fly guarantees the floor this leans on. Nor does it
       survive a hotter operating point - but NOT for the reason an earlier draft gave. Silence PFL2 in the running
       game and the quiet side reads exactly 0.0 there too; the 21 Hz it shows with PFL2 on is PFL2's own doing.
-      What the game changes is the DRIVING side: facing away it is already at 63 Hz, at or over TURN_HZ in 8 of 8
+      What the game changes is the DRIVING side: facing away it is already at 64 Hz, at or over TURN_HZ in 8 of 8
       brain seeds with PFL2 SILENCED, so there is no rescue left to perform (sim.py self_check, the paired
       control). The game-side claim that PFL2 is what carries her over the threshold is RETRACTED; what it does
       there is raise a turn she already makes by about 60%.
@@ -333,7 +333,7 @@ print('    THIS RESCUE IS THE MODEL\'S FLOOR, NOT THE FLY\'S WIRING. It needs th
       'exactly 0.0 Hz, which it does in\n    48 of 48 runs here (item 26) - a real DNa02 has a spontaneous rate '
       'and swings both ways, so nothing in the fly guarantees it.\n    And it does not survive a hotter operating '
       'point - and not because the floor rises: silence PFL2 in the game and the quiet side\n    reads 0.0 there '
-      'too. It is the DRIVING side that is already past TURN_HZ facing away (63 Hz, 8 of 8 seeds, PFL2 '
+      'too. It is the DRIVING side that is already past TURN_HZ facing away (+64 Hz, 8 of 8 seeds, PFL2 '
       'silenced),\n    so there is no rescue left to do (sim.py self_check, the paired control).')
 print('PASS' if a_ok and b_ok and c_ok else 'FAIL (see which line)')
 
