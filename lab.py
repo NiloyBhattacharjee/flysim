@@ -90,8 +90,8 @@ def goal_sides(err):
     prefer: the wrap below turns her left at the floor rate, which leaves DNa02 at L-R +55 Hz, under TURN_HZ, so she
     does not turn (measured, and predicted before measuring: experiments/goal_steer.py)."""
     err = (err + math.pi) % (2 * math.pi) - math.pi
-    if abs(err) < GOAL_DEAD:
-        return 0.0, 0.0
+    if abs(err) <= GOAL_DEAD:            # <=, not <: GOAL_DEAD is EXACTLY half the 45 deg step, so a goal at 22.5
+        return 0.0, 0.0                  # or 112.5 deg sits on the boundary from both neighbouring headings
     hz = GOAL_MIN + (GOAL_MAX - GOAL_MIN) * abs(math.sin(err))
     return (0.0, hz) if err < 0 else (hz, 0.0)
 
@@ -440,14 +440,20 @@ class World:
         return (MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 + 0.5 * lat),
                 MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 - 0.5 * lat))
 
+    def goal_err(self):
+        """Her bearing error in radians, wrapped to +-pi: the goal's map bearing minus her course. None: no goal."""
+        if self.goal is None:
+            return None
+        hx, hy = DIRS[self.heading]
+        return (self.goal - math.atan2(hy, hx) + math.pi) % (2 * math.pi) - math.pi
+
     def goal_hz(self):
         """How hard her goal drives each side's PFL3 (left, right) in Hz, from the bearing error alone - a RULE
-        (see GOAL_TYPE), the same shape as mote_sides. No goal: silent. She holds it by walking: her DNa02 turn
-        shrinks the error, which is the one steering loop in this game that closes."""
+        (see GOAL_TYPE), the same shape as mote_sides. No goal: silent. Unlike the mote, this loop CLOSES, and that
+        is measured rather than hoped for: see GOAL_TYPE's note and sim.py self_check."""
         if self.goal is None:
             return 0.0, 0.0
-        hx, hy = DIRS[self.heading]
-        return goal_sides(self.goal - math.atan2(hy, hx))
+        return goal_sides(self.goal_err())
 
     def temp_levels(self):
         """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
@@ -1591,9 +1597,16 @@ def check():
     w.goal = math.pi / 2                                             # the other side, mirrored exactly
     sn = w.senses()
     assert sn[GOAL_TYPE + '@left'] == GOAL_MAX and sn[GOAL_TYPE + '@right'] == 0, sn
-    for deg in (0.0, -20.0, 20.0):                                   # on course, and inside GOAL_DEAD either way
+    # on course, inside GOAL_DEAD either way, and EXACTLY on it: a goal at 22.5 or 112.5 deg sits half a heading
+    # step from two of her eight headings at once, so the boundary has to be silent or she oscillates between them
+    for deg in (0.0, -20.0, 20.0, 22.5, -22.5):
         w.goal = math.radians(deg)
         assert w.goal_hz() == (0.0, 0.0), (deg, w.goal_hz())
+    w.heading, w.goal = 2, math.radians(112.5)                       # the knife edge, from both adjacent headings
+    assert w.goal_hz() == (0.0, 0.0), w.goal_hz()
+    w.heading = 3
+    assert w.goal_hz() == (0.0, 0.0), w.goal_hz()
+    w.heading = 0
     for deg in (45, 90, 135):                                        # the rule itself is symmetric; the brain is not
         w.goal = math.radians(deg)
         l = w.goal_hz()
