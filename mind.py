@@ -33,9 +33,9 @@ Six fallback areas (e.g. all visual projection neurons on one side) still lump ~
 
 Measured (sugar and a smell on, `python sim.py` seeds 1-3, under RULE 'idle'): complexity 0.27 awake, 0.14
 under isoflurane - roughly halved, as anaesthesia lowers PCI in animals - broadcast 38% and 8%, arousal 1.31
-and 0.19 Hz. Over experiments/baseline.py's 3 draws x 3 seeds the same pair reads 0.240 and 0.129 under the
-idle rule (0.288 and 0.129 without it), with broadcast 42% and 9%; a brain with nothing driving it at all
-reads 0.145, broadcast 0%, and the game's own idle (DN1a's 4 tonic cells, no stimulus) 0.149 and 4.7%.
+and 0.19 Hz. Over experiments/baseline.py's 3 draws x 3 seeds the same pair reads 0.250 and 0.126 under the
+idle rule (0.268 and 0.128 without it), with broadcast 42% and 9%; a brain with nothing driving it at all
+reads 0.145, broadcast 0%, and the game's own idle (DN1a's 4 tonic cells, no stimulus) 0.157 and 5.2%.
 Earlier, coarser
 versions of the same method found sleep unchanged against awake, because the game's sleep only dims the senses,
 and about twice the awake value under a seizure dose of picrotoxin, where the echo floods the disinhibited brain
@@ -46,36 +46,38 @@ x 3 seeds), where the whole argument is laid out.
   The hole. The reliability test is a bare t-test against THIS simulation's trial-to-trial variance, and a brain
   with no Poisson input has none: the 12 trials come out bit-identical, the standard error is 0, and any bin
   that differs by one spike passes for free. It is not a corner case. BEFORE the idle, 100% of the tonic brain's
-  surviving bins had SE = 0, and so did 66% of the AWAKE brain's and 98% of isoflurane's, at a median effect of
-  exactly 1.00 spike in every condition. WITH the idle shipped it is 60% tonic, 66% awake, 96% isoflurane, 94%
+  surviving bins had SE = 0, and so did 67% of the AWAKE brain's and 97% of isoflurane's, at a median effect of
+  exactly 1.00 spike in every condition. WITH the idle shipped it is 60% tonic, 60% awake, 97% isoflurane, 94%
   silent: the idle leaves the test nearly as vacuous as it found it, so most of what it changes is the NUMBER of
   surviving bins, not their reliability. That is also what carries the awake-vs-anaesthetised ordering, and it
   runs the safe way for the headline - isoflurane's bins are the most SE = 0-contaminated, so the true drop is
-  if anything larger - with awake > isoflurane under every rule tested (shipped 0.288/0.129, floor 0.099/0.067,
-  mineffect 0.113/0.070, signflip 0.252/0.125, idle 0.240/0.129).
+  if anything larger - with awake > isoflurane under every rule tested (shipped 0.268/0.128, floor 0.106/0.067,
+  mineffect 0.121/0.071, signflip 0.227/0.126, idle 0.250/0.126).
   The artefact. 1,000 central cells (2.3% of the 44,076) held at a regular 5 Hz by a bias current, with no
-  sensory input at all, read complexity 0.425 against the silent brain's 0.149 and the AWAKE brain's 0.288, at
+  sensory input at all, read complexity 0.425 against the silent brain's 0.149 and the AWAKE brain's 0.268, at
   an arousal of 0.24 Hz. Over five draws of those cells it is 0.333 to 0.574 (2.2x to 3.8x silent), so it needs
   no lucky draw. Splitting the rise against the rate-matched Poisson control (the same cells, 6.13 Hz tonic vs
-  6.27 Hz Poisson) puts 90% of it on REGULARITY and 10% on the extra activity (85/89/101% by draw; 83% under
+  6.28 Hz Poisson) puts 93% of it on REGULARITY and 7% on the extra activity (97/90/88% by draw; 85% under
   the idle rule). Broadcast reads 75% tonic and 79% Poisson against 42% awake: a liveness test.
   Why the idle ships, and it is not the leaderboard. Real brains are never silent (Schaffer et al. 2023, Nat
   Commun 14:5572); a model whose neurons sit at exactly rest until something pokes them is WRONG about the
   biology, whatever PCI then does with it. RULE 'idle' gives every central neuron a faint Poisson background
   for the length of a measurement, so the trials differ at all. That it also helps the number is corroboration,
-  not the reason: tonic 0.425 -> 0.312 against awake 0.288 -> 0.240, so tonic/awake 1.47 -> 1.30, with awake
-  still 1.9x isoflurane, for 4.7x the compute (see PCI_EVERY). The clockwork brain still outranks the awake one.
+  not the reason: tonic 0.425 -> 0.312 against awake 0.268 -> 0.250, so tonic/awake 1.59 -> 1.25, with awake
+  still 2.0x isoflurane, for 4.8x the compute (see PCI_EVERY). The clockwork brain still outranks the awake one.
   IDLE_HZ is the only free parameter here and it was calibrated against an INDEPENDENT target - the background
   that leaves a silent brain at arousal ~0.07 Hz - never against any of these ratios. Swept (seed 4, draw 25):
-  0.0 -> tonic/awake 1.38, awake/isoflurane 2.13; 0.02 -> 1.34, 1.92; 0.069 (ships) -> 1.28, 1.79; 0.2 -> 1.17,
-  1.62; 0.5 -> 1.20, 1.29; 1.5 -> 1.11, 1.17. Both fall together and the anaesthesia signal falls FASTER: there
+  0.0 -> tonic/awake 1.38, awake/isoflurane 2.06; 0.02 -> 1.33, 2.02; 0.069 (ships) -> 1.20, 1.96; 0.2 -> 1.09,
+  1.82; 0.5 -> 1.09, 1.53; 1.5 -> 0.96, 1.38. Both fall together (by ~30% each over the sweep): there
   is no sweet spot, only a dial between killing the artefact and keeping the effect the measure exists to show.
-  A better-looking verdict was available at a higher IDLE_HZ and was not taken.
+  A PASSING verdict was available - at 1.5 Hz the clockwork brain drops below the awake one (0.96) - and was
+  not taken, because it costs a third of the anaesthesia signal.
   The three rules that failed, and why they are worth keeping. 'signflip' (a permutation null) cannot work BY
   CONSTRUCTION - with bit-identical trials the difference is reproducible under every sign pattern, so the null
   sees nothing: 0.425 -> 0.425. 'floor' (shot-noise floor on SE) and 'mineffect' (|mean| >= 2 spikes) scale
-  signal and artefact down together: tonic/awake 1.35 and 1.33, both still above 1, and 'floor' costs so much
-  signal that isoflurane climbs to 68% of awake.
+  signal and artefact down together: tonic/awake 1.26 and 1.24, both still above 1, and 'floor' costs so much
+  signal that isoflurane climbs to 64% of awake. 'mineffect' ties 'idle' on tonic/awake (1.24 vs 1.25); 'idle'
+  keeps more of the anaesthesia signal (isoflurane 50% of awake vs 59%).
 
 Tried and not used (the model can't support them):
   sleep-like brain state  driving the putative sleep neurons (dorsal fan-shaped body FB6*/FB7*, 139 cells; ER5;
@@ -106,10 +108,11 @@ from fastbrain import _jit, _seed, njit
 
 CENTRAL = ('central', 'descending', 'ascending', 'visual_projection', 'visual_centrifugal', 'endocrine', 'motor')
 PCI_EVERY = 120                   # a new measurement starts on a multiple of 120 steps (6 s) once the last one
-                                  # ends. It was 60: RULE 'idle' made a measurement 4.7x slower than the 3 s
-                                  # window, which left the background thread permanently saturated. At 120 it
-                                  # is busy roughly two thirds of the time, and the Mind tab's complexity
-                                  # refreshes every ~12 s instead of ~6 (its 20-reading history fills in ~4 min).
+                                  # ends. It was 60: with RULE 'idle' a measurement (~6 s wall clock on an
+                                  # idle machine, more under load) outlasts the 3 s window, so slots were
+                                  # skipped anyway. At 120 the Mind tab's complexity refreshes every 6-12 s
+                                  # depending on load, and the thread is still busy most of the time
+                                  # (baseline.py prints both: 96% at 6 s on the run quoted here).
 PCI_BINS, PCI_BIN = 12, 50        # 12 bins of 50 steps (5 ms) = 60 ms: the reliable echo is over by ~50 ms
 TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0.2% false positive bins
 ZAP = 300                         # central neurons zapped (a fixed set)

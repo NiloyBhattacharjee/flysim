@@ -32,36 +32,36 @@ FIVE candidate fixes are measured here, all on the same runs, so the comparison 
 The decisive question for a fix, and the one the within-25% clause misses: does the CLOCKWORK brain still
 outrank the AWAKE one?
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\baseline.py        (3 cell draws x 3 seeds, ~9 min)
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\baseline.py        (3 cell draws x 3 seeds, ~15 min)
 
 RESULT, 3 cell draws x 3 seeds (every figure quoted in mind.py and the README comes from a run of this
 script; means below, and nine replicates of which three are independent for the silent and tonic rows -
 nothing Poisson drives those, so only the cell draw can change them):
-  (a) PASS 9/9. Tonic 0.425 against silent 0.149 - and against the AWAKE brain's 0.288 - at arousal 0.24 Hz.
+  (a) PASS 9/9. Tonic 0.425 against silent 0.149 - and against the AWAKE brain's 0.268 - at arousal 0.24 Hz.
       Five draws give 0.333 to 0.574 (2.2x to 3.8x), so the registered 2x bar was conservative, and the
       pilot's 0.636 is explained as draw choice rather than an implementation error.
-  (b) FAIL 5/9, and the falsifier did NOT fire (it needed the Poisson control at >= 2x; it peaked at 1.53x).
-      Splitting the rise against that control puts 90% of it on REGULARITY and 10% on the extra activity
-      (85/89/101% by draw, 83% under the idle rule), so the failed clause is a +/-25% tolerance on a 0.027
+  (b) FAIL 7/9, and the falsifier did NOT fire (it needed the Poisson control at >= 2x; it peaked at 1.53x).
+      Splitting the rise against that control puts 93% of it on REGULARITY and 7% on the extra activity
+      (97/90/88% by draw, 85% under the idle rule), so the failed clause is a +/-25% tolerance on a 0.018
       absolute base, not a direction test.
   (c) PASS 9/9. Broadcast 75% tonic and 79% Poisson against 42% awake: a liveness test, not a workspace test.
-  (d) FAIL for all five rules. `idle` is the best of them - tonic 0.425 -> 0.312 against awake 0.288 -> 0.240,
-      tonic/awake 1.47 -> 1.30, awake still 1.9x isoflurane - and it is what ships, but the clockwork brain
+  (d) FAIL for all five rules. `idle` ties `mineffect` on tonic/awake and keeps more of the isoflurane signal - tonic 0.425 -> 0.312 against awake 0.268 -> 0.250,
+      tonic/awake 1.59 -> 1.25, awake still 2.0x isoflurane - and it is what ships, but the clockwork brain
       still outranks the awake one.
 The idle ships because real brains are never silent (Schaffer et al. 2023, Nat Commun 14:5572), so a model
 resting at exactly rest is wrong about the biology whatever PCI does with it; the better ratios are
 corroboration, not the reason. The sweep is the item's real conclusion: as IDLE_HZ goes 0 -> 1.5 Hz,
-tonic/awake falls 1.38 -> 1.11 but awake/isoflurane falls 2.13 -> 1.17 with it, FASTER. There is no sweet
+tonic/awake falls 1.38 -> 0.96 but awake/isoflurane falls 2.06 -> 1.38 with it, by as much. There is no sweet
 spot, only a dial between killing the artefact and keeping the effect the measure exists to show, and a
-nicer-looking verdict was available at a higher IDLE_HZ and not taken. IDLE_HZ = 0.069 was calibrated against
+PASSING verdict (tonic below awake) was available at 1.5 Hz and not taken. IDLE_HZ = 0.069 was calibrated against
 an independent target: the background that leaves a silent brain at arousal ~0.07 Hz.
 The three cleverer statistics are informative failures. `signflip` cannot help BY CONSTRUCTION: with
 bit-identical trials the difference is reproducible under every sign pattern, so no resampling null sees
-anything (0.425 -> 0.425). `mineffect` and `floor` scale artefact and signal down together (tonic/awake 1.33
-and 1.35, both above 1), and `floor` lets isoflurane climb to 68% of awake. What the artefact really rests on
+anything (0.425 -> 0.425). `mineffect` and `floor` scale artefact and signal down together (tonic/awake 1.24
+and 1.26, both above 1), and `floor` lets isoflurane climb to 64% of awake. What the artefact really rests on
 is in the SE=0 columns: before the idle, 100% of the tonic brain's surviving bins have a zero standard error,
-and so do 66% of the AWAKE brain's and 98% of isoflurane's, at a median effect of exactly 1.00 spike. With the
-idle it is 60/66/96%, so the test stays near vacuous and what the idle mostly changes is the NUMBER of
+and so do 67% of the AWAKE brain's and 97% of isoflurane's, at a median effect of exactly 1.00 spike. With the
+idle it is 60/60/97%, so the test stays near vacuous and what the idle mostly changes is the NUMBER of
 surviving bins. The shipped ordering therefore rests on bin count, which runs the safe way for the headline -
 isoflurane's bins are the most SE=0-contaminated, so the true drop is if anything larger - and awake >
 isoflurane survives every rule tested. See mind.py's header and Readme.md, "The science, and its limits".
@@ -73,7 +73,7 @@ import time
 import numpy as np
 
 import mind
-from fastbrain import FastBrain, tonic_mv
+from fastbrain import FastBrain, _seed, tonic_mv
 from mind import Mind
 
 SEEDS = [int(x) for x in sys.argv[1:]] or [4, 5, 6]
@@ -156,6 +156,7 @@ def baselines(rows):
             row(rows, 'tonic', k, seed, a, bc, tonic_hz, score(m, b, seed))
             if seed == SEEDS[0] and k == DRAWS[-1]:
                 sweep_at(m, b, seed, 'tonic')
+            _seed(seed * 100 + k)                     # the sweep above consumes RNG: reseed so it cannot move what follows
             lo, hi = 1.0, 3000.0                      # match the Poisson drive to the tonic cells' own firing rate
             for _ in range(7):
                 mid = (lo * hi) ** 0.5
@@ -177,7 +178,8 @@ def game(rows):
     s = simmod.Sim(b)
     s.command({'cmd': 'scene', 'name': 'roam'})
     s.world.walking = False
-    for label in ('game idle', 'awake', 'isoflurane'):
+    for i, label in enumerate(('game idle', 'awake', 'isoflurane')):
+        _seed(1000 + i)                           # likewise: the awake sweep must not move the isoflurane warm-up
         if label == 'awake':
             for k in ('sugar_n', 'fruity_n'):
                 s.command({'cmd': 'stim', 'name': k, 'mode': 'on'})
@@ -258,9 +260,12 @@ def main():
               + ('   <- ships' if hz == mind.IDLE_HZ else ''))
 
     c = np.array(COST)
+    win = mind.PCI_EVERY * 0.05                   # s of game time between submission slots (20 steps/s)
+    period = win * np.ceil(c[:, 1].mean() / win)  # a slot is skipped while a measurement is still running
     print(f'\ncost of one measurement: {c[:, 1].mean() / c[:, 0].mean():.1f}x with the idle background '
-          f'({c[:, 0].mean():.1f} s -> {c[:, 1].mean():.1f} s on this machine). mind.PCI_EVERY is 6 s of sim '
-          f'time, so the background thread is busy about two thirds of the time.')
+          f'({c[:, 0].mean():.1f} s -> {c[:, 1].mean():.1f} s on this machine). At PCI_EVERY = {mind.PCI_EVERY} '
+          f'({win:.0f} s) the complexity refreshes every {period:.0f} s and the background thread is busy '
+          f'{100 * c[:, 1].mean() / period:.0f}% of the time (wall-clock cost against game time, real-time game).')
     print('\nhow much does the artefact depend on WHICH cells pace? (shipped rule, seed %d)' % SEEDS[0])
     spread()
 

@@ -116,13 +116,13 @@ in animals, measured on its live central brain:
 barely move (its only pacemaker cells are DN1a's 4: its idle reads 0.149 against a dead brain's 0.145), but the
 measure itself is gameable and three backlog items would add tonic cells. `experiments/baseline.py` (3 cell
 draws x 3 seeds) holds 1,000 central cells at a regular 5 Hz with a bias current and no sensory input at all:
-complexity reads **0.425 against the silent brain's 0.149 — and against the awake brain's 0.288** — at an
+complexity reads **0.425 against the silent brain's 0.149 — and against the awake brain's 0.268** — at an
 arousal of 0.24 Hz. Across five draws of those cells it is 0.333 to 0.574, so it needs no lucky draw. Against
-the rate-matched control (the same cells at 6.27 Hz Poisson rather than 6.13 Hz tonic, reading 0.176),
-**90% of the rise is regularity and 10% is the extra activity**. The cause is that this simulation's 12
+the rate-matched control (the same cells at 6.28 Hz Poisson rather than 6.13 Hz tonic, reading 0.168),
+**93% of the rise is regularity and 7% is the extra activity**. The cause is that this simulation's 12
 perturbation trials come out bit-identical when nothing Poisson drives it, so the standard error is 0 and the
 "far beyond trial-to-trial noise" test passes for free — and that is not a corner case: before the idle, 100%
-of the tonic brain's surviving bins had a zero standard error, and so did 66% of the awake brain's and 98% of
+of the tonic brain's surviving bins had a zero standard error, and so did 67% of the awake brain's and 97% of
 isoflurane's, at a median effect of exactly one spike everywhere. What carries the awake-vs-anaesthetised
 ordering is the *number* of bins, not their reliability.
 
@@ -130,8 +130,8 @@ ordering is the *number* of bins, not their reliability.
 2023, *Nat Commun* 14:5572); a model whose neurons sit at exactly rest until something pokes them is wrong
 about the biology whatever the statistic then does, so the fix belongs in the model and not in the test.
 `mind.RULE = 'idle'` gives every central neuron a faint Poisson background for the length of a measurement.
-That it also helps the number is corroboration: tonic 0.425 → 0.312 against awake 0.288 → 0.240 (tonic/awake
-1.47 → 1.30), awake still 1.9x isoflurane, for 4.7x the compute. **It does not remove the artefact** — the
+That it also helps the number is corroboration: tonic 0.425 → 0.312 against awake 0.268 → 0.250 (tonic/awake
+1.59 → 1.25), awake still 2.0x isoflurane, for 4.8x the compute. **It does not remove the artefact** — the
 clockwork brain still outranks the awake one. The four rules we rejected are kept in the code with their
 numbers, and one of them fails in a way worth knowing: a permutation null (`signflip`) cannot work *by
 construction*, since bit-identical trials are reproducible under every sign pattern (0.425 → 0.425).
@@ -139,15 +139,16 @@ construction*, since bit-identical trials are reproducible under every sign patt
 **There is no sweet spot, and that is the real finding.** `IDLE_HZ` is the one free parameter, and it was
 calibrated against an independent target — the background that leaves a silent brain at arousal ~0.07 Hz —
 never against the gap it is being judged on. Swept (seed 4, draw 25), tonic/awake and awake/isoflurane fall
-*together*, the anaesthesia signal faster:
+*together*, by about 30% each:
 
 | IDLE_HZ | 0.0 | 0.02 | **0.069** (ships) | 0.2 | 0.5 | 1.5 |
 |---|---|---|---|---|---|---|
-| tonic / awake (artefact, want 1.0) | 1.38 | 1.34 | **1.28** | 1.17 | 1.20 | 1.11 |
-| awake / isoflurane (signal, want high) | 2.13 | 1.92 | **1.79** | 1.62 | 1.29 | 1.17 |
+| tonic / awake (artefact, want 1.0) | 1.38 | 1.33 | **1.20** | 1.09 | 1.09 | 0.96 |
+| awake / isoflurane (signal, want high) | 2.06 | 2.02 | **1.96** | 1.82 | 1.53 | 1.38 |
 
 So the artefact can be bought down, but only by spending the effect the measure exists to show. A
-better-looking verdict was available at a higher `IDLE_HZ` and was not taken.
+passing verdict was available — at 1.5 Hz the clockwork brain drops below the awake one (0.96) — and was not
+taken, because it costs a third of the anaesthesia signal.
 
 Two things follow. **Broadcast is closer to a liveness test than a workspace test**: it reads 75% and 79% in
 those two baselines against 42% awake. And the **isoflurane result stands** — it was measured with no tonic
@@ -160,7 +161,7 @@ and how well the measure tracks conscious state in real animals. The index is an
 confidence stays below about 40% by construction.
 
 What it shows: isoflurane, modelled after Hines et al. 2024 as weaker excitatory release (the strength,
-x0.4, is our choice), roughly halves complexity (0.27 to 0.14, `python sim.py`; 0.240 to 0.129 over
+x0.4, is our choice), roughly halves complexity (0.27 to 0.14, `python sim.py`; 0.250 to 0.126 over
 experiments/baseline.py's draws and seeds), as anaesthesia lowers it in animals. What it can't
 show: none of these measures consciousness, none is validated in insects, and with an earlier, coarser
 version of the measure the game's sleep left complexity unchanged (it only dims the senses) while a seizure
@@ -617,30 +618,30 @@ What is added on top, and labelled as such in the game:
   trial-to-trial noise". This simulation's trials are bit-identical when no Poisson input drives it, so that
   standard error is 0 and a one-spike difference is "reliable" for free. Hold 1,000 central cells (2.3% of the
   44,076) at a regular 5 Hz with a bias current, no sensory input at all, and complexity reads **0.425 against
-  the silent brain's 0.149 and the awake brain's 0.288**, at an arousal of 0.24 Hz — 0.333 to 0.574 over five
-  draws of those cells. Against the rate-matched Poisson control (0.176), **90% of the rise is regularity and
-  10% is the extra activity** (85/89/101% by draw, 83% under the idle rule).
+  the silent brain's 0.149 and the awake brain's 0.268**, at an arousal of 0.24 Hz — 0.333 to 0.574 over five
+  draws of those cells. Against the rate-matched Poisson control (0.168), **93% of the rise is regularity and
+  7% is the extra activity** (97/90/88% by draw, 85% under the idle rule).
   Registered clauses: **(a) PASS 9/9** (weakest draw 2.2x, strongest 3.8x — the 2x bar was conservative);
-  **(b) FAIL 5/9** — the irregular control is not *unchanged*, it gains on the hottest draw, but that is a
-  ±25% tolerance on a 0.027 absolute base and not a direction test; the registered falsifier (≥ 2x) peaked at
+  **(b) FAIL 7/9** — the irregular control is not *unchanged*, it gains on the hottest draw, but that is a
+  ±25% tolerance on a 0.018 absolute base and not a direction test; the registered falsifier (≥ 2x) peaked at
   1.53x, so it did not fire. **(c) PASS 9/9** (broadcast 75% and 79% against 42% awake). **(d) FAIL for all
   five rules tested.** Nine replicates, of which three are independent for the silent and tonic rows: nothing
   Poisson drives them, so only the cell draw can change them.
   What ships is `mind.RULE = 'idle'`, and the reason is biological, not statistical: real brains are never
   silent (Schaffer et al. 2023, *Nat Commun* 14:5572), so a model that rests at exactly rest is wrong
-  independently of PCI. Tonic 0.425 → 0.312, awake 0.288 → 0.240, tonic/awake 1.47 → 1.30, awake still 1.9x
-  isoflurane, 4.7x the compute (`mind.PCI_EVERY` raised 3 s → 6 s to keep the background thread off
-  saturation; the Mind tab's complexity now refreshes every ~12 s and its 20-reading history fills in ~4 min).
-  Sweeping the one free parameter shows why there is nothing better to reach for: tonic/awake 1.38 → 1.11 and
-  awake/isoflurane 2.13 → 1.17 as `IDLE_HZ` goes 0 → 1.5 Hz, i.e. the artefact only shrinks as fast as the
+  independently of PCI. Tonic 0.425 → 0.312, awake 0.268 → 0.250, tonic/awake 1.59 → 1.25, awake still 2.0x
+  isoflurane, 4.8x the compute (`mind.PCI_EVERY` raised 3 s → 6 s; a measurement takes ~6 s on an idle machine, so the background thread is busy
+  most of the time, and the Mind tab's complexity refreshes every 6-12 s depending on load).
+  Sweeping the one free parameter shows why there is nothing better to reach for: tonic/awake 1.38 → 0.96 and
+  awake/isoflurane 2.06 → 1.38 as `IDLE_HZ` goes 0 → 1.5 Hz, i.e. the artefact only shrinks as fast as the
   anaesthesia signal it is traded against. `IDLE_HZ = 0.069` was calibrated against an independent target
   (arousal ~0.07 Hz on a silent brain), never against those ratios.
   The other four rules are in the code with their numbers; `signflip`, a permutation null, is the instructive
   one — with bit-identical trials no resampling null can see anything (0.425 → 0.425). The test stays near
-  vacuous in *every* condition even with the idle on (60% of the tonic brain's surviving bins, 66% of awake's
-  and 96% of isoflurane's have SE = 0; before the idle, 100/66/98%), so the ordering rests on bin COUNT. That
-  runs the safe way for the headline, and awake beats isoflurane under all five rules (0.288/0.129,
-  0.099/0.067, 0.113/0.070, 0.252/0.125, 0.240/0.129).
+  vacuous in *every* condition even with the idle on (60% of the tonic brain's surviving bins, 60% of awake's
+  and 97% of isoflurane's have SE = 0; before the idle, 100/67/97%), so the ordering rests on bin COUNT. That
+  runs the safe way for the headline, and awake beats isoflurane under all five rules (0.268/0.128,
+  0.106/0.067, 0.121/0.071, 0.227/0.126, 0.250/0.126).
   Latent in the shipped game: its idle, with DN1a's 4 tonic cells, reads 0.149 against a dead brain's 0.145.
   One loose end: the pilot's own condition reproduces at 0.933 complexity (pilot 0.863) and 96.5% broadcast —
   the pilot's 47.8% broadcast is not reproduced by any draw or warm-up we tried (69.7-79.3%) and is unexplained.
