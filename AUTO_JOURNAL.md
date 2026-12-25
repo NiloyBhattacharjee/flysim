@@ -1506,73 +1506,89 @@ rescoped (that IS the correct handling); and the whole item depends on the model
 labelling rule, which is untested against Hige's compartment map (FlyWire's MBON numbering is not matched to
 hemibrain compartment names here, except MBON11 = MBON-gamma1pedc>alpha/beta).
 
+### Item 25: the complexity number can be bought with regularity — CLOSED (code 85, sim 88)
+Commits, all pushed: 2a05de5 (prediction registered BEFORE measuring), 35f05d4 (the result + the rejected fix +
+re-measured constants), 572bba8 (journal), b05618f (the fair test and the idle), 9575d69 (the IDLE_HZ sweep).
+**NOTE, the same trap as 2026-12-19: 9575d69 applied both checkers' last must-fixes and was NOT re-scored** — the
+scores on record are from before it, and both were already over the bar then. It moved several figures (see below),
+so the next run should re-check it before relying on the numbers.
+**The artefact is REAL.** A tonic bias on 1,000 central cells at 5 Hz, with NO input at all, takes PCI from 0.149
+to 0.425 — above the AWAKE brain's 0.293 — at 0.24 Hz arousal, a fraction of awake's 1.37. Root cause, verified
+directly by the simulator on the raw 12 x groups x bins tensor: with no Poisson drive the 12 trials are
+BIT-IDENTICAL, SE is exactly 0, and 100% of surviving bins pass PCI's `|mean| > 4*SE` reliability test for free.
+**And the test is near-vacuous in the shipped conditions too**: 66% of awake's and 98% of isoflurane's selected
+bins also have SE=0, and the median |mean| in a selected bin is exactly 1.00 spike in EVERY condition. So the
+statistic is effectively "how many group x bin cells does the zap change at all" — bin count, not reliability.
+**It does NOT threaten the headline, and the artefact runs the SAFE way.** Measured row the repo had been missing:
+the shipped game brain idling, DN1a's 4 tonic cells on, no stimulus = PCI 0.148, broadcast 4.7%, arousal 0.044 Hz,
+against silent 0.149 — latent is now MEASURED, not asserted. Awake > isoflurane survives every rule tested
+(shipped, floor, min-effect, sign-flip, idle), and because isoflurane's bins are MORE SE=0-contaminated than
+awake's, the true drop is if anything larger. The isoflurane result is not retracted.
+**Five candidate fixes, five failures, and two of them are impossible by construction.** SE_FLOOR: leaves the
+baselines 44% apart and still ranks the clockwork brain above the awake one — ships OFF, kept as documentation
+with its numbers. Sign-flip / shuffled-surrogate null: 0.425 -> 0.425, UNCHANGED — with bit-identical trials the
+difference is reproducible under every sign pattern, so no resampling null can ever rescue it. Minimum effect
+size: tonic stays ~1.3x awake at every threshold. Giving the brain an IDLE (a weak independent Poisson background
+on all 44,076 central cells) is the best of the five and the only one that improves the signal/artefact ratio.
+**The conclusion, and it is stronger than "halved, not fixed": IDLE_HZ is a smooth DIAL, with no sweet spot.**
+Sweep (seed 4, draw 25), tonic/awake and awake/iso: 0.000 -> 1.38 / 2.13; 0.020 -> 1.34 / 1.92; **0.069 (ships)
+-> 1.28 / 1.79**; 0.200 -> 1.17 / 1.62; 0.500 -> 1.20 / 1.29; 1.500 -> 1.11 / 1.17. Both ratios fall together and
+the ANAESTHESIA SIGNAL FALLS FASTER, so the artefact can only be bought down by spending the very effect the
+measure exists to show. (The simulator's own sweep had the artefact reaching zero at ~1.5 Hz; the developer's
+re-run after the setdiff1d fix bottoms at 1.11, one seed and one draw — the disagreement is recorded, not hidden.)
+IDLE_HZ = 0.069 is stated everywhere as calibrated against an INDEPENDENT target, arousal ~0.07 Hz on a silent
+brain, NOT on the gap — which matters because the sweep proves a "FIX WORKS" verdict was purchasable at ~1.5 Hz
+and was not taken.
+**Why the idle ships ON anyway, and the reason is biological, not a leaderboard.** Real brains are never silent
+(Schaffer et al. 2023, Nat Commun 14:5572, doi:10.1038/s41467-023-41261-2, already cited in this backlog), so a
+model with zero spontaneous activity is WRONG independently of what PCI does with it. SE_FLOOR changed the
+statistic to compensate for a model defect; the idle fixes the defect. The better ratio is corroboration.
+Cost, stated as a duty cycle and not a per-measurement number: a measurement is 4.7x slower, which at the old
+PCI_EVERY = 60 steps (3 s) left the background thread PERMANENTLY SATURATED (`python sim.py` 69 s -> 149 s on
+identical asserts). PCI_EVERY raised 60 -> 120; the thread is now busy about two thirds of the time, the Mind tab
+refreshes every ~12 s and its 20-reading history fills in ~4 min. All three are in the code, the README and here.
+**Clauses as finally scored**: (a) PASS 9/9 (tonic/silent 2.2-3.8x across five cell draws, 0.333-0.574 — the
+weakest draw clears the registered 2x bar by 10%, so that bar was conservative, not unfalsifiable); (b) **FAIL
+5/9** — the matched irregular control gains 18% on average and 43% on the hottest draw, outside the +/-25%
+tolerance, though the registered falsifier (>=2x) peaked at 1.53x and did NOT fire; (c) PASS 9/9 (broadcast
+75/79% against awake's 40%, so broadcast is a liveness test, not a workspace test); (d) FAIL for all five rules.
+**Why (b)'s failure does not damage the claim, in a number.** Decomposing the tonic rise into ACTIVITY (silent ->
+rate-matched Poisson) and REGULARITY (Poisson -> tonic): pooled 0.027 vs 0.249 = **90% regularity**, and by draw
+85/89/101%, 83% under the idle rule. So 81-101% of the rise is regularity and at most ~15% is "more cells firing"
+— and on the hottest draw, the one that broke (b), it is still 85%. (b) failed a tolerance on a 0.027 absolute
+base, not a direction test. The comparison is conservative too: the Poisson control is the MORE active brain on
+broadcast (79% vs 75%) at the same arousal.
+**Figures that moved, all re-measured from seeded runs, never hand-edited**: REF complexity 0.31 -> 0.27, arousal
+1.5 -> 1.31, broadcast 0.41 -> 0.38; REF_DELTA 0.17 -> 0.13, 1.3 -> 1.12, 0.32 -> 0.30; README "lowers complexity
+by more than half (0.31 to 0.14)" -> "roughly halves (0.27 to 0.14)" — a downgrade of the project's own headline
+to the exact printed ratio.
+**The pilot discrepancy is reconciled**: the pilot's 1,000-cell PCI 0.636 sits at the top of the across-draw range
+(0.333-0.574 over five draws), i.e. CELL-SAMPLE CHOICE and not an implementation error, and the pilot's other
+condition (10% of central tonic, 0.863) reproduces at 0.918-0.933. Its 47.8% broadcast is reproduced by NO sample
+or warm-up (69.7-79.3%) and is named in the README as unexplained.
+**A methodological trap caught here and worth carrying**: baseline.py originally reused ONE cell sample for all
+three seeds, and with no Poisson drive the seed is INERT — the silent and tonic rows were byte-identical across
+seeds, so "(a) PASS 3/3" was one measurement printed three times. The script now varies the draw per seed and
+prints "3 draws x 3 seeds, of which 3 are independent for the silent and tonic rows".
+
 #### Next steps
-1. Items 21, 22 and 23 are all CLOSED and re-checked this run; PR #9 (item 21) and PR #10 (items 22 + 23) are
+1. Items 21, 22, 23 and 25 are all CLOSED and re-checked this run; PR #9 (item 21) and PR #10 (items 22 + 23) are
    open with their bodies up to date. Do NOT merge: the user approves merges.
-2. Backlog order: **item 25** (the PCI regularity artefact) next — feasibility 90, cheap, and it guards the Mind
-   tab's headline number before items 1, 5 and 24 each add tonic cells to the brain. Then item 24 (pC1d <-> aIPg
-   persistence) last of the three, since its persistence is admittedly a rule and only the 3.2x gain is wiring.
-3. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn term
-   (item 15), rule-made escape direction (item 16).
-4. Process lesson, a sharper version of item 21's: the matched-control move has to be applied to EVERY quantity the
+2. **FIRST ACTION NEXT RUN: re-check item 25's commit 9575d69** (the IDLE_HZ sweep round). Both checkers' scores
+   on record (code 85, sim 88) predate it, it moved REF/REF_DELTA and several README figures, and it raised
+   PCI_EVERY — exactly the unscored-last-round situation that bit this project on 2026-12-19.
+3. Backlog: **item 24** (pC1d <-> aIPg persistence, feasibility 70) is the only one of the neuroscientist's three
+   left. Its persistence is admittedly a RULE — there is no bistable window, measured — and only the 3.2x loop
+   gain is the connectome's. Worth doing with that stated up front, or worth passing over for a fresh proposal.
+4. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn
+   term (item 15), rule-made escape direction (item 16). Four runs have now deferred these; they may be dead.
+5. Process lesson, a sharper version of item 21's: the matched-control move has to be applied to EVERY quantity the
    comparison depends on, not just the headline one. Matching fruity's KC share while leaving vinegar's unmatched
    manufactured a brand-new positive finding out of a fixed artefact, and it got as far as the README before the
    second checker caught it. Corollary from item 22: rank a route by MEASURED drive (presynaptic rate x synapses
    onto the target), never by the 2-hop synapse product — the top-ranked relay was silent, gated shut.
-
-### Item 25: the complexity number can be bought with regularity — CLOSED. (a)(c) PASS 9/9, (b) FAIL 5/9, (d) FAIL for all five rules; the idle ships and the IDLE_HZ sweep is the real conclusion
-
-Prediction registered in `experiments/baseline.py`'s header and committed BEFORE measuring (2a05de5). Two fix
-rounds after review (88/82, then 85/88). Final numbers, 3 cell draws x 3 seeds:
-
-| condition | arousal Hz | broadcast | shipped | floor | mineffect | signflip | **idle** | SE=0 | SE=0 idle |
-|---|---|---|---|---|---|---|---|---|---|
-| silent | 0.00 | 0.0% | 0.149 | 0.084 | 0.084 | 0.149 | 0.145 | 100% | 94% |
-| tonic, 1,000 central at 5 Hz | 0.24 | 75.0% | **0.425** | 0.133 | 0.150 | 0.425 | 0.312 | 100% | 60% |
-| Poisson, same cells, 6.27 Hz | 0.23 | 79.0% | 0.176 | 0.086 | 0.086 | 0.163 | 0.174 | 85% | 85% |
-| game idle (DN1a's 4 cells) | 0.04 | 4.7% | 0.148 | 0.083 | 0.083 | 0.148 | 0.149 | 96% | 92% |
-| awake | 1.47 | 41.8% | 0.288 | 0.099 | 0.113 | 0.252 | 0.240 | 66% | 66% |
-| isoflurane | 0.19 | 8.5% | 0.129 | 0.067 | 0.070 | 0.125 | 0.129 | 98% | 96% |
-
-**The IDLE_HZ sweep is the item's real result** (seed 4, draw 25). tonic/awake and awake/isoflurane fall
-TOGETHER, the signal faster: 0.0 Hz -> 1.38 / 2.13; 0.02 -> 1.34 / 1.92; **0.069 (ships) -> 1.28 / 1.79**;
-0.2 -> 1.17 / 1.62; 0.5 -> 1.20 / 1.29; 1.5 -> 1.11 / 1.17. No sweet spot: IDLE_HZ is a smooth dial between
-killing the artefact and keeping the anaesthesia effect the measure exists to show. A nicer verdict was
-purchasable at a higher IDLE_HZ and was not taken — 0.069 was calibrated against an INDEPENDENT target, the
-background that leaves a silent brain at arousal ~0.07 Hz, never against these ratios.
-
-Clauses. (a) PASS 9/9 (0.333-0.574 over five draws, 2.2-3.8x silent; the first round's "3/3 seeds" was one
-measurement printed three times, since with no Poisson drive the seed is inert and only the CELL DRAW is a
-real replicate). (b) FAIL 5/9, and the falsifier did NOT fire (>= 2x needed, 1.53x peak): decomposing the rise
-against the rate-matched control puts **90% on regularity, 10% on the extra activity** (85/89/101% by draw,
-83% under the idle), so (b) failed a +/-25% tolerance on a 0.027 absolute base, not a direction test.
-(c) PASS 9/9. (d) FAIL for every rule; `idle` is the best at tonic/awake 1.47 -> 1.30.
-
-The idle ships for a BIOLOGICAL reason, not the leaderboard: real brains are never silent (Schaffer et al.
-2023 Nat Commun 14:5572), so a model whose neurons rest at exactly rest is wrong whatever PCI does with it.
-SE_FLOOR changed the statistic to compensate for a model defect; the idle fixes the defect. Cost 4.7x a
-measurement, so PCI_EVERY was raised 3 s -> 6 s to keep the background thread off saturation (complexity now
-refreshes every ~12 s; its 20-reading history fills in ~4 min).
-
-Three informative failures, all kept in code: `signflip` (permutation null) cannot work BY CONSTRUCTION —
-bit-identical trials are reproducible under every sign pattern, 0.425 -> 0.425; `floor` and `mineffect` scale
-signal and artefact down together (1.35 and 1.33), and `floor` lets isoflurane reach 68% of awake.
-
-The deeper finding: the STATISTIC is near-vacuous everywhere, before AND after the idle — 66% of the AWAKE
-brain's surviving bins and 96-98% of isoflurane's have SE = 0, at a median effect of exactly 1.00 spike. What
-the idle mostly changes is the NUMBER of surviving bins, and bin count is what carries the
-awake-vs-anaesthetised ordering. It runs the safe way for the headline and awake > isoflurane under all five
-rules. Unexplained, and said so in the README: the pilot's 47.8% broadcast is not reproduced by any draw or
-warm-up (69.7-79.3%); the pilot's PCI (10% of central tonic) reproduces at 0.933 against 0.863.
-
-Regression handled: REF/REF_DELTA re-measured from `python sim.py` (seeds 1-3) under the shipped rule at every
-change, never edited — REF complexity 0.31 -> **0.27**, arousal 1.5 -> 1.31, broadcast 0.41 -> 0.38; REF_DELTA
-0.17 -> **0.13**, 1.3 -> 1.12, 0.32 -> 0.30. README: "lowers complexity by more than half (0.31 to 0.14)" ->
-"roughly halves complexity (0.27 to 0.14)".
-
-Lessons. (1) A reliability test is only as good as the noise it is tested against, and a deterministic
-simulation has none: check what fraction of a statistic's surviving bins have zero variance before quoting it.
-(2) "3/3 seeds" is worth nothing where the seed cannot change the answer — replicate over the dimension the
-result actually varies along (here the cell draw). (3) Any shipped free parameter needs its sweep printed, or
-the choice reads as tuned however it was made; a sweep that shows the knob trades signal for artefact is a
-stronger result than a passing threshold.
+6. Process lesson from item 25, the most general of the day: when a measure can be raised by something that is
+   obviously not what it claims to measure, SWEEP the knob that would fix it before reporting either "fixed" or
+   "unfixable". The sweep was the item's real result — it showed there is no sweet spot, only a trade against the
+   very signal the measure exists to show — and it is also what proves the shipped value was not tuned, because
+   it makes visible that a PASS verdict was purchasable and was declined.
