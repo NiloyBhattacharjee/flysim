@@ -31,25 +31,41 @@ Six fallback areas (e.g. all visual projection neurons on one side) still lump ~
                    by the entropy of the response: that division scores a sparse response as random, and the
                    few false positives left dominated it (measured), so validation is weighted lower (V 0.45).
 
-Measured (sugar and a smell on, `python sim.py`, seeds 1-3): complexity 0.29 awake, 0.13 under isoflurane, as
-anaesthesia lowers PCI in animals; 0.15 with nothing driving it (experiments/baseline.py, 0.149). Broadcast 38%
-awake, 8% under isoflurane, 0% with nothing driving it. Earlier, coarser
+Measured (sugar and a smell on, `python sim.py` seeds 1-3, under RULE 'idle'): complexity 0.28 awake, 0.14
+under isoflurane - halved, as anaesthesia lowers PCI in animals - and broadcast 38% awake, 8% under isoflurane,
+arousal 1.31 and 0.18 Hz. Over experiments/baseline.py's seeds 4-6 the same pair reads 0.268 and 0.133 (49%),
+with broadcast 40% and 9%; a brain with nothing driving it at all reads complexity 0.145, broadcast 0%, and the
+game's own idle (DN1a's 4 tonic cells, no stimulus) 0.147 and 4.7%. Earlier, coarser
 versions of the same method found sleep unchanged against awake, because the game's sleep only dims the senses,
 and about twice the awake value under a seizure dose of picrotoxin, where the echo floods the disinhibited brain
 (in people seizures lower PCI).
 
-The complexity can be bought with REGULARITY, and the fix for it failed (experiments/baseline.py, seeds 4-6,
-measured; all figures below are that script's). The reliability test is a bare t-test against THIS simulation's
-trial-to-trial variance, and a brain with no Poisson input has none: the 12 trials come out bit-identical, the
-standard error is 0, and any bin that differs by one spike passes for free. 1,000 central cells (2.5% of the
-central brain) held at a regular 5 Hz by a bias current, with no sensory input at all, read complexity 0.369
-against the silent brain's 0.149 - 2.5x - at an arousal of 0.13 Hz. The decisive control: the SAME cells at the
-SAME mean rate (5.4-5.6 Hz) driven by Poisson input instead read 0.145, within 3% of silent. So the 2.5x was
-regularity, not differentiation. Broadcast reads 72% tonic and 76% Poisson against 41% awake, which makes it
-close to a liveness test, not a workspace test. Latent in the shipped game: its only tonic cells are DN1a's 4.
-SE_FLOOR is the fix, measured and REJECTED: flooring the standard error at the shot noise the counts imply costs
-more signal than artefact - (awake - silent) / (tonic - silent) falls from 0.63 to 0.27 (awake 0.288 -> 0.097,
-silent 0.149 -> 0.084, tonic 0.369 -> 0.133) - and still ranks the clockwork brain above the awake one.
+The complexity can be bought with REGULARITY. It is HALVED, not fixed, and the numbers below are all
+experiments/baseline.py's (3 cell draws x 3 seeds), where the whole argument is laid out.
+  The hole. The reliability test is a bare t-test against THIS simulation's trial-to-trial variance, and a brain
+  with no Poisson input has none: the 12 trials come out bit-identical, the standard error is 0, and any bin
+  that differs by one spike passes for free. It is not a corner case - 100% of the tonic brain's surviving bins
+  have SE = 0, and so do 65% of the AWAKE brain's and 97% of isoflurane's, at a median effect of exactly 1.00
+  spike in every condition. What carries the awake-vs-anaesthetised ordering is the NUMBER of bins, not their
+  reliability; the test itself is near vacuous. That cuts the safe way for the headline - isoflurane's bins are
+  the most SE = 0-contaminated of all, so the true drop is if anything larger - and awake > isoflurane holds
+  under every rule tested (shipped 0.293/0.137, floor 0.088/0.067, mineffect 0.114/0.067, signflip 0.249/0.128,
+  idle 0.268/0.133).
+  The artefact. 1,000 central cells (2.3% of the 44,076) held at a regular 5 Hz by a bias current, with no
+  sensory input at all, read complexity 0.425 against the silent brain's 0.149 and the AWAKE brain's 0.293, at
+  an arousal of 0.24 Hz. Over five draws of those cells it is 0.333 to 0.574 (2.2x to 3.8x silent), so it does
+  not need a lucky draw. The rate-matched control - the SAME cells at the SAME mean rate (6.1 vs 6.3 Hz),
+  Poisson instead of tonic - reads 0.176, so irregular activity buys a little and regularity buys 2-4x more.
+  Broadcast reads 75% tonic and 79% Poisson against 41% awake, which makes it close to a liveness test.
+  The fix. RULE 'idle' - a faint Poisson background on every central cell for the length of a measurement, so
+  the trials differ at all - is what ships and the best of five: tonic 0.425 -> 0.312 against awake 0.293 ->
+  0.268 (tonic/awake 1.45 -> 1.16) with awake still 2.0x isoflurane, at 6.1 s per measurement against 1.3 s.
+  It halves the artefact and does not remove it: the clockwork brain still outranks the awake one.
+  The three that failed, and why they are worth keeping. 'signflip' (a permutation null) cannot work BY
+  CONSTRUCTION - with bit-identical trials the difference is reproducible under every sign pattern, so the null
+  sees nothing: 0.425 -> 0.425. 'floor' (shot-noise floor on SE) and 'mineffect' (|mean| >= 2 spikes) scale
+  signal and artefact down together: tonic/awake 1.51 and 1.32, both still above 1, and 'floor' costs so much
+  signal that isoflurane climbs to 76% of awake.
 
 Tried and not used (the model can't support them):
   sleep-like brain state  driving the putative sleep neurons (dorsal fan-shaped body FB6*/FB7*, 139 cells; ER5;
@@ -83,12 +99,17 @@ PCI_EVERY = 60                    # a new measurement starts on a multiple of 60
 PCI_BINS, PCI_BIN = 12, 50        # 12 bins of 50 steps (5 ms) = 60 ms: the reliable echo is over by ~50 ms
 TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0.2% false positive bins
 ZAP = 300                         # central neurons zapped (a fixed set)
-SE_FLOOR = False                  # floor the reliability test at Poisson shot noise (see perturb). Off: measured
-                                  # and rejected, it costs more signal than artefact (experiments/baseline.py)
+RULE = 'idle'                     # which bins count as a response (see mask), and whether the measurement runs
+                                  # against an idle background. 'idle' halves the regularity artefact and costs
+                                  # 6.1 s a measurement against 1.3 s; the other four are kept because
+                                  # experiments/baseline.py measures all five and they are informative failures.
+IDLE_HZ = 0.069                   # RULE 'idle': background Poisson per central cell DURING a measurement only,
+                                  # so the trials differ from one another at all (arousal ~0.07 Hz, calibrated)
+MIN_SPIKES, PERMS = 2.0, 1000     # RULE 'mineffect' threshold; RULE 'signflip' sign patterns
 # awake reference values (sugar and the fruity smell on) and awake-minus-isoflurane differences, measured by
 # self_check: calibration knobs
-REF = {'arousal': 1.31, 'broadcast': 0.38, 'complexity': 0.29}
-REF_DELTA = {'arousal': 1.12, 'broadcast': 0.30, 'complexity': 0.16}
+REF = {'arousal': 1.31, 'broadcast': 0.38, 'complexity': 0.28}
+REF_DELTA = {'arousal': 1.13, 'broadcast': 0.30, 'complexity': 0.14}
 V = {'arousal': 0.3, 'broadcast': 0.2, 'complexity': 0.45}
 INFO = {
     'arousal': ('Arousal', 'Hz', 'mean firing of its central brain: how roused it is, not whether it is aware'),
@@ -166,13 +187,17 @@ class Mind:
         g = self.gid[fired]
         return np.bincount(g[g >= 0], minlength=self.ng)
 
-    def perturb(self, base, seed):
+    def trials(self, base, seed, bg=0.0, want_u=False):
         """TRIALS paired runs from the same moment: zapped and unzapped copies, 5 ms at a time, with the same
-        noise within a pair and new noise for each pair. A group and bin responds when the mean of (zapped -
-        unzapped) spike counts is beyond trial-to-trial noise (|mean| > T_CRIT standard errors); that binary
-        groups x time matrix goes to complexity()."""
+        noise within a pair and new noise for each pair. Returns (zapped - unzapped) spike counts per trial,
+        group and bin, and (when want_u) the unzapped counts. bg: Hz of independent Poisson on every central
+        neuron for the length of the measurement - the idle the model otherwise lacks."""
+        if bg:
+            base = base.fork(weights=False)
+            base.targets = np.concatenate([base.targets, self.central])
+            base.last_r = np.concatenate([base.last_r, np.full(len(self.central), float(bg))])
         d = np.zeros((TRIALS, self.ng, PCI_BINS))
-        u = np.zeros((TRIALS, self.ng, PCI_BINS))
+        u = np.zeros((TRIALS, self.ng, PCI_BINS)) if want_u else None
         for k in range(TRIALS):
             a, z = base.fork(weights=False), base.fork(weights=False)
             z.kick(self.zap, 20.0)
@@ -181,17 +206,36 @@ class Mind:
                 ca = self.counts(np.flatnonzero(a.run(PCI_BIN, a.last_r)))
                 _seed(seed * 10000 + k * 100 + t)
                 d[k, :, t] = self.counts(np.flatnonzero(z.run(PCI_BIN, z.last_r))) - ca
-                u[k, :, t] = ca
+                if want_u:
+                    u[k, :, t] = ca
+        return d, u
+
+    def mask(self, d, u=None, rule=None):
+        """Which group and bin counts as a response. 'shipped' is Casali's test: the mean of (zapped - unzapped)
+        is beyond the trial-to-trial noise (|mean| > T_CRIT standard errors). That test is near-vacuous here,
+        because with no Poisson input the TRIALS runs come out bit-identical, the standard error is 0, and a
+        one-spike difference passes for free - which is how regular pacemakers buy complexity. The rules below
+        are the four answers to that which experiments/baseline.py measured; only 'idle' (noise in trials(),
+        this test unchanged) works, and the other three are kept because they are informative failures."""
+        rule = RULE if rule is None else rule
         m, se = d.mean(0), d.std(0, ddof=1) / math.sqrt(TRIALS)
-        if SE_FLOOR:
-            # Casali's reliability test assumes the brain's own noise. This one has none to spare: with no Poisson
-            # input the TRIALS runs are bit-identical, the standard error is 0, and a one-spike difference passes
-            # for free - so regular pacemakers buy complexity without doing anything (experiments/baseline.py).
-            # Floor the standard error at the shot noise the counts themselves imply: two Poisson counts with means
-            # ca and ca+m differ with variance 2*ca+m, so SE >= sqrt(max(2*ca+m, 1)/TRIALS). Spikes in a real brain
-            # are about Poisson; a noiseless clock is an artefact of the simulation, not evidence of reliability.
+        if rule == 'floor':
+            # floor the standard error at the shot noise the counts imply: two Poisson counts with means ca and
+            # ca+m differ with variance 2*ca+m. Rejected: it costs more signal than artefact.
             se = np.maximum(se, np.sqrt(np.maximum(2 * u.mean(0) + m, 1.0) / TRIALS))
-        return complexity((m != 0) & (np.abs(m) > T_CRIT * se))
+        ok = (m != 0) & (np.abs(m) > T_CRIT * se)
+        if rule == 'mineffect':                      # also demand a real effect, not just a reliable one
+            ok &= np.abs(m) >= MIN_SPIKES
+        if rule == 'signflip':                       # a permutation null over sign patterns in place of the t-test
+            sg = np.random.default_rng(0).choice([-1.0, 1.0], (PERMS, TRIALS))
+            null = np.abs(sg @ d.reshape(TRIALS, -1) / TRIALS)
+            ok = (m != 0) & (np.abs(m).ravel() > np.quantile(null, 1 - 2 / PERMS, axis=0)).reshape(m.shape)
+        return ok
+
+    def perturb(self, base, seed):
+        """One complexity measurement under RULE: run the trials, mark the reliable bins, compress them."""
+        d, u = self.trials(base, seed, IDLE_HZ if RULE == 'idle' else 0.0, want_u=RULE == 'floor')
+        return complexity(self.mask(d, u))
 
     def step(self, rates, drugged=False, asleep=False):
         """Update every measure from this 50 ms of rates; returns the state for the game."""

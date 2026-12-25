@@ -112,18 +112,35 @@ in animals, measured on its live central brain:
   so a single extra spike changes later activity in about half its brain areas, in random directions.
 - **Signature index**: broadcast and complexity as a share of the awake reference, with a plain label.
 
-**Complexity can be bought with regularity, and we could not fix it.** It is latent in the shipped game — its
-only pacemaker cells are DN1a's 4, and the numbers below are what you see — but it is real.
-`experiments/baseline.py` (seeds 4-6) holds 1,000 central cells at a regular 5 Hz with a bias current and no
-sensory input at all: complexity reads 0.37 against the silent brain's 0.15, 2.5x, at an arousal of 0.13 Hz.
-The same cells at the same firing rate driven by Poisson input instead read 0.145, within 3% of silent. The
-2.5x is regularity: this simulation's 12 perturbation trials are bit-identical when nothing Poisson drives it,
-so the standard error is 0 and the "far beyond trial-to-trial noise" test passes for free. The fix we tried —
-flooring that standard error at the shot noise the spike counts imply (`mind.SE_FLOOR`, off, kept with its
-numbers) — costs more signal than artefact: (awake − silent) / (tonic − silent) falls from 0.63 to 0.27, and
-the clockwork brain still outranks the awake one. Broadcast is worse off: it reads 72% and 76% in those two
-baselines against 41% awake, so it is close to a liveness test rather than a workspace test. The isoflurane
-result below was measured with no tonic cells at all and stands.
+**Complexity can be bought with regularity — the game now measures against an idle, which halves it.**
+The game's own numbers barely move (its only pacemaker cells are DN1a's 4: its idle reads 0.147 against a dead
+brain's 0.145), but the measure itself is gameable and three backlog items would add tonic cells.
+`experiments/baseline.py` (3 cell draws x 3 seeds) holds 1,000 central cells at a regular 5 Hz with a bias
+current and no sensory input at all: complexity reads **0.425 against the silent brain's 0.149 — and against
+the awake brain's 0.293** — at an arousal of 0.24 Hz. Across five draws of those cells it is 0.333 to 0.574, so
+it needs no lucky draw. The rate-matched control (the same cells at the same 6.1 Hz, Poisson instead of tonic)
+reads 0.176: irregular activity buys a little, regularity buys two to four times more. The cause is that this
+simulation's 12 perturbation trials come out bit-identical when nothing Poisson drives it, so the standard
+error is 0 and the "far beyond trial-to-trial noise" test passes for free — and that is not a corner case:
+**100% of the tonic brain's surviving bins have a zero standard error, and so do 65% of the awake brain's and
+97% of isoflurane's**, at a median effect of exactly one spike everywhere. What carries the
+awake-vs-anaesthetised ordering is the *number* of bins, not their reliability.
+
+What ships is the fifth of five fixes we measured (`mind.RULE`): give the brain an **idle** — a faint Poisson
+background on every central neuron for the length of a measurement, so the trials differ at all. It takes the
+tonic score from 0.425 to 0.312 against an awake 0.293 → 0.268 (so tonic/awake 1.45 → 1.16) and leaves awake at
+twice isoflurane, for 6.1 s a measurement instead of 1.3 s. **It halves the artefact; it does not remove it**,
+and the clockwork brain still outranks the awake one, so the honest verdict on this item is "halved, not
+fixed". The four we rejected are kept in the code with their numbers, because two of them fail in instructive
+ways: a permutation null (`signflip`) cannot work *by construction* — with bit-identical trials the difference
+is reproducible under every sign pattern, 0.425 → 0.425 — and a shot-noise floor on the standard error
+(`floor`) or a minimum effect size (`mineffect`) scale signal and artefact down together, leaving the clockwork
+brain on top either way.
+
+Two things follow. **Broadcast is closer to a liveness test than a workspace test**: it reads 75% and 79% in
+those two baselines against 41% awake. And the **isoflurane result stands** — it was measured with no tonic
+cells at all, the artefact runs the safe way for it (isoflurane's bins are the most contaminated, so the true
+drop is if anything larger), and awake beats isoflurane under all five rules.
 
 Every number carries a **confidence score**: 100 x grounding^0.35 x reliability^0.30 x validation^0.35,
 that is, how directly it comes from the wiring, how steady it is against the effect it should detect,
@@ -131,7 +148,8 @@ and how well the measure tracks conscious state in real animals. The index is an
 confidence stays below about 40% by construction.
 
 What it shows: isoflurane, modelled after Hines et al. 2024 as weaker excitatory release (the strength,
-x0.4, is our choice), lowers complexity by more than half (0.29 to 0.13, `python sim.py`), as anaesthesia lowers it in animals. What it can't
+x0.4, is our choice), halves complexity (0.28 to 0.14, `python sim.py`; 0.268 to 0.133 over
+experiments/baseline.py's seeds), as anaesthesia lowers it in animals. What it can't
 show: none of these measures consciousness, none is validated in insects, and with an earlier, coarser
 version of the measure the game's sleep left complexity unchanged (it only dims the senses) while a seizure
 dose of picrotoxin roughly doubled it (the echo floods the disinhibited brain), where in people seizures
@@ -581,26 +599,30 @@ What is added on top, and labelled as such in the game:
   not modelled.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
-- **The complexity number can be bought with regularity, and the fix failed** (`experiments/baseline.py`,
-  seeds 4-6; the prediction is registered in its header). It is **latent** in the shipped game — DN1a's 4
-  pacemaker cells are the only tonic drive there, and the game's figures are unaffected — but a measure you
-  can game is worth saying out loud, and three backlog items would add tonic cells. The measure, after
-  Casali et al. 2013, keeps a group-and-bin when the zap's effect is "far beyond trial-to-trial noise". This
-  simulation's trials are bit-identical when no Poisson input drives it, so that standard error is 0 and a
-  one-spike difference is "reliable" for free. Hold 1,000 central cells (2.5% of the central brain) at a
-  regular 5 Hz with a bias current, with no sensory input at all, and complexity reads **0.369 against the
-  silent brain's 0.149 — 2.5x — at an arousal of 0.13 Hz**, above the awake brain's 0.29. The decisive
-  control kills the interpretation: the **same cells at the same mean rate (5.4-5.6 Hz) driven by Poisson
-  input read 0.145**, within 3% of silent. So what the 2.5x measured was regularity, not differentiation.
-  The fix we tried is kept in the code and switched off (`mind.SE_FLOOR`): floor the standard error at the
-  shot noise the spike counts imply, since a noiseless clock is an artefact of the simulation rather than
-  evidence of reliability. It narrows the artefact (tonic 0.369 -> 0.133 against silent 0.149 -> 0.084) but
-  costs more signal than artefact — awake falls 0.288 -> 0.097, so (awake − silent) / (tonic − silent) goes
-  from 0.63 to 0.27 — and the clockwork brain still outranks the awake one. We are leaving the measure as it
-  is with the artefact documented, rather than tuning a floor until it looks right. Two things follow.
-  **Broadcast is closer to a liveness test than a workspace test**: those two baselines read 72% and 76%
-  against 41% awake, so anything firing across the central brain lights it. And the **isoflurane result
-  stands** — it was measured with no tonic cells at all (0.29 awake to 0.13 under isoflurane).
+- **The complexity number can be bought with regularity; the fix halves it** (`experiments/baseline.py`, the
+  prediction registered in its header before measuring, 3 cell draws x 3 seeds). The measure, after Casali et
+  al. 2013, keeps a group-and-bin when the zap's effect is "far beyond trial-to-trial noise". This simulation's
+  trials are bit-identical when no Poisson input drives it, so that standard error is 0 and a one-spike
+  difference is "reliable" for free. Hold 1,000 central cells (2.3% of the 44,076) at a regular 5 Hz with a
+  bias current, no sensory input at all, and complexity reads **0.425 against the silent brain's 0.149 and the
+  awake brain's 0.293**, at an arousal of 0.24 Hz — 0.333 to 0.574 over five draws of those cells, so it is not
+  a lucky draw. The rate-matched control (same cells, same 6.1 Hz, Poisson instead of tonic) reads 0.176.
+  Registered clauses: **(a) PASS 9/9** (weakest draw 2.2x, strongest 3.8x — the 2x bar was conservative);
+  **(b) FAIL 5/9** — the irregular control is not *unchanged*, it gains 18% on average and 43% on the hottest
+  draw, though nowhere near the 2x that would have falsified the item; **(c) PASS 9/9** (broadcast 75% and 79%
+  against 41% awake); **(d) FAIL for all five rules tested**. What ships is `mind.RULE = 'idle'`, the
+  falsifier's own branch applied to measurement time: a faint Poisson background on every central neuron while
+  a measurement runs, so the trials differ at all. Tonic 0.425 → 0.312 against awake 0.293 → 0.268, tonic/awake
+  1.45 → 1.16, awake still 2.0x isoflurane, 6.1 s a measurement against 1.3 s. Halved, not fixed. The other
+  four rules are in the code with their numbers; `signflip`, a permutation null, is the instructive one —
+  with bit-identical trials no resampling null can see anything (0.425 → 0.425). The test is near vacuous in
+  *every* condition (65% of awake's surviving bins and 97% of isoflurane's also have SE = 0, median effect
+  exactly one spike), so the ordering rests on bin COUNT; that runs the safe way for the headline, and awake
+  beats isoflurane under all five rules (0.293/0.137, 0.088/0.067, 0.114/0.067, 0.249/0.128, 0.268/0.133).
+  Latent in the shipped game: its idle, with DN1a's 4 tonic cells, reads 0.147 against a dead brain's 0.145.
+  One loose end: the pilot's own condition reproduces at 0.933 complexity (pilot 0.863) and 96.5% broadcast —
+  the pilot's 47.8% broadcast is not reproduced by any draw or warm-up we tried (69.7-79.3%) and is unexplained.
+
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
   The real sleep-drive (ER5, the R2 ring neurons) and clock neurons (s-LNv, l-LNv, LNd) are driven by
   sleep need and time of day so you can see them, but in this model they barely affect anything else.

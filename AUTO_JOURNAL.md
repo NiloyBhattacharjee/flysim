@@ -1520,36 +1520,55 @@ hemibrain compartment names here, except MBON11 = MBON-gamma1pedc>alpha/beta).
    second checker caught it. Corollary from item 22: rank a route by MEASURED drive (presynaptic rate x synapses
    onto the target), never by the 2-hop synapse product — the top-ranked relay was silent, gated shut.
 
-### Item 25: the complexity number can be bought with regularity — BUILT, (a)(b)(c) PASS 3/3, (d) FAILS: the fix is worse than the artefact
+### Item 25: the complexity number can be bought with regularity — BUILT, (a)(c) PASS 9/9, (b) FAIL 5/9, (d) FAIL for all five rules; the idle HALVES the artefact and ships
 
-Prediction registered in `experiments/baseline.py`'s header and committed BEFORE measuring (2a05de5), seeds 4-6.
-Measured (the script prints every number; verdict token computed, not written):
+Prediction registered in `experiments/baseline.py`'s header and committed BEFORE measuring (2a05de5). Fix round
+after review (code 88, sim 82): 3 cell draws x 3 seeds, five candidate rules measured on the same runs, the
+game's own idle row added, and the rate match asserted rather than printed.
 
-| condition | arousal Hz | broadcast | PCI (shipped) | PCI (SE_FLOOR) |
-|---|---|---|---|---|
-| silent (nothing driving it) | 0.00 | 0.0% | 0.149 | 0.084 |
-| tonic, 1,000 central cells at 5 Hz | 0.13 | 71.8% | **0.369** | 0.133 |
-| Poisson, same cells, same 5.4-5.6 Hz | 0.14 | 76.2% | **0.145** | 0.081 |
-| awake (sugar + fruity) | 1.37 | 40.8% | 0.288 | 0.097 |
-| isoflurane | 0.18 | 8.2% | 0.134 | 0.067 |
+| condition | arousal Hz | broadcast | shipped | floor | mineffect | signflip | **idle** | SE=0 bins |
+|---|---|---|---|---|---|---|---|---|
+| silent | 0.00 | 0.0% | 0.149 | 0.084 | 0.084 | 0.149 | 0.145 | 100% |
+| tonic, 1,000 central at 5 Hz | 0.24 | 75.0% | **0.425** | 0.133 | 0.150 | 0.425 | 0.312 | 100% |
+| Poisson, same cells, 6.3 Hz | 0.23 | 79.0% | 0.176 | 0.086 | 0.086 | 0.163 | 0.176 | 85% |
+| game idle (DN1a's 4 cells) | 0.04 | 4.7% | 0.148 | 0.083 | 0.083 | 0.148 | 0.147 | 96% |
+| awake | 1.37 | 40.1% | 0.293 | 0.088 | 0.114 | 0.249 | 0.268 | 65% |
+| isoflurane | 0.19 | 8.9% | 0.137 | 0.067 | 0.067 | 0.128 | 0.133 | 97% |
 
-(a) PASS 3/3 (2.5x silent, and above the awake brain). (b) PASS 3/3 (matched Poisson within 3% of silent), so the
-artefact is REGULARITY and not differentiation: with no Poisson drive the 12 perturbation trials are bit-identical,
-the standard error is 0, and `|mean| > 4*SE` passes for free. (c) PASS 3/3 — broadcast is close to a liveness test.
-(d) FAILS both ways: with the shot-noise floor tonic 0.133 vs Poisson 0.081 (64% apart), isoflurane 69% of awake.
-VERDICT printed: ARTEFACT CONFIRMED, FIX DOES NOT SEPARATE THEM.
+(a) PASS 9/9 — and the first round's "3/3" was ONE measurement printed three times: with no Poisson drive the
+seed is inert, so varying the seed varies nothing. Varying the CELL DRAW is the real replicate: 0.333-0.574
+over five draws (2.2x-3.8x silent), which also answers "was the 2x bar falsifiable?" — the weakest draw clears
+it by 10% — and explains the pilot's 0.636 as draw choice, not an implementation error. (b) FAIL 5/9: the
+rate-matched Poisson control gains 18% on average, 43% on the hottest draw (cells at 7.6 Hz), so it is not
+"unchanged"; it is nowhere near the 2x that would have falsified the item, so the artefact stands and the
+clause as written does not. (c) PASS 9/9. (d) FAIL for every rule.
 
-The decision, and the reason it is not tuning: the floor's ratio (awake - silent) / (tonic - silent) is **0.63
-shipped, 0.27 floored** — it crushes the signal harder than the artefact and still ranks the clockwork brain above
-the awake one. So `mind.SE_FLOOR` ships OFF, kept in code with its numbers, and the artefact is documented in
-mind.py's header and the README's "The science, and its limits" instead. Latent in the game: DN1a's 4 tonic cells.
-Isoflurane NOT retracted — measured with no tonic cells at all.
+The shipped answer is `mind.RULE = 'idle'`, the falsifier's own branch at measurement time: a 0.069 Hz Poisson
+background on all 44,076 central cells while a measurement runs. Tonic 0.425 -> 0.312, awake 0.293 -> 0.268,
+tonic/awake 1.45 -> 1.16, awake still 2.0x isoflurane, 6.1 s a measurement against 1.3 s. **Halved, not
+fixed** — the clockwork brain still outranks the awake one and the two baselines are still 44% apart. The
+simulator's one-seed 0.234 vs 0.251 (clockwork BELOW awake) did not survive the fair test; the difference is
+the hot draw and the 3x3 matrix, not the idea.
 
-Regression handled: REF/REF_DELTA re-measured from a seeded `python sim.py`, not edited to taste —
-REF arousal 1.5 -> 1.31, broadcast 0.41 -> 0.38, complexity 0.31 -> 0.29; REF_DELTA 1.3 -> 1.12, 0.32 -> 0.30,
-0.17 -> 0.16. README figures re-quoted: awake 0.31 -> 0.29, isoflurane 0.14 -> 0.13, awake broadcast 41% -> 38%,
-and the unverifiable "1% with no input" replaced by the measured 0%.
+Three informative failures, all kept in code: `signflip` (permutation null) cannot work BY CONSTRUCTION —
+bit-identical trials make the difference reproducible under every sign pattern, 0.425 -> 0.425; `floor` and
+`mineffect` scale signal and artefact down together (tonic/awake 1.51 and 1.32), and `floor` lets isoflurane
+climb to 76% of awake.
+
+The deeper finding, and the reason "latent in the shipped game" was only half true: the artefact is latent in
+the game's tonic CELL COUNT but the STATISTIC is vacuous everywhere — 65% of the AWAKE brain's surviving bins
+and 97% of isoflurane's also have SE = 0, at a median effect of exactly 1.00 spike in every condition. What
+carries the awake-vs-anaesthetised ordering is bin COUNT, not reliability. It runs the safe way for the
+headline (isoflurane's bins are the most contaminated, so the true drop is if anything larger) and awake >
+isoflurane under all five rules. Unexplained and said so in the README: the pilot's 47.8% broadcast is not
+reproduced by any draw or warm-up (69.7-79.3%); the pilot's PCI (0.863 at 10% of central) reproduces at 0.933.
+
+Regression handled: REF/REF_DELTA re-measured under the shipped rule from `python sim.py` (seeds 1-3), not
+edited — REF complexity 0.31 -> 0.29 -> **0.28**, arousal 1.5 -> 1.31, broadcast 0.41 -> 0.38; REF_DELTA
+0.17 -> **0.14**, 1.3 -> 1.13, 0.32 -> 0.30. README: isoflurane "lowers complexity by more than half (0.31 to
+0.14)" -> "halves complexity (0.28 to 0.14)".
 
 Lesson for the next measure: a reliability test is only as good as the noise it is tested against, and a
-deterministic simulation can have none. Any future statistic that divides by this model's own trial-to-trial
-variance needs a no-input baseline run before it is quoted.
+deterministic simulation has none — check what fraction of a statistic's surviving bins have zero variance
+before quoting it. And a "3/3 seeds" claim is worth nothing where the seed cannot change the answer: find the
+dimension the result actually varies along (here the cell draw) and replicate over that.
