@@ -139,9 +139,11 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)'),
             # aggression: provocation drives pC1d (a rule, lab.PC1D_HZ), the wiring the rest (experiments/aggression.py)
             ('pc1d', 'pC1d', 'provoked (pC1d)'), ('aipg1', 'aIPg1', 'aggression aIPg1'),
-            ('dna11', 'DNa11', 'aggression DN (DNa11)')]
+            ('dna11', 'DNa11', 'aggression DN (DNa11)'),
+            # object fixation: the mote's bearing drives LC10d (a rule, lab.MOTE_TYPE); the steering is wiring
+            ('lc10d_l', 'LC10d@left', 'object left (LC10d L)'), ('lc10d_r', 'LC10d@right', 'object right (LC10d R)')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
-CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1')                 # nor are pC1d and aIPg1: only DNa11 descends
+CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -347,6 +349,15 @@ class Sim:
             w.wind = (math.radians(d), speed) if speed else None
             self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
+        elif cmd == 'mote':                                            # {bearing: degrees on the map, or absent to toggle}
+            d = c.get('bearing')
+            if d is None:
+                w.mote = None if w.mote is not None else 0.0
+            elif isinstance(d, (int, float)) and math.isfinite(d):     # a string, NaN or Infinity: ignored
+                w.mote = math.radians(float(d)) % (2 * math.pi)
+            if d is None or isinstance(d, (int, float)):
+                self.note_event('a mote circles her: its bearing drives her LC10d object cells (a rule, not vision)'
+                                if w.mote is not None else 'the mote is gone')
         elif cmd == 'room':                                            # {c: room temperature, degrees C}
             t = float(c.get('c', 25.0))
             w.room_c = max(ROOM_MIN, min(ROOM_MAX, t)) if math.isfinite(t) else w.room_c   # NaN/Infinity: ignored
@@ -793,6 +804,15 @@ class Sim:
                        + ' darkened (dimming drives the ocelli: an added rule). Through the wiring the ocellar receptors '
                        f'drive DNp28 ({l:.0f} Hz left, {r:.0f} right), which in real flies helps right the head and body, '
                        'but in this model it reaches none of the neurons that move it.')
+        if w.mote is not None:
+            l, r = self.cmds['lc10d_l'], self.cmds['lc10d_r']
+            out.append(f'A small object is {"to her left" if l > r + 1 else "to her right" if r > l + 1 else "dead ahead"}: '
+                       f'its bearing drives her LC10d object cells ({l:.0f} Hz left, {r:.0f} right) by a rule, not by what '
+                       'her eyes see (nothing in the facet stream reaches LC10). The steering after that is wiring, and '
+                       'it works: in this game, a mote out to her left reads LC10d 150/45 Hz and DNa02 188/0 Hz, out to '
+                       'her right 45/149 and 2/62 (sim.py self_check) - toward the object either way, far harder to the '
+                       'left. No LC10d synapse touches DNa02: the route runs through the anterior optic tubercle, and no '
+                       'single relay in it carries the signal (experiments/fixation.py).')
         if 'bitter' in tastes and self.dnp42_ago * CHUNK_MS <= 500:      # fired within the last ~0.5 s
             out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
                        'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
@@ -1185,6 +1205,25 @@ def self_check():
                          if s.step()], 0)
     assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
     print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # a mote out to one side: that side's DNa02 steers
+    s.command({'cmd': 'mote', 'bearing': 'left-ish'})                 # malformed bearings are ignored
+    s.command({'cmd': 'mote', 'bearing': float('inf')})
+    assert s.world.mote is None, s.world.mote
+    mote = {}
+    for deg in (-90, 90):                                             # -90 = out to her left (facing +x, y-down map)
+        s.command({'cmd': 'mote', 'bearing': deg})
+        hz = []
+        for k in range(20):                                           # her heading and the mote's bearing held still
+            s.world.heading, s.world.walking, s.world.mote = 0, False, math.radians(deg) % (2 * math.pi)
+            s.step()
+            hz += [[s.cmds[j] for j in ('lc10d_l', 'lc10d_r', 'left', 'right')]] if k >= 10 else []
+        mote[deg] = np.mean(hz, 0)
+        assert 'LC10d object cells' in s.explain(0, 0), s.explain(0, 0)
+        s.command({'cmd': 'mote'})                                    # toggle it off again
+        assert s.world.mote is None
+    assert mote[-90][2] > mote[-90][3] and mote[90][3] > mote[90][2], ('the mote steers her toward it', mote)
+    print('mote out to her left: LC10d {:.0f}/{:.0f} Hz (L/R), DNa02 {:.0f}/{:.0f}; out to her right: '
+          'LC10d {:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f}'.format(*mote[-90], *mote[90]))
     random.seed(1)                                                    # seeded here: not hostage to the checks before
     _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})

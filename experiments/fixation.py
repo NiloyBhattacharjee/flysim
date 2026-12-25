@@ -25,7 +25,16 @@ second as LC10d's 75 Hz on that side (93/108 and 95/102 of it), so clause (c)'s 
 and AOTU063a (2 cells, 1969 synapses from LC10d, 0 onto DNa02) is silenced as well, so clause (d) cannot be "silencing
 any two AOTU cells that LC10d talks to".
 
-Result (2026-12-25): see the printed table and verdict below; the README quotes these numbers.
+Result (2026-12-25): (a), (b), (c) PASS; (d) FALSIFIED. LC10d left 75 Hz -> DNa02 near/far 87/0, 92/0, 95/0; right 75
+-> 58/0, 50/0, 55/0 (DNa01 near 12-29, far 0 throughout). At 40 Hz: left 48, 49, 48; right 41, 40, 36 (a 15% left/right
+asymmetry). Both sides at 75 Hz at once: DNa02 L/R 66/15, 64/15, 61/15, a residual left bias of ~+48 Hz, the same
+direction as smell's and vision's. LPLC2 spike-matched (65 Hz left, 70 right) -> near/far 0/25, 0/26, 0/30 and 0/38, 0/37, 0/28: the opposite
+sign in 6/6, so the flip is not a dose difference (at a flat 75 Hz, 0/30-34 and 0/33-39). But AOTU025 itself fires only
+0-3 Hz under LC10d drive, and silencing it changes nothing: 88/93/91 left and 58/48/58 right, a drop of 1% and -1%,
+against 4% and 7% for the off-route dose-matched control AOTU063a. Silencing the top SIX relays together (AOTU025,
+AOTU015a, AOTU015b, AOTUv3B_P02, LAL027, AOTU027) drops it only 49% left / 57% right. So the route is real, ipsilateral
+and side-correct, but it is NOT an AOTU025 labelled line: the synapse-product ranking overstates single relays and the
+drive is spread across many AOTU cells. Clause (d) is wrong, not merely unmet; (a)-(c) stand.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\fixation.py      (about two minutes)
 """
@@ -61,17 +70,21 @@ print(f'cells: LC10d L/R {n_lc["left"]}/{n_lc["right"]}, LPLC2 L/R {n_lp["left"]
 a_near, a_far = {}, {}
 for k in ('left', 'right'):
     a_near[k], a_far[k] = show(f'LC10d {k} 75', {f'LC10d@{k}': 75})
+both = show('LC10d both 75 (prints L/R)', {'LC10d@left': 75, 'LC10d@right': 75})   # the residual side bias
 b_near = {k: show(f'LC10d {k} 40', {f'LC10d@{k}': 40})[0] for k in ('left', 'right')}
 c_near, c_far = {}, {}
 for k in ('left', 'right'):
     matched = round(75 * n_lc[k] / n_lp[k])                  # same input spikes per second as LC10d's 75 Hz
     show(f'LPLC2 {k} 75', {f'LPLC2@{k}': 75})
     c_near[k], c_far[k] = show(f'LPLC2 {k} {matched} (spike-matched)', {f'LPLC2@{k}': matched})
+ROUTE = ['AOTU025', 'AOTU015a', 'AOTU015b', 'AOTUv3B_P02', 'LAL027', 'AOTU027']   # the top 2-hop relays together
 d_near = {}
-for off in ('AOTU025', 'AOTU063a'):                          # AOTU063a: the dose-matched control, not on the route
-    b.silence([off])
-    d_near[off] = {k: show(f'{off} off: LC10d {k} 75', {f'LC10d@{k}': 75})[0] for k in ('left', 'right')}
-    b.silence([off], False)
+for off in (['AOTU025'], ['AOTU063a'], ROUTE):               # AOTU063a: the dose-matched control, not on the route
+    b.silence(off)
+    name = off[0] if len(off) == 1 else f'top {len(off)} relays'
+    d_near[off[0] if len(off) == 1 else 'route'] = {
+        k: show(f'{name} off: LC10d {k} 75', {f'LC10d@{k}': 75})[0] for k in ('left', 'right')}
+    b.silence(off, False)
 
 clauses = [
     ('(a) 75 Hz: ipsi DNa02 >= 50, contra <= 5, 3/3 both sides',
@@ -96,8 +109,10 @@ for label, bad in falsified:
         print('FALSIFIED  ' + label)
 drop = {k: 1 - d_near['AOTU025'][k].mean() / max(a_near[k].mean(), 1e-9) for k in a_near}
 ctrl = {k: 1 - d_near['AOTU063a'][k].mean() / max(a_near[k].mean(), 1e-9) for k in a_near}
+route = {k: 1 - d_near['route'][k].mean() / max(a_near[k].mean(), 1e-9) for k in a_near}
 print(f'AOTU025 off: drop {100 * drop["left"]:.0f}% left, {100 * drop["right"]:.0f}% right; '
-      f'AOTU063a off (control): {100 * ctrl["left"]:.0f}% left, {100 * ctrl["right"]:.0f}% right')
+      f'AOTU063a off (control): {100 * ctrl["left"]:.0f}% left, {100 * ctrl["right"]:.0f}% right; '
+      f'top {len(ROUTE)} relays off: {100 * route["left"]:.0f}% left, {100 * route["right"]:.0f}% right')
 print('PASS' if all(ok for _, ok in clauses) else
       'FAIL (falsified)' if any(bad for _, bad in falsified) else 'FAIL (below prediction, not falsified)')
 
