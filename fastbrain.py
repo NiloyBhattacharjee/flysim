@@ -559,7 +559,9 @@ if __name__ == '__main__':
     into = np.isin(fb.post, fb.groups['pC1d'])
     pre1 = np.repeat(np.arange(fb.n), np.diff(fb.ptr))[into]
     assert n and not fb.w[into][np.isin(pre1, fb.groups['aIPg1'])].any() and fb.w[into].any(), 'cut_edge cut wrongly'
-    assert (fb.w != fb.w0).sum() == n, 'cut_edge cut more than that edge'       # and w0 is still the original
+    # n comes from the same call, so comparing it with the changed count cannot catch an over-cut: count the
+    # changes OUTSIDE the edge instead, which also catches a clobbered w0
+    assert not (fb.w != fb.w0)[~into].any(), 'cut_edge cut outside that edge'
     fb.cut_edge(['aIPg1'], ['pC1d'], False)
     assert (fb.w == fb.w0).all(), 'cut_edge did not restore'
     try:

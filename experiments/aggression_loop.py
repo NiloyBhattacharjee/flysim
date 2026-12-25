@@ -51,7 +51,7 @@ RESULT (seeds 4-6, mean Hz per type; the table this prints has it all):
   (b) FAIL as registered, by 1 Hz, with the direction right: DNa11 12.5/12.5/11.5 Hz whole (>= 8 as registered)
       but 2.0/1.0/1.5 Hz cut, not the 0-1 registered. It cannot go silent - aIPg1 -> DNa11 is 0 synapses, so DNa11
       hangs off pC1d (+215), which still fires 9.5-14 Hz on its own bias. A 6-13x fall, not an off switch (and the
-      13x is 12.5 Hz over a 1.0 Hz denominator, i.e. two spikes, so read it as 6-8x and a noisy third seed).
+      13x is seed 5's, 12.5 Hz over a 1.0 Hz denominator, i.e. two spikes, so read it as 6-8x and a noisy seed).
   (c) FAIL, and the clause was below this simulation's resolution as written: cutting aIPg2 -> pC1d (+10 synapses)
       moves pC1d -12/+10/+12%, but the whole-loop condition itself spreads 45.5-51.0 Hz (12%) over the three seeds
       and the three moves do not even share a sign, so a 10% per-seed threshold cannot be met by anything. On the
@@ -60,7 +60,7 @@ RESULT (seeds 4-6, mean Hz per type; the table this prints has it all):
       show that a 10% effect is absent. The clause is underpowered, not passed.
   (d) PASS, on the registered test and on the amended one. Provoked, the loop is still up in the last 300 ms of the
       half second after the drive at 1.00-1.10 x V_TH in 3/3 seeds - but at every one of those the cut condition is
-      itself at 14-29 Hz, the bias firing the cells, which is exactly what clause (ii) is for. Below 1.00 the state
+      itself at 14-33 Hz (peak 36), the bias firing the cells, which is exactly what clause (ii) is for. Below 1.00 the state
       does not survive in 3/3: at 0.94 and 0.98 seeds 4 and 6 hold 40-51 Hz while seed 5 falls out of it by itself
       and reads 0. So nothing meets both registered clauses and the registered negative stands on its own.
       The QUIET control, which was NOT registered, says why. With NO provocation ever the same bias climbs to the
@@ -184,7 +184,7 @@ for frac in FRAC:
             b.cut_edge(*RET, on=False)
         sweep[(frac, way)] = rows
 # Measured: the provoked loop is still up in 3/3 seeds only at 1.00-1.10 x V_TH, where the cut condition is itself
-# at 14-29 Hz (the bias, not the loop); QUIET reaches the same 45-60 Hz at 0.98-1.10 having never been provoked.
+# at 14-33 Hz (the bias, not the loop); QUIET reaches the same 45-60 Hz at 0.98-1.10 having never been provoked.
 # Noise also knocks the loop back OUT mid-run at six of the seven biases. Nothing here holds a provocation.
 print('\n(d) bias sweep: mean Hz of the loop cells (pC1d + aIPg1) per 100 ms chunk after the drive stops'
       ' (quiet: no drive ever):')
