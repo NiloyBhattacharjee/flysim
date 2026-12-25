@@ -1624,3 +1624,109 @@ the same trap as item 23's "a read inside the seed loop shifts the RNG stream".
 2. Backlog: item 24 (pC1d <-> aIPg persistence; the persistence is a RULE, only the 3.2x loop gain is the
    connectome's) or a fresh neuroscientist round. Start a new day branch from main for new items.
 3. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
+
+### Backlog: items 26-27 from the neuroscientist, 2026-12-25 [18:05] — each piloted before proposal
+- **Item 26, a goal she can hold: PFL3 is a real, SYMMETRIC steering command** (Westeinde, Kellogg, Dawson, Lu,
+  Hamburg, Midler, Druckmann & Wilson 2024, Nature 626(8000):819, doi:10.1038/s41586-024-07039-2). Feasibility 80.
+  v783: PFL3 24 (12 L / 12 R), DNa02 2, EPG 47, Delta7 42, FC2A/B/C 17/28/40, hDeltaA 12, hDeltaI 17, PFNp 244.
+  Pilot (seeds 4-11, 1 s): the wiring is exactly crossed — PFL3 L -> DNa02 R +258, PFL3 R -> DNa02 L +238, both
+  ipsilateral edges 0. PFL3@left 75 Hz -> DNa02 R 90+/-3, L 0; PFL3@right -> L 102+/-3, R 0. **Symmetry 0.88**,
+  against LC10d's 1.7x and LC10a's 3.1x and this project's standing left bias — it would be the FIRST channel here
+  that steers both ways evenly. Graded from 20 Hz (contra 49 -> 92 Hz over 20-60 Hz), so TURN_HZ 60 is crossed near
+  30 Hz. Specific: DNp01/DNp09/MDN all 0, DNa01 contra 16-21. **And it overrides the existing biases**: fruity 150
+  alone gives DNa02 L 40 / R 0, +PFL3@left 75 gives L 0 / R 74; the mote (LC10d@right) R 57 becomes L 73 / R 1.
+  Prediction: with the goal heading as a rule (PFL3 side rate = f(bearing error), 20-75 Hz), DNa02 contralateral
+  >= 60 Hz with ipsilateral < 5 Hz in 8/8, L/R within 25%, and a 75 Hz goal flips a conflicting smell or mote turn
+  in 8/8. Falsifier: either direction below 60 Hz, asymmetry > 25%, or the smell is not flipped in >= 2 of 8.
+  **CAVEAT THAT MUST SHIP UP FRONT, measured: the goal/heading input is a RULE.** EPG at 150 Hz leaves PFL3 at
+  0-2 Hz (EPG->PFL3 only +671 against Delta7's -1833, and Delta7 fires 37 Hz); silencing Delta7 wakes PFL3 to
+  L 14 / R 16 — awake but bilaterally EQUAL; EPG wedge subsets chosen by synapse bias give PFL3 <= 2 Hz either way.
+  Only hDeltaA/hDeltaI/PFNp wake PFL3 (49/53, 35/41, 39/45 Hz), all symmetric, and their DNa02 is the old
+  L 30-36 / R 0-1. So the connectome gives the crossed OUTPUT, not the goal that sets it.
+- **Item 27, PFL2: facing away from the goal she turns harder and backs up** (same paper). Feasibility 70, needs 26
+  first. PFL2 12 (6/6); PFL2 -> DNa02 +8 direct, PFL2 -> MDN +153. Pilot (8 seeds): PFL2 75/100/150 Hz -> DNa02
+  L 45/55/70 and R 57/67/92 — BOTH sides, no direction — and MDN 8/14/29 Hz, with DNp01 and DNp09 at 0 throughout.
+  Prediction: PFL2 150 Hz raises both DNa02 above TURN_HZ in 8/8 with |L-R|/max < 0.35 and leaves PFL3's direction
+  intact when both run. Falsifier: PFL2 lateralises DNa02 (|L-R|/max > 0.5), i.e. it is a second direction signal
+  rather than a gain. Honest extra: MDN's 29 Hz sits just UNDER the game's CMD_HZ 30, so "backs up" is marginal and
+  must be reported that way, never tuned.
+- Piloted and REJECTED this round, one line each: **freezing via DNp09** (Zacarias et al. 2018, Nat Commun 9:3697)
+  — DNp09 is reachable (LC9 at 40/75/150 -> 12/30/65 Hz, LC31a 150 -> 123) but by nothing this model carries:
+  LPLC2, LC4 and LC6 at 150 Hz each leave it at 0 while DNp01 reaches 112-169, and a real flyvis loom leaves LC9,
+  LC31a and DNp09 all at 0 (DNp01 40-80), so driving LC9 from the shadow would be an invented input; but the
+  README's "DNp09 starts forward walking" line should say the paper gives it running AND freezing, speed-dependently.
+  **FC2 as the goal** (Mussells Pires, Zhang, Parache, Abbott & Maimon 2024, Nature 626(8000):808) — FC2B at 150 Hz
+  leaves PFL3 at 0/0/0 despite +785 synapses, FC2A 1-3 Hz, FC2C 0: the published goal cells cannot set the goal here.
+  **Memory sets the goal** — MBON -> FC2B / hDeltaB / PFL3 is nothing >= 20 synapses in v783, so learned valence
+  cannot reach the steering stack. **Wind-guided steering** — already closed by experiments/wind_steer.py.
+  README nit worth fixing: in the DN sweep, cold (TRN_VP3a/b) at 150 Hz drives DNb05 to 111 Hz, ABOVE heat's 98, so
+  the shipped "heat/humidity" row is a three-way confound, not two.
+
+## Run 2026-12-25 17:33 (session 8aa56e, continued past 17:30 at the user's request) — item 24 + PR #8 conflict
+### PR #8 (auto/2026-12-16) was conflicting with main; resolved and pushed [17:56]
+main had moved 128 commits ahead (the user MERGED PR #10, so items 21-25 are on main now). Merge commit 43cd7db
+on auto/2026-12-16, four conflicts: AUTO_JOURNAL.md (main's copy is a strict superset, checked line by line ->
+take main's); server.py (both sides widened the bad-command guard -> keep main's BAD_COMMAND tuple with this
+branch's wider ArithmeticError, both comments merged); sim.py explain() (two different bullets -> keep both);
+Readme.md (keep both bullet sets; DROP main's "a flat decay, not the compartment-specific dopaminergic event"
+clause, because this branch replaces that flat decay with the dopamine-driven term).
+**Then sim.py's self-check failed, exactly as designed**: "explain() quotes figures the game no longer makes".
+The RELATIONAL asserts all still passed (MBON14 <= 20% of baseline, MBON11 <= 2 Hz, MBON06 <= 30%, MBON02 within
+25%, valence +>= 30); only the quoted player-facing values moved, because this branch's extinction term is active
+during the untrained reads. Re-transcribed from the merged run: MBON14 74 -> 4 becomes 69 -> 2, MBON11 28 -> 0
+becomes 18 -> 0, MBON06 10 -> 2 becomes 7 -> 0, MBON07 25 -> 26 becomes 31 -> 25 (so "barely moves" is MBON02's
+alone now; MBON07 loses a fifth, as mbon_valence.py already said), index -0.01 -> +0.43 unchanged.
+Verified on the merged tree: fastbrain.py, mind.py, lab.py, sim.py all exit 0. PR #8 reads MERGEABLE/CLEAN again.
+### Item 24: pC1d <-> aIPg1 — measured, round 1 scored code 72 / sim 87, fix round running at handover
+Commits: 7956c06 (prediction registered BEFORE measuring, plus FastBrain.cut_edge with a self-check), e2756f3
+(the measurement), 20ac019 (write-up), 1e30653 (untracked a stray scratch file).
+**(a) PASS**: pC1d 45.0/55.5/55.5 Hz whole -> 11.0/13.5/13.5 with ONLY the aIPg1->pC1d edge cut (-76%, 3/3), and
+silencing aIPg1 outright gives the same within 0.5 Hz, so the loss is that projection and not the cell. aIPg1
+38.3/46.7/45.7 -> 17.7/19.3/19.6. **(b) FAIL**: DNa11 12.5/12.0/13.5 whole but 1.5/1.5/2.5 cut, not the
+registered 0-1 — aIPg1->DNa11 is 0 synapses, so DNa11 hangs off pC1d (+215), which still fires on its own bias.
+A 5-8x fall, not an off switch. **(c) FAIL, underpowered as written**: the aIPg2 control moves pC1d +16/-2/-18%
+while the whole-loop condition itself spreads 23% across seeds, so the registered 10% threshold is below the
+simulation's own noise. **(d) PASS, the pre-registered negative — and it nearly didn't.** At 0.94xV_TH the state
+stayed up after the drive AND died with the edge cut, i.e. BOTH registered halves: the registered falsifier FIRED.
+What kills it is an UNREGISTERED quiet control — with no provocation ever, the same bias climbs to 44/49/34 Hz
+within a second. One noisy fixed point that noise finds and noise leaves, not a memory of a provocation.
+**Deviation, disclosed**: the bias had to go on BOTH loop cells. pC1d at 12 Hz leaves aIPg1 at 0.0 Hz in 3/3
+(independently confirmed by the simulator, as is the reverse), so there was no loop to cut otherwise — the loop
+has gain only at a hand-chosen operating point.
+Background check: with it off, 56.5 -> 14.0 Hz bit-identical across seeds; at 10x IDLE_HZ the gap survives on 2 of
+3 seeds. Game side: nothing new for the player, the anger decay rule stays as it is, no Godot code touched.
+**Simulator reproduced all ~40 published figures byte-for-byte and sim.py passes.** Open must-fixes at handover,
+all dispatched to the developer: cut_edge's restore path silently no-ops on an unknown key; "IDLE_HZ on every
+central cell" is false twice (setdiff1d excludes the measured cells themselves, and Mind.trials uses self.central);
+the README never calls (b) a failure; "8x" is 5-8x; the summary prints "no falsifier fired" when the REGISTERED
+one did; the README omits the operating-point caveat; "the specificity holds" overclaims a 3-seed mean.
+### Item 24 — CLOSED, code 87 / sim 93 (round 1 was 72/87) [19:34]
+Fix-round commits: 76b6334 (cut_edge restore raises KeyError), b94fab0 (the background now reaches the measured
+cells), 1fbe6cc (write-up), cef59ed (the last two must-fixes, by the orchestrator).
+**The fix that moved everything: the Poisson background never reached pC1d or aIPg1.** `setdiff1d(..., b.targets)`
+excludes every live target, so the two cells the item measures were the quietest things in the brain while the
+text claimed the opposite, twice. With them in the background every figure moved and **(d) now passes AS
+REGISTERED as well**: no up-state survives below 1.00 x V_TH in 3/3, so the registered falsifier no longer fires
+and the unregistered quiet control went from rescuing the clause to merely corroborating it.
+Final numbers (simulator reproduced all of them digit-for-digit, and sim.py exits 0): (a) PASS, pC1d
+51.0/45.5/46.0 -> 12.5/9.5/13.0 (-75/-79/-72%), silenced 14.0/9.5/13.0, aIPg1 43.4/39.0/39.3 -> 17.9/16.6/20.3;
+(b) FAIL, DNa11 12.5/12.5/11.5 -> 2.0/1.0/1.5, a 6-8x fall and not an off switch (aIPg1->DNa11 is 0 synapses);
+(c) FAIL/underpowered, -12/+10/+12%, mean +3.4%, against a 12% spread in the whole-loop condition; (d) PASS,
+held [1.00-1.10], up [] EMPTY, climb [0.98-1.10], the cut condition itself at 14-33 Hz (peak 36). Operating point
+confirmed independently: bias on pC1d alone leaves aIPg1 at 0.0/0.0/0.1 Hz.
+Two late must-fixes worth remembering: **a self-check that cannot fail** — `assert (fb.w != fb.w0).sum() == n`
+compared the changed count with n from the SAME call, so widening the cut raised both sides together; replaced
+with a count of changes OUTSIDE the edge and VERIFIED by breaking cut_edge (it now fails, and passes again once
+restored). And a stale range (14-29 Hz) left over from before 1.10 joined `held`.
+Game side: nothing changed, the anger decay rule stays. PR #10 body updated with the item and both scores.
+#### Next steps
+1. Items 21-25 are on MAIN (the user merged PR #10 earlier today). PR #10 now also carries item 24; PR #8
+   (auto/2026-12-16) is merged-up-to-date with main and CLEAN. Do NOT merge either: the user approves merges.
+2. Backlog, both piloted and ready: **item 26** (PFL3 as a symmetric steering command, feasibility 80 — it would
+   be the first channel here that steers both ways evenly, 0.88 symmetry, and it overrides the smell and the mote)
+   and **item 27** (PFL2 as a turn-gain/back-up signal, feasibility 70, needs 26 first). Item 26's goal input must
+   ship as a RULE: EPG at 150 Hz leaves PFL3 at 0-2 Hz, held shut by Delta7.
+3. Smaller, cheap: the README nit that cold (TRN_VP3a/b) drives DNb05 to 111 Hz, ABOVE heat's 98, so the shipped
+   "heat/humidity" row is a three-way confound; and the DNp09 line should say the paper gives it running AND
+   freezing, speed-dependently.
+4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
