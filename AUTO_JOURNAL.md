@@ -1824,3 +1824,42 @@ re-added the DNp09 scratch dump that 1e30653 had untracked; and several item-26 
 Carry-forward finding (checked this run): the "prints FAIL, exits 0" pattern is NOT widespread — the house style
 is a graded PASS/FAIL/FALSIFIED verdict on a registered clause, where a FAIL is a recorded outcome. humidity.py
 was the one real case, because its summary line claimed an overall FAIL while exiting 0.
+### Item 27 — CLOSED, code 91 / sim 80 (rounds: 62/62, then 74/80, then 91) [00:50, 2026-12-26]
+Fix-round commits: b20c850 (DNp09 untracked + gitignored), 47a5375 (THE PAIRED CONTROL, and the retraction),
+09a67be, defbf4c (write-ups), 3d96048 + 0ec1718 + a6d8f82 (the last must-fixes and nits, by the orchestrator).
+PR #11 now carries items 24, 26 and 27 and is retitled.
+**The item's real result is a RETRACTION, and the process is what produced it.** The paired control:
+**+64 Hz of turn with PFL2 SILENCED (+60 to +68), at or over TURN_HZ in 8 of 8, against +104 released (+86 to
++122).** PFL2 raises a turn she already makes by about 60% — a gain on her turning, exactly what the paper says
+it is — and it is NOT what carries her over the threshold. The old sentence is retracted in the README, lab.py and
+the player-facing explain(), and the retraction is ASSERTED so it cannot come back.
+Clauses: (a) PASS (68.2/91.5 Hz, both over TURN_HZ 8/8); (b) PASS (25% apart at the registered 150 Hz, worst seed
+33%, falsifier 50%); (c) PASS on what it tested, FAIL as written (the ipsilateral side cannot rise — it is already
+0.0 at four of six errors); (d) HELD marginally, MDN 27.4 Hz in a fresh game (26.5-30.5, OVER CMD_HZ on one seed
+in eight) and 32.4 at the operating point it was REGISTERED at, so it fails there and both verdicts print.
+(e), unregistered POSITIVE: PFL2 carries item 26's facing-exactly-away degeneracy past TURN_HZ in the EXPERIMENT
+(+55.1 Hz, 0/8 -> +78.0 Hz, 8/8) — but it is THIS MODEL'S FLOOR, not the fly's wiring (it needs an ipsilateral
+DNa02 pinned at 0.0, true in 48/48 here; a real DNa02 has a spontaneous rate), and it does not transfer.
+**Four process lessons, each paid for in this item.**
+1. A CONTROL IS NOT A CONTROL UNLESS BOTH ARMS SIT IN THE SAME WORLD. The first one compared PFL2-on mid-self-check
+   with a fruity patch in the air against PFL2-off ~30 steps later after `scene roam` had wiped it, different RNG —
+   a confound about 3x the effect. Both checkers found it independently, and the simulator re-measured it.
+2. A MECHANISM CAN BE WRONG TWICE. First rectification (right for +/-45 and +/-90, wrong at 180, where the quiet
+   side leaves zero too and the firing side simply gains more). Then the reason it fails to transfer, stated
+   BACKWARDS: not that the game raises the floor (silence PFL2 there and the quiet side reads 0.0 too) but that the
+   driving side is already past the threshold. The replacement claim is now asserted, not just written down.
+3. DON'T LOOSEN A RELATIONAL THRESHOLD TO KEEP A SELF-CHECK GREEN. MBON06's guard was moved 70% -> 65% and ended up
+   6% from failing, fitted to one build. Replaced with a scale-free form: MBON06's own ratio against MBON02's, the
+   row the teaching rule never touches.
+4. A SLACK ASSERT IS HOW A STALE FIGURE SURVIVES. The retraction's assert accepted 4 of 8 seeds while every
+   published figure said 8 of 8, and a stale "7 of 8" lived through a whole re-transcription in lab.py because of
+   it. Pin what you publish.
+#### Next steps
+1. PR #11 carries items 24 (87/93), 26 (88/93) and 27 (91/80), each with its scores and self-check results; PR #8
+   is merged-up-to-date with main and CLEAN. Do NOT merge either: the user approves merges.
+2. The backlog is EMPTY. Next run should start with a neuroscientist round (the last one gave items 26-27, both now
+   closed, plus four useful rejections).
+3. Open, cheap, and already measured: (e)'s +/-135 rises (+44/+53%) are left unattributed between the two
+   mechanisms; sim.py's loop-closing step count (5) is pinned only by a wide 3-8 band, and it has already moved
+   twice when blocks were inserted above it.
+4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
