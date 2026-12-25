@@ -1498,6 +1498,30 @@ def self_check():
           + f' deg in {closed} steps ({CHUNK_MS * closed} ms), then held within {max(held):.0f} deg for the '
             f'{len(err) - closed} after - the loop closes')
     s.command({'cmd': 'goal'})
+    # LAST, deliberately: the same facing-exactly-away case with PFL2 silenced, so the game's own answer to "what
+    # does PFL2 actually add here?" is printed by a script instead of taken from the experiment. It runs at the
+    # very end because 20 more steps of world and brain state move every figure measured after them, which is how
+    # the goal loop above went from 6 steps to 5 when the block above it was added.
+    # silence() snapshots the refractory periods, so no live_start may run between the two calls.
+    s.command({'cmd': 'goal', 'bearing': 180})
+    s.b.silence([GAIN_TYPE])
+    lr = []
+    for k in range(20):
+        s.world.heading, s.world.walking = 0, False
+        s.step()
+        lr += [[s.cmds[j] for j in ('pfl2', 'left', 'right', 'back')]] if k >= 10 else []
+    mute = np.mean(lr, 0)
+    s.b.silence([GAIN_TYPE], False)
+    s.command({'cmd': 'goal'})
+    assert mute[0] == 0, ('PFL2 was meant to be silenced', mute)
+    # pinned like the rest: this pair is the Readme's claim that PFL2 is what carries her over TURN_HZ in the game
+    assert abs(mute[1] - 56) <= 5 and mute[2] == 0 and mute[1] - mute[2] < TURN_HZ <= turn180, (
+        'the Readme says PFL2 takes the facing-exactly-away turn from under TURN_HZ to over it', mute, turn180)
+    print('facing exactly away with PFL2 SILENCED: DNa02 {:.0f}/{:.0f} = {:+.0f} Hz turn, MDN {:.1f} - so in the '
+          'game PFL2 adds {:+.0f} Hz of turn at exactly 180 deg, where goal_gain.py has it adding +23. The game '
+          'runs hotter, its quiet DNa02 side is not pinned at 0 Hz (it reads {:.0f}), and the bilateral gain '
+          'largely cancels.'.format(mute[1], mute[2], mute[1] - mute[2], mute[3],
+                                    turn180 - (mute[1] - mute[2]), away[180][4]))
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

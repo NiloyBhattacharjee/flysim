@@ -100,21 +100,10 @@ import math
 
 import numpy as np
 from fastbrain import FastBrain, _seed, W_SYN
-from lab import SENSOR_TYPES, TURN_HZ, CMD_HZ, STIM_HZ, GOAL_TYPE, GOAL_DEAD, GOAL_MIN, goal_sides
-
-# THE RULE. Written here; it moves into lab.py once the clauses below hold, so there is one copy of it.
-GAIN_TYPE, GAIN_HZ = 'PFL2', STIM_HZ               # 150 Hz facing exactly away - see clause (d): never raised
-
-
-def gain_hz(err):
-    """PFL2 (left, right) Hz from the bearing error in radians - the SAME on both sides, because PFL2 carries no
-    direction. Zero on course, GAIN_HZ facing exactly away, silent inside PFL3's own dead zone. A RULE."""
-    err = (err + math.pi) % (2 * math.pi) - math.pi
-    if abs(err) <= GOAL_DEAD:                      # on the nearest heading she has: nothing to destabilise
-        return 0.0, 0.0
-    hz = GAIN_HZ * (1 - math.cos(err)) / 2
-    return hz, hz
-
+# THE RULE lives in the game, so there is one copy of it: lab.gain_hz, beside goal_sides. It was written here and
+# moved into lab.py once the clauses below held.
+from lab import (SENSOR_TYPES, TURN_HZ, CMD_HZ, STIM_HZ, GOAL_TYPE, GOAL_DEAD, GOAL_MIN, goal_sides,
+                 GAIN_TYPE, GAIN_HZ, gain_hz)
 
 # the rule's own arithmetic, before any brain: bilateral by construction, so only the BRAIN can break clause (b)
 assert gain_hz(0) == (0.0, 0.0) and gain_hz(math.radians(22.5)) == (0.0, 0.0), 'on course: PFL2 silent'
