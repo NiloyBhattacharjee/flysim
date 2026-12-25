@@ -19,9 +19,22 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, TURN_HZ, DIRS)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS)
 import math
 from fastbrain import W_SYN, tonic_mv
+
+BAD = object()                 # a command value that is not usable: the caller says so instead of dropping it
+
+
+def bearing(d):
+    """A JSON bearing in degrees -> map radians, None to clear/toggle, BAD for anything else. bool is NOT a number
+    here (True would otherwise read as 1 degree), nor is a string, NaN, Infinity or a 400-digit JSON integer."""
+    if d is None:
+        return None
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or not abs(d) < 1e9:
+        return BAD
+    return math.radians(float(d)) % (2 * math.pi)
+
 
 SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': ['LB1e'], 'taste pegs': PEGS, 'water': [WATER], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
@@ -371,17 +384,19 @@ class Sim:
             self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
         elif cmd == 'mote':                                            # {bearing: degrees on the map, or absent to toggle}
-            d = c.get('bearing')
-            ok = d is None or (isinstance(d, (int, float)) and abs(d) < 1e9)   # a string, NaN, Infinity or a
-            if ok:                                                     # 400-digit JSON integer: ignored, no event
-                w.mote = (None if w.mote is not None else 0.0) if d is None else math.radians(float(d)) % (2 * math.pi)
+            d = bearing(c.get('bearing'))
+            if d is BAD:
+                self.note_event('that mote bearing is not a number of degrees: ignored')
+            else:
+                w.mote = (None if w.mote is not None else 0.0) if d is None else d
                 self.note_event('a mote circles her: its bearing drives her LC10d object cells (a rule, not vision)'
                                 if w.mote is not None else 'the mote is gone')
         elif cmd == 'goal':                                            # {bearing: degrees on the map, or absent to clear}
-            d = c.get('bearing')
-            ok = d is None or (isinstance(d, (int, float)) and abs(d) < 1e9)   # as 'mote': a string, NaN, Infinity
-            if ok:                                                     # or a 400-digit JSON integer is ignored
-                w.goal = None if d is None else math.radians(float(d)) % (2 * math.pi)
+            d = bearing(c.get('bearing'))
+            if d is BAD:
+                self.note_event('that goal bearing is not a number of degrees: ignored')
+            else:
+                w.goal = d
                 self.note_event(f'a goal heading {math.degrees(w.goal):.0f} deg on the map: the error between it and '
                                 'her heading drives her PFL3 (a rule), and PFL3 steers DNa02 the crossed way'
                                 if w.goal is not None else 'she has no goal heading')
@@ -803,8 +818,9 @@ class Sim:
                        f'({self.cmds["mbon02"]:.0f} Hz) hold up better. Her spike valence index reads '
                        f'{self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity with punishment takes '
                        'MBON14 about 72 -> 6 Hz, MBON11 25 -> 0 and MBON06 15 -> 2, while MBON02 55 -> 57 barely '
-                       'moves and MBON07 34 -> 23 loses about a third, with the index +0.01 -> +0.38 (sim.py '
-                       'self_check); experiments/mbon_valence.py puts MBON07\'s loss at about a fifth. So the memory '
+                       'moves and MBON07 34 -> 23, with the index +0.01 -> +0.38 (sim.py self_check, ONE seed and '
+                       'one build). Across seeds MBON07 loses about a fifth (experiments/mbon_valence.py, 3 seeds, '
+                       '-18/-21/-12%), and that is the figure to trust. So the memory '
                        'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
                        'learned anywhere, reproduces most of the same pattern. Which MBONs the rule depresses is '
                        "this model's own, from each MBON's PAM-vs-PPL1 input share, not a compartment map.")
@@ -861,10 +877,9 @@ class Sim:
                        'single relay in it carries the signal (experiments/fixation.py).')
         if w.goal is not None:
             l, r = self.cmds['pfl3_l'], self.cmds['pfl3_r']
-            err = math.degrees((w.goal - math.atan2(DIRS[w.heading][1], DIRS[w.heading][0]) + math.pi)
-                               % (2 * math.pi) - math.pi)
+            err = math.degrees(w.goal_err())
             out.append(f'She is holding a goal heading, {abs(err):.0f} degrees {"to her right" if err > 0 else "to her left"}'
-                       + (' - near enough that her PFL3 are silent' if max(l, r) == 0 else
+                       + (' - near enough that her PFL3 are silent' if w.goal_hz() == (0.0, 0.0) else
                           f': the error drives her PFL3 ({l:.0f} Hz left, {r:.0f} right)') + '. The goal and that map '
                        'are a RULE - nothing in this connectome can set a goal (EPG at 150 Hz leaves PFL3 at 1.9 Hz '
                        'and carries no heading; Delta7 is why) - but everything after PFL3 is wiring, and it is '
@@ -1123,10 +1138,13 @@ def self_check():
         and post['mbon06'] <= 0.3 * pre['mbon06'] \
         and post['valence'] - pre['valence'] >= 30, (pre, post)
     # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
-    # Re-transcribed 2026-12-25 when PFL3 joined the driven types (the goal heading): live_start zeroes the
-    # refractory period of every driven cell, so 24 more cells changed how this recurrent brain runs, and a
-    # learning read that depends on spike coincidences moved with it. Nothing about the memory rule changed - the
-    # relational asserts above all held - but every figure the player reads had to be measured again.
+    # Re-transcribed 2026-12-25 when PFL3 joined the driven types (the goal heading). NOT because PFL3 does
+    # anything here: it is the live_start TARGET ARRAY itself. Adding ANY type reorders the Poisson draws and
+    # zeroes that type's refractory period, and a learning read that depends on spike coincidences moves with it -
+    # substituting FC2C, which nothing in the game ever drives, shifts these same rows just as far (MBON06
+    # 6.7 -> 0.0, MBON07 35.8 -> 24.2), and removing GOAL_TYPE restores the old figures exactly. Nothing about the
+    # memory rule changed - the relational asserts above all held - but the figures the player reads are per-build
+    # and had to be measured again.
     quoted = {'mbon14': (72, 6), 'mbon11': (25, 0), 'mbon06': (15, 2), 'mbon07': (34, 23), 'mbon02': (55, 57),
               'valence': (1, 38)}
     assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
@@ -1307,12 +1325,15 @@ def self_check():
     import server                                                     # malformed input must only raise what the
     for bad in ({'cmd': 'mote', 'bearing': 'left-ish'}, {'cmd': 'mote', 'bearing': float('inf')},
                 {'cmd': 'goal', 'bearing': 'north'}, {'cmd': 'goal', 'bearing': float('nan')},
-                {'cmd': 'mote', 'bearing': 10 ** 400},                # server.py catches: a huge JSON integer makes
-                {'cmd': 'room', 'c': 10 ** 400}, {'cmd': 'wind', 'dir': 10 ** 400}):   # float()/isfinite() overflow
-        try:
+                {'cmd': 'goal', 'bearing': float('inf')}, {'cmd': 'goal', 'bearing': True},   # True is not 1 degree
+                {'cmd': 'mote', 'bearing': 10 ** 400}, {'cmd': 'goal', 'bearing': 10 ** 400},   # a 400-digit JSON
+                {'cmd': 'room', 'c': 10 ** 400}, {'cmd': 'wind', 'dir': 10 ** 400}):    # integer: sim.bearing refuses
+        try:                                    # it, and room/wind overflow float()/isfinite() for server.py to catch
             s.command(bad)
         except Exception as e:
             assert isinstance(e, server.BAD_COMMAND), (bad, repr(e))
+    assert sum('bearing is not a number of degrees' in e for e in s.log) == 2, (      # note_event dedupes within
+        'a bad bearing must be refused out loud, not dropped in silence', list(s.log))   # 3 s: one mote, one goal
     assert s.world.mote is None and s.world.goal is None and s.world.room_c == 25 and s.world.wind is None, (
         s.world.mote, s.world.goal, s.world.room_c)
     mote = {}
@@ -1343,7 +1364,7 @@ def self_check():
         s.command({'cmd': 'goal'})                                    # clear it again
         assert s.world.goal is None
     # the chart rows are PFL3's own FIRING rate, not the rule's drive: at GOAL_MAX in it reads a little either way
-    assert goal[-90][0] == 0 < goal[-90][1] and goal[90][1] == 0 < goal[90][0], (
+    assert goal[-90][0] < 1 < goal[-90][1] and goal[90][1] < 1 < goal[90][0], (
         'the rule is crossed: a goal out to her left drives the RIGHT PFL3', goal)
     assert goal[-90][2] >= TURN_HZ > goal[-90][3] and goal[90][3] >= TURN_HZ > goal[90][2], (
         'the goal must steer her toward it, past TURN_HZ, on both sides', goal)
@@ -1389,6 +1410,30 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    # Does the goal loop CLOSE? The mote circles her at a fixed rate whatever she does (lab.MOTE_SPIN), so its
+    # loop cannot. A goal is a fixed MAP bearing, so her own turn should shrink the error until it is inside
+    # GOAL_DEAD and then hold. Heading FREE (every block above pinned it), position pinned, so the only thing
+    # moving is her heading and the only thing moving it is DNa02. -100 deg is deliberately off her 8-way grid:
+    # the error cannot reach 0, only the dead zone, which is also the test that she stops instead of oscillating.
+    # Last in the self_check and freshly seeded, so it perturbs none of the figures above.
+    random.seed(1)
+    _seed(1)
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.command({'cmd': 'goal', 'bearing': -100})
+    s.world.heading, spot, err = 0, s.world.fly, []
+    for _ in range(24):
+        s.world.walking, s.world.fly = False, spot
+        s.step()
+        err.append(math.degrees(s.world.goal_err()))
+    held = [abs(e) for e in err[len(err) // 2:]]
+    assert abs(err[0]) > math.degrees(GOAL_DEAD) and max(held) <= math.degrees(GOAL_DEAD), (
+        'the goal loop must close: her DNa02 turn has to bring the error inside the dead zone and keep it there', err)
+    closed = next(i for i, e in enumerate(err) if abs(e) <= math.degrees(GOAL_DEAD)) + 1
+    print(f'goal 100 deg off course, heading FREE: bearing error {abs(err[0]):.0f} -> '
+          + ' -> '.join(f'{abs(e):.0f}' for e in sorted({round(abs(e)) for e in err[:closed]}, reverse=True)[1:])
+          + f' deg in {closed} steps ({CHUNK_MS * closed} ms), then held within {max(held):.0f} deg for the '
+            f'{len(err) - closed} after - the loop closes')
+    s.command({'cmd': 'goal'})
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
