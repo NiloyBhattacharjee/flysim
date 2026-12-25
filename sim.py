@@ -139,9 +139,24 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('ppl107', 'PPL107', 'dopamine PPL107 (LH)'), ('pam', 'PAM*', 'busiest PAM (reward)'),
             # aggression: provocation drives pC1d (a rule, lab.PC1D_HZ), the wiring the rest (experiments/aggression.py)
             ('pc1d', 'pC1d', 'provoked (pC1d)'), ('aipg1', 'aIPg1', 'aggression aIPg1'),
-            ('dna11', 'DNa11', 'aggression DN (DNa11)')]
+            ('dna11', 'DNa11', 'aggression DN (DNa11)'),
+            # object fixation: the mote's bearing drives LC10d (a rule, lab.MOTE_TYPE); the steering is wiring
+            ('lc10d_l', 'LC10d@left', 'object left (LC10d L)'), ('lc10d_r', 'LC10d@right', 'object right (LC10d R)'),
+            # her memory, in her spikes: punishment depresses the Kenyon-cell input to the MBONs the model marks
+            # punishment-fed (MBON14, MBON11) - and the drop then SPREADS, because MBON14 drives the other MBONs
+            # (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02). MBON06 nearly stops and
+            # MBON07 loses about a fifth even though neither is punishment-fed; only MBON02 roughly holds. Silencing
+            # MBON14 on the untrained brain reproduces most of that, so it is propagation, not a compartment
+            # (experiments/mbon_valence.py clause (e)). Which MBONs the rule depresses is the model's own, not a
+            # compartment map. 'valence' is overwritten below with the spike valence index x100: its cmd_idx entry
+            # is never read, the row exists only to carry the index.
+            ('mbon14', 'MBON14', 'memory MBON14 (punished)'), ('mbon11', 'MBON11', 'memory MBON11 (g1pedc)'),
+            ('mbon06', 'MBON06', 'driven down with it (MBON06)'), ('mbon07', 'MBON07', 'partly down (MBON07)'),
+            ('mbon02', 'MBON02', 'holds (MBON02)'),
+            ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
-CHART_ONLY = DAN_ROWS + ('pc1d', 'aipg1')                 # nor are pC1d and aIPg1: only DNa11 descends
+MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -240,6 +255,11 @@ class Sim:
         self.stim_types = {k: expand(ts) for k, _, ts, _ in STIM}
         self.stim_idx = {k: np.concatenate([self.idx(t) for t in ts]) for k, ts in self.stim_types.items()}
         self.cmd_idx = {k: self.idx(t) for k, t, _ in COMMANDS}
+        # the spike valence index: every MBON type's mean rate weighted by its sign (-1 approach, +1 avoid),
+        # as fastbrain.enable_learning derives it from each MBON's PAM-vs-PPL1 input share. 0 without learning.
+        self.mbon_idx = {t: ix for t, ix in brain.groups.items() if t.startswith('MBON')}
+        sign = getattr(brain, 'mbon_sign', np.zeros(n))
+        self.mbon_sign = {t: float(sign[ix].mean()) for t, ix in self.mbon_idx.items()}
         self.cat[np.concatenate([ix for k, ix in self.cmd_idx.items() if k not in CHART_ONLY])] = 12
         for k in STIM:                                               # stimulated senses light up as senses
             if k[3] in ('temperature & air', 'eyes', 'smells'):
@@ -361,6 +381,13 @@ class Sim:
             w.wind = (math.radians(d), speed) if speed else None
             self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
+        elif cmd == 'mote':                                            # {bearing: degrees on the map, or absent to toggle}
+            d = c.get('bearing')
+            ok = d is None or (isinstance(d, (int, float)) and abs(d) < 1e9)   # a string, NaN, Infinity or a
+            if ok:                                                     # 400-digit JSON integer: ignored, no event
+                w.mote = (None if w.mote is not None else 0.0) if d is None else math.radians(float(d)) % (2 * math.pi)
+                self.note_event('a mote circles her: its bearing drives her LC10d object cells (a rule, not vision)'
+                                if w.mote is not None else 'the mote is gone')
         elif cmd == 'room':                                            # {c: room temperature, degrees C}
             t = float(c.get('c', 25.0))
             w.room_c = max(ROOM_MIN, min(ROOM_MAX, t)) if math.isfinite(t) else w.room_c   # NaN/Infinity: ignored
@@ -541,6 +568,9 @@ class Sim:
         cmds = {k: float(rates[ix].mean()) if len(ix) else 0.0 for k, ix in self.cmd_idx.items()}
         cmds['feed'], cmds['escape'] = eat, run
         cmds['pam'] = float(rates[self.cmd_idx['pam']].max())    # the busiest of the 307 PAM cells: their mean is ~0.2 Hz
+        mb = {t: float(rates[ix].mean()) for t, ix in self.mbon_idx.items()}
+        mb_tot = sum(mb.values())
+        cmds['valence'] = 100 * sum(mb[t] * self.mbon_sign[t] for t in mb) / mb_tot if mb_tot else 0.0
         self.cmds = cmds
         self.dnp42_ago = 0 if cmds['bitter_dn'] > 0 else self.dnp42_ago + 1
         self.latch_on = cmds['latch'] >= LATCH_HZ
@@ -780,6 +810,21 @@ class Sim:
                            f'Nothing follows the smell, and no dopamine is arriving at the output neurons that hold '
                            f'the {hz[1]} memory ({hz[0]:.1f} Hz per synapse), so it only decays at its slow recovery '
                            'rate.')
+        if w.odor_levels() and self.values and max(abs(v) for v in self.values.values()) > 0.05:
+            out.append(f'Her memory is not only in her synapses, it is in her spikes: the MBONs this model marks '
+                       f'punishment-fed go quiet (MBON14 {self.cmds["mbon14"]:.0f} Hz, MBON11 '
+                       f'{self.cmds["mbon11"]:.0f} Hz, the cell Hige et al. 2015 recorded), and the quiet then '
+                       f'SPREADS to MBON06 ({self.cmds["mbon06"]:.0f} Hz), which is not punishment-fed at all but '
+                       f'which MBON14 drives (+111 synapses); MBON07 ({self.cmds["mbon07"]:.0f} Hz) and MBON02 '
+                       f'({self.cmds["mbon02"]:.0f} Hz) hold up better. Her spike valence index reads '
+                       f'{self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity with punishment takes '
+                       'MBON14 about 69 -> 2 Hz, MBON11 18 -> 0 and MBON06 7 -> 0, while MBON02 57 -> 53 '
+                       'barely moves and MBON07 31 -> 25 loses a fifth, with the index -0.01 -> +0.43 (sim.py '
+                       'self_check, measured with this branch\'s dopamine-driven extinction running); so does '
+                       'MBON07 in the cleaner reads of experiments/mbon_valence.py. So the memory '
+                       'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
+                       'learned anywhere, reproduces most of the same pattern. Which MBONs the rule depresses is '
+                       "this model's own, from each MBON's PAM-vs-PPL1 input share, not a compartment map.")
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name every row,
             # the quiet ones as quiet (the discipline the musty-dopamine line above uses), never silently dropped
@@ -818,6 +863,15 @@ class Sim:
                        + ' darkened (dimming drives the ocelli: an added rule). Through the wiring the ocellar receptors '
                        f'drive DNp28 ({l:.0f} Hz left, {r:.0f} right), which in real flies helps right the head and body, '
                        'but in this model it reaches none of the neurons that move it.')
+        if w.mote is not None:
+            l, r = self.cmds['lc10d_l'], self.cmds['lc10d_r']
+            out.append(f'A small object is {"to her left" if l > r + 1 else "to her right" if r > l + 1 else "dead ahead"}: '
+                       f'its bearing drives her LC10d object cells ({l:.0f} Hz left, {r:.0f} right) by a rule, not by what '
+                       'her eyes see (nothing in the facet stream reaches LC10). The steering after that is wiring, and '
+                       'it works: in this game, a mote out to her left reads LC10d 150/45 Hz and DNa02 188/0 Hz, out to '
+                       'her right 45/149 and 2/62 (sim.py self_check) - toward the object either way, far harder to the '
+                       'left. No LC10d synapse touches DNa02: the route runs through the anterior optic tubercle, and no '
+                       'single relay in it carries the signal (experiments/fixation.py).')
         if 'bitter' in tastes and self.dnp42_ago * CHUNK_MS <= 500:      # fired within the last ~0.5 s
             out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
                        'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
@@ -1058,6 +1112,39 @@ def self_check():
     s.command({'cmd': 'stim', 'name': 'reward', 'mode': 'on'})
     s.command({'cmd': 'stim', 'name': 'vinegar_n', 'mode': 'on'})
     s.b.forget()
+    # the memory in her spikes: punishing fruity silences the punishment-fed MBONs, and the quiet spreads from
+    # MBON14 to the MBONs it drives (experiments/mbon_valence.py; clause (e) there shows silencing MBON14 on an
+    # untrained brain does most of the same). NB: b.probe() swaps the learned weights for w0, so it is blind to this.
+    # The bands below also pin the figures explain() quotes, so drift can't leave the player-facing line lying.
+    s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
+    rows = MBON_ROWS
+    for _ in range(6):
+        s.step()
+    pre = {k: np.mean([(s.step(), s.cmds[k])[1] for _ in range(6)]) for k in rows}
+    s.command({'cmd': 'stim', 'name': 'punish', 'mode': 'on'})
+    for _ in range(20):
+        s.step()
+    s.command({'cmd': 'stim', 'name': 'punish', 'mode': 'on'})
+    post = {k: np.mean([(s.step(), s.cmds[k])[1] for _ in range(6)]) for k in rows}
+    print('fruity + punish, MBON rows (Hz, valence index x100): '
+          + ', '.join(f'{k} {pre[k]:.0f} -> {post[k]:.0f}' for k in rows))
+    assert post['mbon14'] <= 0.2 * pre['mbon14'] and post['mbon11'] <= 2 \
+        and abs(post['mbon02'] - pre['mbon02']) <= 0.25 * pre['mbon02'] \
+        and post['mbon06'] <= 0.3 * pre['mbon06'] \
+        and post['valence'] - pre['valence'] >= 30, (pre, post)
+    # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
+    # re-transcribed when the dopamine-driven extinction branch met the MBON-spike branch: extinction is active
+    # during these untrained reads (no reward or punishment), so the figures are not the ones either branch had
+    quoted = {'mbon14': (69, 2), 'mbon11': (18, 0), 'mbon06': (7, 0), 'mbon07': (31, 25), 'mbon02': (57, 53),
+              'valence': (-1, 43)}
+    assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
+               for k, (q0, q1) in quoted.items()), ('explain() quotes figures the game no longer makes', pre, post)
+    s.world.smells[s.world.fly] = 'fruity'            # explain() names the MBON rows only with a smell in the air
+    s.step()
+    assert 'in her spikes' in s.explain(0, 0), s.explain(0, 0)
+    s.world.smells.clear()
+    s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
+    s.b.forget()
     # recording
     s.command({'cmd': 'pin', 'i': int(s.b.groups['MN9'][0])})
     for _ in range(5):
@@ -1224,6 +1311,31 @@ def self_check():
                          if s.step()], 0)
     assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
     print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # a mote out to one side: that side's DNa02 steers
+    import server                                                     # malformed input must only raise what the
+    for bad in ({'cmd': 'mote', 'bearing': 'left-ish'}, {'cmd': 'mote', 'bearing': float('inf')},
+                {'cmd': 'mote', 'bearing': 10 ** 400},                # server.py catches: a huge JSON integer makes
+                {'cmd': 'room', 'c': 10 ** 400}, {'cmd': 'wind', 'dir': 10 ** 400}):   # float()/isfinite() overflow
+        try:
+            s.command(bad)
+        except Exception as e:
+            assert isinstance(e, server.BAD_COMMAND), (bad, repr(e))
+    assert s.world.mote is None and s.world.room_c == 25 and s.world.wind is None, (s.world.mote, s.world.room_c)
+    mote = {}
+    for deg in (-90, 90):                                             # -90 = out to her left (facing +x, y-down map)
+        s.command({'cmd': 'mote', 'bearing': deg})                    # the valid path, through the server boundary
+        hz = []
+        for k in range(20):      # then held still each step against MOTE_SPIN and her walking (see lab.MOTE_SPIN)
+            s.world.heading, s.world.walking, s.world.mote = 0, False, math.radians(deg) % (2 * math.pi)
+            s.step()
+            hz += [[s.cmds[j] for j in ('lc10d_l', 'lc10d_r', 'left', 'right')]] if k >= 10 else []
+        mote[deg] = np.mean(hz, 0)
+        assert 'LC10d object cells' in s.explain(0, 0), s.explain(0, 0)
+        s.command({'cmd': 'mote'})                                    # toggle it off again
+        assert s.world.mote is None
+    assert mote[-90][2] > mote[-90][3] and mote[90][3] > mote[90][2], ('the mote steers her toward it', mote)
+    print('mote out to her left: LC10d {:.0f}/{:.0f} Hz (L/R), DNa02 {:.0f}/{:.0f}; out to her right: '
+          'LC10d {:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f}'.format(*mote[-90], *mote[90]))
     random.seed(1)                                                    # seeded here: not hostage to the checks before
     _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})

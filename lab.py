@@ -51,7 +51,20 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 ANTENNA = 0.075
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
 PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg GRNs (yeast)
-SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, *PEGS, 'LPLC2'] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
+# object fixation. LC10 visual projection neurons answer to a small moving object; silencing them abolishes a male's
+# orienting toward it and switching them on down one side alone makes him orient that way (Ribeiro, Drews, Bahl,
+# Machacek, Borst & Dickson 2018, Cell 174:607). Caveat: that was MALES in courtship and v783 is a female brain.
+# THIS IS A RULE, NOT VISION. vision.py feeds T4/T5, Tm, T2/T3 and LPLC2 only, so nothing in the facet stream reaches
+# LC10 (whether flyvis can drive LC10 at all is untested). A mote circling her drives LC10d by its BEARING alone, the
+# same shape as the LPLC2 shadow rule (rates = STIM_HZ x level): the near eye at MOTE_NEAR of STIM_HZ, the far eye at
+# MOTE_FAR, a cosine between them, so a mote dead ahead drives both the same. LC10d only (188 cells, L 93 / R 95):
+# LC10a, the other object type, is ipsilateral too but three times more lopsided (at 75 Hz it drives its own side's
+# DNa02 to 96 Hz from the left eye and 31 from the right, against LC10d's 91 and 54), so the game never drives it
+# (experiments/fixation.py, the off-target panel). What follows from LC10d is wiring.
+# ponytail: MOTE_SPIN circles her at a fixed rate whatever she does, so her steering cannot catch the mote up and the
+# fixation loop never closes. Make the bearing follow her heading (mote fixed in the world) if closing it ever matters.
+MOTE_TYPE, MOTE_NEAR, MOTE_FAR, MOTE_SPIN = 'LC10d', 1.0, 0.3, 0.6      # MOTE_SPIN: radians per second
+SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, *PEGS, 'LPLC2', MOTE_TYPE] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
 FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'brine': '#ff8c1a', 'yeast': '#c89b5a', 'bitter': RED, 'water': BLUE}
 FOOD = {  # kind -> (taste neuron types, icon, floor colour)
@@ -203,6 +216,7 @@ class World:
         self.smells = {}           # (x, y) -> odor: a smell source with no taste (a vinegar drop)
         self.wind = None           # (direction it blows from, map radians like DIRS; speed 0..1), or None
         self.male = None          # {'pos': (x, y), 'heading': k} while a male courts her
+        self.mote = None           # a small object circling her: its map bearing in radians, or None (see MOTE_TYPE)
         self.fly = (self.w // 2, self.h // 2)
         self.level = 0             # 0 = the floor, k = self.surfaces[k - 1]
         self.flight = None         # while airborne: position, target, arc (see take_off)
@@ -348,6 +362,9 @@ class World:
                 rates[t] = STIM_HZ
         if self.shadow is not None:
             rates['LPLC2'] = STIM_HZ * self.loom()
+        if self.mote is not None:
+            left, right = self.mote_sides()
+            rates[MOTE_TYPE + '@left'], rates[MOTE_TYPE + '@right'] = STIM_HZ * left, STIM_HZ * right
         for odor, (left, right) in self.odor_sides().items():
             for t in ODOR_ORNS[odor]:
                 rates[t + '@left'], rates[t + '@right'] = SMELL_HZ * left, SMELL_HZ * right
@@ -372,6 +389,14 @@ class World:
         if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
             out[PC1D] = PC1D_HZ * self.anger
         return out
+
+    def mote_sides(self):
+        """How hard the mote drives each eye's LC10d (left, right), 0..1, from its bearing alone (see MOTE_TYPE: a
+        labelled rule, not vision). 1 = MOTE_NEAR out to its side, MOTE_FAR on the far eye, the mean dead ahead."""
+        hx, hy = DIRS[self.heading]
+        lat = math.cos(self.mote - math.atan2(hy, hx) + math.pi / 2)   # +1 = straight out to its left (y-down map)
+        return (MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 + 0.5 * lat),
+                MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 - 0.5 * lat))
 
     def temp_levels(self):
         """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
@@ -506,6 +531,8 @@ class World:
             self.shadow += 1
             if self.shadow > 40:               # the shadow passes if it never fled
                 self.shadow = None
+        if self.mote is not None:                                      # the object moves: it circles her
+            self.mote = (self.mote + MOTE_SPIN * CHUNK_MS / 1000) % (2 * math.pi)
         if self.keep_scaring and self.shadow is None:
             self.next_scare -= 1
             if self.next_scare <= 0:
@@ -1490,6 +1517,19 @@ def check():
     assert w.asleep, 'silent DN1a (cold): it falls asleep at a lower need'
     w.clock, w.dn1a = 14.0, 40.0
     assert w.dn1a_vote() == 0.0, 'only in the morning'
+    w.reset()                                                        # the mote's bearing rule (see MOTE_TYPE)
+    w.asleep, w.pressure = False, 0.2                                # awake: senses reach the brain at full strength
+    assert not any(t.startswith('LC10') for t in w.senses()), 'no mote by default'
+    w.heading, w.mote = 0, -math.pi / 2                              # facing +x, mote at -y: straight out to its left
+    sn = w.senses()
+    assert sn['LC10d@left'] == STIM_HZ * MOTE_NEAR and sn['LC10d@right'] == STIM_HZ * MOTE_FAR, sn
+    w.mote = math.pi / 2                                             # the other side, mirrored
+    sn = w.senses()
+    assert sn['LC10d@right'] == STIM_HZ * MOTE_NEAR and sn['LC10d@left'] == STIM_HZ * MOTE_FAR, sn
+    w.mote = 0.0                                                     # dead ahead: both eyes alike
+    assert abs(w.mote_sides()[0] - w.mote_sides()[1]) < 1e-9, w.mote_sides()
+    w.react(0, 0)
+    assert w.mote == MOTE_SPIN * CHUNK_MS / 1000, 'the mote moves (it circles her)'
     print('lab world OK')
 
 

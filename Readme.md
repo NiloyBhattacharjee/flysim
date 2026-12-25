@@ -112,13 +112,58 @@ in animals, measured on its live central brain:
   so a single extra spike changes later activity in about half its brain areas, in random directions.
 - **Signature index**: broadcast and complexity as a share of the awake reference, with a plain label.
 
+**Complexity can be bought with regularity — the game now measures against an idle.** The game's own numbers
+barely move (its only pacemaker cells are DN1a's 4: its idle reads 0.157 against a dead brain's 0.145), but the
+measure itself is gameable and three backlog items would add tonic cells. `experiments/baseline.py` (3 cell
+draws x 3 seeds) holds 1,000 central cells at a regular 5 Hz with a bias current and no sensory input at all:
+complexity reads **0.425 against the silent brain's 0.149 — and against the awake brain's 0.268** — at an
+arousal of 0.24 Hz. Across five draws of those cells it is 0.333 to 0.574, so it needs no lucky draw. Against
+the rate-matched control (the same cells at 6.28 Hz Poisson rather than 6.13 Hz tonic, reading 0.168),
+**93% of the rise is regularity and 7% is the extra activity**. The cause is that this simulation's 12
+perturbation trials come out bit-identical when nothing Poisson drives it, so the standard error is 0 and the
+"far beyond trial-to-trial noise" test passes for free — and that is not a corner case: before the idle, 100%
+of the tonic brain's surviving bins had a zero standard error, and so did 67% of the awake brain's and 97% of
+isoflurane's, at a median effect of exactly one spike everywhere. What carries the awake-vs-anaesthetised
+ordering is the *number* of bins, not their reliability.
+
+**Why the idle ships, and it is not because it scores best.** Real brains are never silent (Schaffer et al.
+2023, *Nat Commun* 14:5572); a model whose neurons sit at exactly rest until something pokes them is wrong
+about the biology whatever the statistic then does, so the fix belongs in the model and not in the test.
+`mind.RULE = 'idle'` gives every central neuron a faint Poisson background for the length of a measurement.
+That it also helps the number is corroboration: tonic 0.425 → 0.312 against awake 0.268 → 0.250 (tonic/awake
+1.59 → 1.25), awake still 2.0x isoflurane, for 4.8x the compute. **It does not remove the artefact** — the
+clockwork brain still outranks the awake one. The four rules we rejected are kept in the code with their
+numbers, and one of them fails in a way worth knowing: a permutation null (`signflip`) cannot work *by
+construction*, since bit-identical trials are reproducible under every sign pattern (0.425 → 0.425).
+
+**There is no sweet spot, and that is the real finding.** `IDLE_HZ` is the one free parameter, and it was
+calibrated against an independent target — the background that leaves a silent brain at arousal ~0.07 Hz —
+never against the gap it is being judged on. Swept (seed 4, draw 25), tonic/awake and awake/isoflurane fall
+*together*, by about 30% each:
+
+| IDLE_HZ | 0.0 | 0.02 | **0.069** (ships) | 0.2 | 0.5 | 1.5 |
+|---|---|---|---|---|---|---|
+| tonic / awake (artefact, want 1.0) | 1.38 | 1.33 | **1.20** | 1.09 | 1.09 | 0.96 |
+| awake / isoflurane (signal, want high) | 2.06 | 2.02 | **1.96** | 1.82 | 1.53 | 1.38 |
+
+So the artefact can be bought down, but only by spending the effect the measure exists to show. A
+headline-looking fix was available — at 1.5 Hz the clockwork brain drops below the awake one (0.96) — and was
+not taken: isoflurane rises to 72% of awake there, so (d) would still fail, and it costs a third of the
+anaesthesia signal (one seed, one draw).
+
+Two things follow. **Broadcast is closer to a liveness test than a workspace test**: it reads 75% and 79% in
+those two baselines against 42% awake. And the **isoflurane result stands** — it was measured with no tonic
+cells at all, the artefact runs the safe way for it (isoflurane's bins are the most contaminated, so the true
+drop is if anything larger), and awake beats isoflurane under all five rules.
+
 Every number carries a **confidence score**: 100 x grounding^0.35 x reliability^0.30 x validation^0.35,
 that is, how directly it comes from the wiring, how steady it is against the effect it should detect,
 and how well the measure tracks conscious state in real animals. The index is an interpretation, so its
 confidence stays below about 40% by construction.
 
 What it shows: isoflurane, modelled after Hines et al. 2024 as weaker excitatory release (the strength,
-x0.4, is our choice), lowers complexity by more than half (0.31 to 0.14), as anaesthesia lowers it in animals. What it can't
+x0.4, is our choice), roughly halves complexity (0.27 to 0.14, `python sim.py`; 0.250 to 0.126 over
+experiments/baseline.py's draws and seeds), as anaesthesia lowers it in animals. What it can't
 show: none of these measures consciousness, none is validated in insects, and with an earlier, coarser
 version of the measure the game's sleep left complexity unchanged (it only dims the senses) while a seizure
 dose of picrotoxin roughly doubled it (the echo floods the disinhibited brain), where in people seizures
@@ -467,6 +512,57 @@ What is added on top, and labelled as such in the game:
   and the busiest PAM cell, but **nothing reads them**: learning still uses the labelled rule. Caveats: FlyWire's
   PPL1xx numbering is not matched to hemibrain compartment names here, so no compartment is claimed; and "dopamine"
   here is only a spike rate in a cell the connectome labels dopaminergic.
+- **Her memory reaches her spikes, and then propagates through the MBON network.** `odor_values()` reads the
+  Kenyon-cell-to-MBON WEIGHTS, so until now the memory existed nowhere in her live activity. It does now
+  (`experiments/mbon_valence.py`, seeds 10-12, the game's brain and its learning rate, 20 x 50 ms of fruity with
+  punishment, then 1 s reads with the learned weights live). Fruity's MBON14 falls 70/73/71 -> 1/2/3 Hz and
+  MBON11 30/28/22 -> 0/0/0; MBON11 is MBON-gamma1pedc>alpha/beta, the cell Hige, Aso, Modi, Rubin & Turner 2015
+  (Neuron 88:985) recorded, where pairing an odour with its compartment's dopamine neuron cut spiking by ~80%.
+  **It does not stay there, and the first version of this bullet was wrong to say it did.** The whole MBON
+  population more than halves, 257/261/245 -> 119/114/120, and the fall is spread unevenly over cells the
+  teaching rule never touches: MBON06 (12,216 KC synapses, sign +1, pun_gain 0.03) 12/11/8 -> 2/0/2 Hz,
+  MBON07 -18/-21/-12%, MBON10 27/27/26 -> 21/20/21 Hz, MBON31 10/10/10 -> 5/4/3, MBON33 20/20/18 -> 12/10/10;
+  only MBON02 holds (-7/-8/-4%). The cause is in the wiring, and it is measured, not guessed: MBON14 drives the others
+  (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02), and silencing MBON14 alone on the
+  **untrained** brain, with no learning anywhere, reproduces much of the trained pattern -- but non-uniformly, and
+  the size depends on which measure you take. Over the eight other MBON types (MBON14 itself excluded from every
+  total, since it is the cell being silenced and is near zero in both conditions), the cosine between the trained
+  and the silenced change is +0.962/+0.977/+0.858, while sum|silenced|/sum|trained| is only 0.85/0.71/0.61 --
+  "most" only just, on seed 12. On the four types the teaching rule barely touches (pun_gain < 0.05, so any change
+  there can only be propagation) the two changes line up better still, cosine +0.992/+0.999/+0.885. The
+  non-uniformity is real and visible per type: on seed 12 MBON07 reads 32 Hz silenced against 28 Hz trained, so
+  MBON14's drive explains none of its drop on that seed, which is where the lower 0.858 cosine comes from. Even
+  MBON11 falls 30/28/22 -> 12.0/13.0/15.5 Hz from losing MBON14 -- indirectly, through the cells MBON14 does
+  drive, since MBON14 makes only +3 synapses onto MBON11 itself. That control (clause (e)) was added after
+  measuring and was not registered; it is the one that should have been.
+  So the honest claim is that the depression reaches the spikes and then spreads downstream, not that it is
+  confined to a compartment.
+- **What the valence index does and does not show.** The game charts a spike valence index (each MBON type's mean
+  rate times its sign, over the total) beside the MBON14/MBON11/MBON06/MBON07/MBON02 rows; it goes
+  -0.03/-0.03/-0.02 -> +0.64/+0.69/+0.70. It is a composition measure, dominated by the loud sign=-1 group going
+  silent, and part of its rise is built in by construction: `enable_learning` sets sign=-1 exactly when
+  pun_gain > rew_gain while `learn()` cuts each synapse in proportion to pun_gain, so punishment depresses the
+  sign=-1 group by definition. Two printed variants show the rest: counting every type equally (each rate over its
+  own baseline, so MBON14's 70 Hz cannot dominate) it shifts only -0.03 -> +0.34/+0.44/+0.48, and freezing the
+  sign=+1 types at baseline gives +0.70/+0.74/+0.73 -- higher, i.e. the sign=+1 group falling *drags the headline
+  index down*. The non-trivial content is that any of it reaches spiking at all, and the size of it. A plain
+  concentration change cannot imitate it: on the untrained brain a 30-150 Hz dose ladder gives population totals
+  29-269 with an index between -0.23 and +0.02 at every level, and at the dose matched to the trained total
+  (90 Hz, within +-15% in 3/3) the index is -0.01/-0.03/+0.02 with MBON14 still the top MBON. That dose control
+  rules out concentration and nothing else -- it does **not** rule out MBON14's own downstream drive, which gives
+  index +0.56/+0.52/+0.53 untrained against the trained +0.64/+0.69/+0.70. The spill onto an untrained smell is
+  partial, as Hige et al. also found: vinegar's MBON14 falls 21/20/26%. Caveats, and they matter. **Which** MBONs
+  the rule depresses is this model's own (`mbon_sign` / `pun_gain`, from each MBON's PAM-vs-PPL1 input share:
+  MBON14 pun_gain 1.00, MBON11 0.94, MBON06 0.03, MBON02 0.00, MBON07 0.00), **not** Hige's compartment map:
+  FlyWire's MBON numbering is not matched to hemibrain compartment names anywhere in this repo, the one exception
+  being MBON11. "Seeds 10-12" are three Poisson-noise replicates of ONE brain, not three brains: `enable_learning`
+  runs once, and `forget()` resets only the weights, so the wiring and each odour's Kenyon-cell map are identical
+  in all three (the fruity/vinegar Jaccard prints 0.051 on every seed). Which synapses get depressed does vary
+  with the noise, so 3/3 means "robust to the brain's noise", not "robust across Kenyon-cell maps"; a second KC
+  map would be the real replicate and is left undone. And musty settles nothing here: its near-zero Kenyon-cell
+  overlap with fruity is CHOSEN (`lab.py:38` picks those receptors for exactly that), so musty is a pre-settled
+  case and vinegar is the control that counts. One trap for anyone extending this: `FastBrain.probe()` swaps the
+  learned weights for `w0`, so it is blind to learning -- the first pilot read a zero effect that way.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
@@ -577,6 +673,40 @@ What is added on top, and labelled as such in the game:
   not modelled.
 - **Pleasure and pain.** We can't ask a fly what it feels. The meters show neurons that fire only for
   good tastes, or only for bitter or a looming threat.
+- **The complexity number can be bought with regularity; the idle narrows it and no setting removes it**
+  (`experiments/baseline.py`, the prediction registered in its header before measuring, 3 cell draws x 3
+  seeds). The measure, after Casali et al. 2013, keeps a group-and-bin when the zap's effect is "far beyond
+  trial-to-trial noise". This simulation's trials are bit-identical when no Poisson input drives it, so that
+  standard error is 0 and a one-spike difference is "reliable" for free. Hold 1,000 central cells (2.3% of the
+  44,076) at a regular 5 Hz with a bias current, no sensory input at all, and complexity reads **0.425 against
+  the silent brain's 0.149 and the awake brain's 0.268**, at an arousal of 0.24 Hz — 0.333 to 0.574 over five
+  draws of those cells. Against the rate-matched Poisson control (0.168), **93% of the rise is regularity and
+  7% is the extra activity** (97/90/88% by draw, 85% under the idle rule).
+  Registered clauses: **(a) PASS 9/9** (weakest draw 2.2x, strongest 3.8x — the 2x bar was conservative);
+  **(b) FAIL 7/9** — the irregular control is not *unchanged*, it gains on the hottest draw, but that is a
+  ±25% tolerance on a 0.018 absolute base and not a direction test; the registered falsifier (≥ 2x) peaked at
+  1.53x, so it did not fire. **(c) PASS 9/9** (broadcast 75% and 79% against 42% awake). **(d) FAIL for all
+  five rules tested.** Nine replicates, of which three are independent for the silent and tonic rows: nothing
+  Poisson drives them, so only the cell draw can change them.
+  What ships is `mind.RULE = 'idle'`, and the reason is biological, not statistical: real brains are never
+  silent (Schaffer et al. 2023, *Nat Commun* 14:5572), so a model that rests at exactly rest is wrong
+  independently of PCI. Tonic 0.425 → 0.312, awake 0.268 → 0.250, tonic/awake 1.59 → 1.25, awake still 2.0x
+  isoflurane, 4.8x the compute (`mind.PCI_EVERY` raised 3 s → 6 s; a measurement takes ~6 s on an idle machine, so the background thread is busy
+  most of the time, and the Mind tab's complexity refreshes every 6-12 s depending on load).
+  Sweeping the one free parameter shows why there is nothing better to reach for: tonic/awake 1.38 → 0.96 and
+  awake/isoflurane 2.06 → 1.38 as `IDLE_HZ` goes 0 → 1.5 Hz, i.e. the artefact only shrinks as fast as the
+  anaesthesia signal it is traded against. `IDLE_HZ = 0.069` was calibrated against an independent target
+  (arousal ~0.07 Hz on a silent brain), never against those ratios.
+  The other four rules are in the code with their numbers; `signflip`, a permutation null, is the instructive
+  one — with bit-identical trials no resampling null can see anything (0.425 → 0.425). The test stays near
+  vacuous in *every* condition even with the idle on (60% of the tonic brain's surviving bins, 60% of awake's
+  and 97% of isoflurane's have SE = 0; before the idle, 100/67/97%), so the ordering rests on bin COUNT. That
+  runs the safe way for the headline, and awake beats isoflurane under all five rules (0.268/0.128,
+  0.106/0.067, 0.121/0.071, 0.227/0.126, 0.250/0.126).
+  Latent in the shipped game: its idle, with DN1a's 4 tonic cells, reads 0.157 against a dead brain's 0.145 (idle rule).
+  One loose end: the pilot's own condition reproduces at 0.933 complexity (pilot 0.863) and 96.5% broadcast —
+  the pilot's 47.8% broadcast is not reproduced by any draw or warm-up we tried (69.7-79.3%) and is unexplained.
+
 - **Sleep.** Sleep need, falling asleep, the dulled senses and the recovery sleep are rules, not wiring.
   The real sleep-drive (ER5, the R2 ring neurons) and clock neurons (s-LNv, l-LNv, LNd) are driven by
   sleep need and time of day so you can see them, but in this model they barely affect anything else.
@@ -875,7 +1005,9 @@ instead, which nobody has shown sets takeoff direction: `experiments/loom_side.p
 one eye's LPLC2 at 75 Hz and the far side's steering neurons fire, the near ones stay silent: left eye DNa02 L/R 0/33,
 0/25, 0/32 (DNa01 0/33, 0/26, 0/33), right eye 33/0, 35/0, 35/0 (DNa01 17/0, 19/0, 19/0), both eyes 2/8, 2/6, 5/6. The
 object cells give the opposite sign: LC10a on the left gives DNa02 86/0, 86/0, 96/0, a turn toward, as unilateral LC10
-activation orients males toward a female (Ribeiro et al. 2018, Cell 174:607; v783 is a female brain, a caveat). It
+activation orients males toward a female (Ribeiro et al. 2018, Cell 174:607; v783 is a female brain, a caveat). That is
+the LEFT eye only, which is all this script drives; driven on the right, LC10a steers to the right (*Object fixation*
+below). It
 needs ~40 Hz of LPLC2 (20 Hz: 0/0; 40 Hz: 0/2-6; 150 Hz: 0/25-35). Silencing PVLP141 (the top two-step link, LPLC2 L
 -> PVLP141 L -> DNa02 R) leaves DNa02 at 0/19-24 but cuts DNa01 to 0/12-13, so it carries part of the signal. The
 prediction passed, but the game cannot use it: with the shadow's real ramp (LPLC2 = 150 Hz x 1/8 ... 1 over 50 ms
@@ -886,6 +1018,77 @@ so the escape stays undirected. That fits the biology: the giant fiber's short-m
 takeoff direction (Dombrovski 2023); real flies aim through pre-jump postural adjustments (Card & Dickinson 2008),
 which the model can't make (no nerve cord; LC4 -> DNp02/DNp11 unreached, see *Escape style*); a direction would
 need a delayed or rule-made jump. No front/back either: LPLC2 does not reach DNp02/DNp11.
+
+**Object fixation** (a server command, `{"cmd": "mote"}`; the Godot game has no button for it yet). LC10 visual
+projection neurons answer to a small moving object; silencing them abolishes a male's orienting toward the target, and
+switching them on down one side alone makes him orient that way (Ribeiro, Drews, Bahl, Machacek, Borst & Dickson 2018,
+Cell 174:607). The caveats come first. Ribeiro et al. tested MALES and courtship, and v783 is a FEMALE brain: the only
+claim here is that the female connectome carries the route and that it steers in this model. The object's drive is a
+RULE, not vision: `vision.py` feeds T4/T5, Tm, T2/T3 and LPLC2 only, nothing in the facet stream reaches LC10, and
+whether flyvis can drive LC10 at all is UNTESTED (a follow-up, not part of this). The mote's bearing alone sets the
+rates - the near eye at 150 Hz, the far eye at 0.3 of that, a cosine between them (`lab.MOTE_TYPE`), the same shape as
+the shadow's LPLC2 rule. The mote circles her at a fixed rate whatever she does, so her steering cannot catch it up:
+the fixation loop does not close (marked `ponytail:` in `lab.py`).
+
+What follows LC10d (188 cells, left 93 / right 95) is wiring. `experiments/fixation.py` (seeds 7-9, 1 s probes, the
+prediction registered in its header before measuring) drives one side's LC10d at 75 Hz: the IPSILATERAL DNa02 fires 87,
+92, 95 Hz from the left and 58, 50, 55 from the right, the contralateral one 0 Hz in 6/6 (DNa01 ipsilateral 12-29 Hz,
+contralateral 0). At 40 Hz, 48, 49, 48 left (mean 48.3) and 41, 40, 36 right (mean 39.0): a 19% left/right asymmetry.
+On the right it passes by one spike - over 15 held-out seeds (10-24) the right ipsilateral DNa02 is 49-66 Hz, median 57,
+with 14/15 at or above the 50 Hz the prediction asked for. Looming pushes the other way, the double dissociation: LPLC2
+driven at the rate that delivers the SAME input spikes per second (65 Hz left, 70 right, matching its 108/102 cells
+against LC10d's 93/95) leaves the ipsilateral DNa02 at 0 Hz and fires the contralateral one at 25-30 (left) and 28-38
+(right), in 6/6. Object pulls, looming pushes, at matched drive.
+
+The ipsilateral push is specific to small-object cells, and cleanly so only for LC10 (LC9 is in the list too, but
+one-sided). At 75 Hz, ipsi/contra DNa02 by type: LC10d 91/54
+ipsi and 0 contra, LC10a 96/31 and 0, LC9 3/42 and 8, LC18 14/35 and 38, LC11 13/15 and 16, LC17 0/7 and 53, LPLC1 0/7
+and 30, LC12 and LPLC2 0 ipsi (18 and 34 contra), JO-FV and Tm5b 0/0. LC10a reproduces the effect, and LC9 does it from
+the right eye only. The game drives LC10d because LC10a's side bias is 3.1x (96 left against 31 right) and LC10d's only
+1.7x (91 against 54) - not because LC10a collapses contralaterally. **Correction:** *Escape direction* above, and an
+earlier version of this paragraph, said LC10a drives the LEFT DNa02 whichever eye is stimulated. That was wrong:
+`experiments/loom_side.py` only ever drove LC10a on the left. Driven on the right it is ipsilateral too (25, 34, 35 Hz
+right, 0 left).
+
+The fourth clause was FALSIFIED for LC10d. LC10d -> DNa02 is 0 direct synapses, and the signed two-step
+product makes AOTU025 the dominant relay (w1 x w2 / 100 = 1251 left, 1352 right, ahead of AOTU015a's 432/511). But
+AOTU025 fires only 0-3 Hz under LC10d drive, and silencing it leaves DNa02 at 88/93/91 and 58/48/58 Hz: a 1% drop left
+and -1% right, against 4% and 7% for AOTU063a, an off-route pair matched for its LC10d input (1969 synapses from LC10d,
+0 onto DNa02). Silencing the top six relays by synapse product together drops it only 49% and 57%.
+
+**The AOTU025 line is not broken here — it belongs to the other LC10 type.** Driven by LC10a instead, AOTU025 fires
+125.3 Hz (left) and 88.3 (right), and silencing it takes DNa02 from 96.0 to 48.3 Hz (a 50% drop) and from 31.3 to 3.3
+(89%): clause (d)'s predicted effect, on the sibling type. The difference is a synapse ratio, relay against inhibitor.
+LC10d -> AOTU025 : LC10d -> AOTU041 is 749:4689 (0.16) and 878:5966 (0.15); LC10a -> AOTU025 : LC10a -> AOTU041 is
+1368:2200 (0.62) and 1373:2834 (0.48). LC10d recruits the inhibitor three to four times harder relative to the relay,
+so AOTU041 (4 cells, 203/215 Hz, -190/-297 onto AOTU025) vetoes LC10d's AOTU025 line and is outweighed on LC10a's.
+Silence AOTU041 and AOTU025 wakes to 93/82 Hz under LC10d while DNa02 rises to 112/79; the same at 40 Hz (AOTU041
+162/174 Hz, AOTU025 0 -> 59/53, DNa02 48 -> 95 and 39 -> 55), so the veto is not a saturation artifact at one dose.
+So the registered prediction was wrong about which LC10 type owns AOTU025, and it was wrong because it was built on a
+two-hop synapse product — that is this item's methodological finding, not a model defect. It also sits the right way
+round with the literature: LC10a, not LC10d, is the channel whose gain courtship arousal turns up to steer a male's
+pursuit, and its outputs run into the lateral accessory lobe where the steering descending neurons sit (Hindmarsh
+Sten, Li, Otopalik & Ruta 2021, Nature 595:549, doi:10.1038/s41586-021-03714-w). Caveat on that citation: the paper
+names the region, not the relay cells — searching, we found no publication naming AOTU025 (or AOTU019) as the
+LC10a -> DNa02 relay, so the AOTU025 result above is this model's own, consistent with the published division of
+labour rather than a reproduction of a published labelled line.
+
+Ranked instead by MEASURED drive - each input's own firing rate times its synapses onto DNa02, as a percent of the
+total positive drive - the route is findable. Left: PS013 +18%, AOTU015a +14%, DNae005 +13%, LAL018 +12%,
+"PS230,PLP242" +10%, AOTU015b +6%, AOTU027 +3%, LAL027 +3%, against PS059 -14%, LAL046 -6%, CB0172 -4%. Right: PS013
++23%, AOTU015a +15%, DNae005 +11%, "PS230,PLP242" +9%, AOTU012 +6%, LAL018 +5%, AOTU026 +5%, LAL081 +5%, against PS059
+-31% and PS049 -29% - most of why the right side is weaker. Silencing them cumulatively in that order takes DNa02 from
+91 Hz left down by 19% -> 41% -> 53% -> 62% -> 69% -> 82% -> 85% -> 92% (11 cells), and from 54 Hz right by 37% -> 73%
+-> 89% -> 90% -> 94% -> 98% (8 cells reach 98%; the last two groups in the ladder add nothing). AOTU015a is the only
+strong two-hop relay (887 / 1060 synapses straight from LC10d); PS013, DNae005, "PS230,PLP242" and LAL081 take zero
+direct LC10d synapses and LAL018 a negligible +3 on the right, so they sit three hops out, which
+is exactly why the two-hop product ranking missed them. So the steering is real, ipsilateral and side-correct, and it
+does run through nameable cells - just not two hops out and not one cell. Clauses (a)-(c) stand; (d) is wrong.
+
+Driven on both sides at once at 75 Hz, DNa02 reads 66/15, 64/15, 61/15 Hz (L/R): a residual left bias of about +48 Hz,
+the same direction as smell's and vision's, and not small. Through the server command the mote runs at full strength
+and steers her toward it either way: out to her left, LC10d 150/45 Hz and DNa02 188/0; out to her right, LC10d 45/149
+and DNa02 2/62 (`python sim.py`, 10 steps averaged with her heading held still) - three times harder to the left.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
