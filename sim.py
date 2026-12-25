@@ -1425,10 +1425,11 @@ def self_check():
         s.world.walking, s.world.fly = False, spot
         s.step()
         err.append(math.degrees(s.world.goal_err()))
-    held = [abs(e) for e in err[len(err) // 2:]]
+    closed = next(i for i, e in enumerate(err) if abs(e) <= math.degrees(GOAL_DEAD)) + 1
+    held = [abs(e) for e in err[closed:]]                 # EVERY step after it closes, not the back half:
+    # hunting across the dead-zone edge would show in exactly the steps a back-half window skips
     assert abs(err[0]) > math.degrees(GOAL_DEAD) and max(held) <= math.degrees(GOAL_DEAD), (
         'the goal loop must close: her DNa02 turn has to bring the error inside the dead zone and keep it there', err)
-    closed = next(i for i, e in enumerate(err) if abs(e) <= math.degrees(GOAL_DEAD)) + 1
     print(f'goal 100 deg off course, heading FREE: bearing error {abs(err[0]):.0f} -> '
           + ' -> '.join(f'{abs(e):.0f}' for e in sorted({round(abs(e)) for e in err[:closed]}, reverse=True)[1:])
           + f' deg in {closed} steps ({CHUNK_MS * closed} ms), then held within {max(held):.0f} deg for the '

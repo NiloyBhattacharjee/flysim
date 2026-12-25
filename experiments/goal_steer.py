@@ -83,7 +83,8 @@ DNa02 left +238, both ipsilateral edges exactly 0, and PFL3 is 24 cells, 12 a si
       held all of UPSTREAM live at once, which zeroes the refractory period of Delta7, EPG, hDelta*, PFNp and
       FC2* and leaves them firing harder than in any brain a player runs - a pre-registered NEGATIVE measured in
       a setup biased toward the negative. Re-run honestly the negative comes out slightly STRONGER, not weaker:
-      the largest upstream |DNa02 L-R| falls from 44 Hz to 41. Clauses (a), (b) and (c) did not move at all, to
+      the largest upstream |DNa02 L-R| falls from 44 Hz to 41 at this script's own operating point (44 again,
+      49 on the worst seed, on the HOT live set that bounds the running game's). Clauses (a), (b) and (c) did not move at all, to
       the decimal, because nothing drives those cells there and with no input this brain is silent (the "Delta7
       silenced, nothing driven" control reads 0.0/0.0).
       Nothing in the connectome sets a PFL3 that steers. EPG at 150 Hz leaves PFL3 at 1.9 Hz averaged over the 12
@@ -95,8 +96,8 @@ DNa02 left +238, both ipsilateral edges exactly 0, and PFL3 is 24 cells, 12 a si
       hDeltaA, hDeltaI and PFNp at 150 Hz wake PFL3 to 81/69, 56/60 and 81/74 Hz (15%, 7%, 8% apart, symmetric as
       registered) and leave DNa02 at L-R +35, +31 and +36 - the game's standing LEFT bias, not a goal. The
       published goal cells cannot do it: FC2B at 150 Hz gives PFL3 0.4 Hz despite +785 synapses, FC2A 9/15, FC2C
-      0/2. Over the whole upstream panel the largest |DNa02 L-R| is 41 Hz on the mean of 8 seeds and 48 Hz in the
-      worst SINGLE seed (Delta7 silenced + EPG), both under the game's TURN_HZ of 60: none of it would move her
+      0/2. Over the whole upstream panel the largest |DNa02 L-R| is 44 Hz on the mean of 8 seeds and 49 Hz in the
+      worst SINGLE seed (Delta7 silenced + EPG on the HOT live set), both under TURN_HZ 60: none of it would move her
       legs. So the bearing-error -> PFL3 map stays a RULE.
   WHY THE GAME PATH READS HIGHER than this script (sim.py self_check: DNa02 128/106 at +-90 deg and 17% apart,
       against 101/90 and 11% here): the same live_start effect. sim.py's target array holds dozens more types -
@@ -262,6 +263,14 @@ b.live_start(LIVE)
 b.silence(['Delta7'])
 neg['Delta7 off, nothing'] = show('Delta7 silenced, nothing driven', {})
 b.silence(['Delta7'], False)
+# The worst condition again, but on a HOTTER live set: every upstream type live at once. The game's own live
+# set is bigger still (dozens of types), and a bigger target array reorders the Poisson draws and leaves more
+# cells refractory-free, so this is the upper bound on what the game would read - the legs claim has to survive it.
+b.live_start([*LIVE, *UPSTREAM])
+b.silence(['Delta7'])
+neg['Delta7 off, EPG 150, hot live set'] = hot = show('Delta7 off + EPG 150, hot live set', {'EPG': 150})
+b.silence(['Delta7'], False)
+b.live_start(LIVE)
 pfl = lambda a: (col(a, GOAL_TYPE, 'left'), col(a, GOAL_TYPE, 'right'))   # busiest PFL3 cell a side
 pavg = lambda a: (a[:, -2], a[:, -1])                                     # the 12 cells a side, averaged
 lop = lambda v: abs(v[0].mean() - v[1].mean()) / max(v[0].mean(), v[1].mean(), 1e-9)
@@ -295,6 +304,9 @@ print('(d) "PFL3 under 5 Hz": ' + ', '.join(f'{n} {m:.1f} Hz on the 12 cells a s
 print('    woken to the rule\'s own band (busiest cell >= ' + f'{GOAL_MIN:.0f} Hz): '
       + ', '.join(f'{n} (L/R {pfl(a)[0].mean():.0f}/{pfl(a)[1].mean():.0f}, {100 * lop(pfl(a)):.0f}% apart, '
                   f'DNa02 L-R {steer(a).mean():+.0f})' for n, a in woke.items()))
+print(f'    the same worst condition on a HOTTER live set (every upstream type live, an upper bound on the '
+      f'game\'s\n    bigger one): DNa02 L-R {steer(hot).mean():+.1f} Hz mean, {np.abs(steer(hot)).max():.0f} Hz '
+      f'worst seed, against TURN_HZ {TURN_HZ:.0f}')
 print('    one EPG side at a time: ' + ', '.join(
     f'EPG {k} -> PFL3 L/R {pfl(neg[f"EPG {k} 150"])[0].mean():.0f}/{pfl(neg[f"EPG {k} 150"])[1].mean():.0f}'
     for k in ('left', 'right')) + ' - if PFL3 carried a heading this would follow the driven side')

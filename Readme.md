@@ -1088,8 +1088,12 @@ the driven side. Delta7 is why: -1833 synapses onto PFL3 against EPG's +671. Sil
 27/32 Hz - awake, and 16% apart, which is no direction at all. hDeltaA, hDeltaI and PFNp at 150 Hz wake it to 81/69,
 56/60 and 81/74 Hz, symmetric every time, and leave DNa02 at this game's standing LEFT bias (left minus right +35,
 +31, +36). The published goal cells cannot do it either: FC2B at 150 Hz gives PFL3 0.4 Hz despite +785 synapses, FC2A
-9/15, FC2C 0/2. Across that whole panel the largest DNa02 left-minus-right is 41 Hz averaged over the 8 seeds and 48
-Hz in the worst single seed, both under the game's `TURN_HZ` of 60: none of it would move her legs. One honest
+9/15, FC2C 0/2. Across that whole panel the largest DNa02 left-minus-right is 44 Hz averaged over the 8 seeds and 49
+Hz in the worst single seed, both under the game's `TURN_HZ` of 60: none of it would move her legs. That worst
+figure is measured on a deliberately HOT live set - every upstream type live at once, which leaves them firing
+harder than this script's own operating point does - because the running game's live set is bigger still, and a
+bigger target array both reorders the Poisson draws and leaves more cells refractory-free. The margin there is
+10 Hz, not a comfortable one, and it is the upper bound the claim has to survive. One honest
 wrinkle, since the clause did not say which readout it meant - EPG's *busiest* PFL3 cell does reach 12 Hz (18 at the
 loudest seed), so "under 5 Hz" holds on the population mean and not on that cell.
 

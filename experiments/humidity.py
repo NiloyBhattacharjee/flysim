@@ -85,6 +85,16 @@ checks = [('game, moist beside L: DNb05 L >= 60, R < 20 (mean)', L[:, 0].mean() 
           ('wiring, VP5 250: DNp44 >= 10 Hz in 2 of 3 seeds', (p44('VP5 250 (direct)') >= 10).sum() >= 2),
           ('wiring, + VP4 150: DNp44 < 3 Hz and < half of VP5 alone',
            p44('VP5 250 + VP4 150').mean() < min(3, 0.5 * p44('VP5 250 (direct)').mean()))]
+# The DNp44 line is item 9's registered prediction and it FAILED on 2026-12-14: at the game's own rates DNp44
+# reads 0-5 Hz, and the journal and README both carry that as a documented negative. It is marked `False` here so
+# the script fails LOUDLY if any check that is supposed to pass ever stops passing, without the known negative
+# hiding behind an exit code of 0.
+EXPECTED_FAIL = {'game, moist beside L: DNp44 >= 10 Hz in 2 of 3 seeds'}
 for label, ok in checks:
-    print(('PASS  ' if ok else 'FAIL  ') + label)
-print('PASS' if all(ok for _, ok in checks) else 'FAIL (see which line)')
+    note = '  (expected FAIL: item 9 registered negative: DNp44 never reaches the game rates)' \
+        if label in EXPECTED_FAIL else ''
+    print(('PASS  ' if ok else 'FAIL  ') + label + note)
+bad = [label for label, ok in checks if not ok and label not in EXPECTED_FAIL]
+assert not bad, ('a check that used to pass no longer does', bad)
+print('PASS (the DNp44 line excepted, which is a documented negative)'
+      if all(ok for label, ok in checks if label not in EXPECTED_FAIL) else 'FAIL (see which line)')
