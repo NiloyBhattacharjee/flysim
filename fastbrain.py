@@ -483,6 +483,23 @@ class FastBrain(Atlas):
         """Optogenetic silencing: these neurons can't fire and their output synapses carry nothing."""
         self.silence_idx(np.concatenate([np.empty(0, np.int64)] + [self.groups[t] for t in types]), on)
 
+    def cut_edge(self, pre, post, on=True):
+        """Cut (or restore) just the synapses FROM types `pre` ONTO types `post`: one edge of the graph, with both
+        cells left firing. silence() takes a whole cell out; this takes one of its projections out."""
+        if self.w is self.w0:
+            self.w = self.w0.copy()
+        src = np.repeat(np.arange(self.n), np.diff(self.ptr))
+        ix = np.flatnonzero(np.isin(src, np.concatenate([self.groups[t] for t in pre]))
+                            & np.isin(self.post, np.concatenate([self.groups[t] for t in post])))
+        cuts = self.cuts = getattr(self, 'cuts', {})
+        key = (tuple(pre), tuple(post))
+        if on:
+            cuts.setdefault(key, self.w[ix].copy())
+            self.w[ix] = 0.0
+        elif key in cuts:
+            self.w[ix] = cuts.pop(key)
+        return len(ix)
+
     def live_start(self, types):
         """Wire Poisson input onto these types. Each type can be driven whole ('LB3c') or one side
         at a time ('LB3c@left', 'LB3c@right'): left and right antennae, eyes and legs are separate."""
@@ -534,6 +551,12 @@ if __name__ == '__main__':
     t = time.time()
     fb = FastBrain(seed=1)
     print(f'FastBrain loaded in {time.time() - t:.1f} s')
+    n = fb.cut_edge(['aIPg1'], ['pC1d'])                            # cut_edge: one edge out, both cells intact
+    into = np.isin(fb.post, fb.groups['pC1d'])
+    pre1 = np.repeat(np.arange(fb.n), np.diff(fb.ptr))[into]
+    assert n and not fb.w[into][np.isin(pre1, fb.groups['aIPg1'])].any() and fb.w[into].any(), 'cut_edge cut wrongly'
+    fb.cut_edge(['aIPg1'], ['pC1d'], False)
+    assert (fb.w == fb.w0).all(), 'cut_edge did not restore'
     from brian2.utils.logger import BrianLogger
     BrianLogger.log_level_error()
     from brain import Brain
