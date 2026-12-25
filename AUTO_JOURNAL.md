@@ -1509,10 +1509,9 @@ hemibrain compartment names here, except MBON11 = MBON-gamma1pedc>alpha/beta).
 #### Next steps
 1. Items 21, 22 and 23 are all CLOSED and re-checked this run; PR #9 (item 21) and PR #10 (items 22 + 23) are
    open with their bodies up to date. Do NOT merge: the user approves merges.
-2. Backlog order: **item 25** (the PCI regularity artefact) next — feasibility 85, the pilot is clean, it passes its own dose
-   control, and it puts the memory the game already has into the activity the player can see. Then item 25 (the PCI
-   regularity artefact), which is cheap and protects the project's headline number; item 24 last, since its
-   persistence is admittedly a rule.
+2. Backlog order: **item 25** (the PCI regularity artefact) next — feasibility 90, cheap, and it guards the Mind
+   tab's headline number before items 1, 5 and 24 each add tonic cells to the brain. Then item 24 (pC1d <-> aIPg
+   persistence) last of the three, since its persistence is admittedly a rule and only the 3.2x gain is wiring.
 3. Still pending the USER's decision from 2026-12-14: per-type looming thresholds (item 8), the DNa01 heat-turn term
    (item 15), rule-made escape direction (item 16).
 4. Process lesson, a sharper version of item 21's: the matched-control move has to be applied to EVERY quantity the
