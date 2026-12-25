@@ -1730,3 +1730,67 @@ Game side: nothing changed, the anger decay rule stays. PR #10 body updated with
    "heat/humidity" row is a three-way confound; and the DNp09 line should say the paper gives it running AND
    freezing, speed-dependently.
 4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
+
+### Item 26: a goal she can hold (PFL3 -> DNa02) — BUILT, round 1 code 78 / sim 86, fix round running [20:45]
+Commits: dc63253 (two README corrections), 560434c (prediction registered, no brain touched), 9b29307 (the
+measurement), c7059ad (the game wiring), 6c29af4 (the README bullet). All pushed. PR #11 is the item-24 write-up;
+item 26 needs its own body update or a new PR once it closes.
+**All four clauses PASS, 8 seeds** (simulator reproduced every figure and sim.py exits 0): (a) contra DNa02
+92/101/92/81/90/81 Hz at -135/-90/-45/+45/+90/+135 degrees, worst seed 74, **ipsilateral 0.0 Hz in 48/48**;
+DNp01/DNp09/MDN 0, DNa01 17-22. (b) **symmetry 12/11/12% — the first even-handed steering channel in this
+project** (against LC10d's 1.7x and LC10a's 3.1x on the same readout). (c) the goal OVERRIDES the senses: fruity
+150 Hz +52.2 -> -70.5 (8/8), mote at 75 Hz -57.6 -> +71.5 (8/8), game-dose fruity +28.4 -> -81.5 (8/8) — **but the
+mote at the game's own dose is NOT flipped (+127.2 -> +74.8, 0/8)**, stated plainly in README, lab.py and
+explain(). (d) the pre-registered NEGATIVE holds: EPG at 150 Hz leaves PFL3 at 1.9 Hz and carries no heading,
+Delta7 silenced wakes it to 28/34, hDeltaA/hDeltaI/PFNp wake it symmetrically, FC2B 0.4 Hz despite +785 synapses,
+and the largest |DNa02 L-R| from any upstream cell is 44 Hz against TURN_HZ 60. So the bearing-error -> PFL3 map
+is a RULE, and the caveat leads the README bullet.
+Game: `{"cmd": "goal", "bearing": deg}` -> World.goal_hz -> lab.goal_sides -> PFL3 -> DNa02, the mote's own path,
+two chart rows, an explain() paragraph, a self_check block, NO Godot code (main.gd renders command rows already).
+**The two checkers' verdict on the disclosed side effect (driving PFL3 zeroes 24 cells' refractory period, which
+moved an unrelated MBON read): the handling is RIGHT but the explanation was WRONG.** PFL3 joins live_start
+unconditionally at Sim init, so it is the same brain with and without a goal — approved. But the simulator showed
+that substituting ANY never-driven type (FC2C) shifts the MBON figures just as much, so it is the live_start
+target array, not "24 more cells in a recurrent brain".
+Open must-fixes dispatched to the developer: clause (d) is measured with Delta7/EPG/hDelta/PFNp/FC2 all in
+live_start, i.e. refractory-free and firing harder than in any brain a player runs — **a pre-registered negative
+measured in a setup biased toward the negative**, to be re-run with only GOAL_TYPE + SENSOR_TYPES live; the
+cold-vs-heat README figures cite no script and nothing in the repo prints them; "this loop CLOSES, her turn
+shrinks the bearing error" is claimed and never measured (both checkers, independently); GOAL_DEAD sits exactly
+on a knife edge at 22.5/112.5 degrees; and explain() hangs "MBON07 loses about a third" on one seed.
+### Item 26 — CLOSED, code 88 / sim 93 (round 1 was 78/86) [21:52]
+Fix-round commits: 1f56df1 (humidity.py prints the cold panel the README quoted from nowhere), 4936e2b (GOAL_DEAD
+<=, World.goal_err), d12504f (clause (d) re-run honestly), 21ce10c (the loop measured closing, MBON attribution),
+0aa071d (re-transcription), f436ce2 (the last two must-fixes, by the orchestrator). PR #11 now covers items 24+26.
+**The headline fix, and the lesson of the day: a pre-registered NEGATIVE was being measured in a setup that
+favoured it.** goal_steer.py's first run held Delta7, EPG, hDelta*, PFNp and FC2* in live_start, which ZEROES
+their refractory period, so the very cells clause (d) says cannot steer were firing harder than in any brain a
+player runs. Re-run with each condition driving one type on top of the game's own live set: **the negative
+SURVIVED and got slightly stronger** (largest upstream |DNa02 L-R| 44 -> 41 Hz on the mean). Then the simulator
+pointed out the remaining gap — the claim was measured at the script's operating point while the document itself
+says the game runs hotter — so the worst condition is now also run on a deliberately HOT live set that bounds the
+game's: **44.0 Hz mean, 49 Hz worst seed, against TURN_HZ 60**. That became the panel's maximum, so 41/48 was
+re-transcribed to 44/49 and the README states the margin is 10 Hz and not a comfortable one.
+Clauses as finally scored: (a) PASS (contra DNa02 92/101/92/81/90/81 Hz, worst seed 74, **ipsilateral 0.0 Hz in
+48/48**); (b) PASS (12/11/12% — the first even-handed steering channel here); (c) PASS with the game-dose mote
+NOT flipped (0/8), stated plainly; (d) the negative holds.
+**The loop closes, and it is MEASURED now**: heading free, position pinned, goal 100 deg off her 8-way grid ->
+error 100 -> 55 -> 10 deg in 6 steps (300 ms), then inside 10 deg for all 18 steps after. The reviewer caught that
+the first version of that check only inspected the BACK HALF of the hold window while printing "the 18 after" —
+the steps right after closing, where hunting across the dead-zone edge would show, were covered by nothing.
+**A self-check that hid a FAIL behind exit 0**, found while re-running: experiments/humidity.py printed FAIL for
+item 9's registered DNp44 prediction (a documented negative from 2026-12-14) and exited 0, so a real regression
+would have looked identical. The known negative is now named in EXPECTED_FAIL and labelled; every other check
+asserts. Worth sweeping the other experiments for the same pattern.
+Also closed this round: the two README corrections (cold 109.1 +-3.8 > heat 99.1 +-4.7 > moist 91.0 > dry 18.1,
+VP3a alone 105.4 so not a cell-count artefact — the "heat/humidity" chart row is a THREE-WAY confound; and DNp09
+does running AND freezing, speed-dependently), and the MBON drift re-attributed to the live_start target array
+(any never-driven type shifts it the same, so it is not "24 more cells in a recurrent brain").
+#### Next steps
+1. PR #11 carries items 24 and 26 with both scores each; PR #8 is merged-up-to-date and CLEAN. Do NOT merge.
+2. Backlog: **item 27** (PFL2 as a turn-gain/back-up signal, feasibility 70) is now unblocked — item 26 shipped the
+   goal path it needs. Its honest wrinkle is already known: MDN tops out at 29 Hz, just UNDER the game's CMD_HZ 30.
+3. Carry forward: sweep the other experiments/*.py for the humidity.py pattern (a printed FAIL with exit 0), and
+   remember that live_start's target array is load-bearing — adding ANY type reorders the Poisson draws and moves
+   unrelated figures, and zeroing a type's refractory period can bias a negative toward passing.
+4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
