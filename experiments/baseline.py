@@ -25,7 +25,16 @@ Both rules are measured on the same runs: SE_FLOOR off reproduces the shipped nu
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\baseline.py        (seeds; ~30 min)
 
-RESULT: see the table this prints, and Readme.md, "The science, and its limits".
+RESULT (seeds 4-6, means; the table below is this script's output): the artefact is real and the fix failed.
+(a) PASS 3/3: tonic 0.369 against silent 0.149, 2.5x, at arousal 0.13 Hz - above the awake brain's 0.288.
+(b) PASS 3/3: the matched Poisson control reads 0.145, within 3% of silent, so the 2.5x was regularity.
+(c) PASS 3/3: broadcast 72% tonic, 76% Poisson, against 41% awake - a liveness test, not a workspace test.
+(d) FAIL: with the floor, tonic 0.133 vs Poisson 0.081 (64% apart, not 25%), and isoflurane 0.067 is 69% of
+    awake 0.097, not <= 60%. The floor crushes the signal harder than the artefact - (awake - silent) /
+    (tonic - silent) falls from 0.63 to 0.27 - and the clockwork brain still outranks the awake one. So
+    SE_FLOOR ships OFF, the measure is unchanged, and the artefact is documented instead of tuned away.
+Latent in the shipped game: its only tonic cells are DN1a's 4. The isoflurane result was measured with no
+tonic cells at all and stands. See Readme.md, "The science, and its limits".
 """
 import random
 import sys
@@ -139,6 +148,11 @@ def main():
     print(f'(c) broadcast >= 40% in both:        {c_ok}/{n}  {"PASS" if c_ok == n else "FAIL"}')
     print(f'(d) fixed: tonic ~ poisson within 25% and isoflurane <= 60% of awake: '
           f'{"PASS" if d_ok else "FAIL"}  (iso {iso.mean():.3f} vs awake {aw.mean():.3f})')
+    # is the floor worth shipping? signal (awake - silent) against artefact (tonic - silent), under each rule
+    for i, rule in ((5, 'shipped t-test'), (6, 'shot-noise floor')):
+        s_, a_, t_ = (g(n, i).mean() for n in ('silent', 'awake', 'tonic'))
+        print(f'    signal/artefact, {rule:16s}: (awake {a_:.3f} - silent {s_:.3f}) / (tonic {t_:.3f} - silent) '
+              f'= {(a_ - s_) / (t_ - s_):.2f}')
     verdict = ('ARTEFACT CONFIRMED, FIX WORKS' if a_ok == n and b_ok == n and d_ok else
                'ARTEFACT CONFIRMED, FIX DOES NOT SEPARATE THEM' if a_ok == n and b_ok == n else
                'FALSIFIED: the irregular baseline raises it too' if a_ok == n and (poi >= 2 * sil).all() else

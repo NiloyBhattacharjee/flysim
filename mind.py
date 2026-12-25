@@ -31,11 +31,25 @@ Six fallback areas (e.g. all visual projection neurons on one side) still lump ~
                    by the entropy of the response: that division scores a sparse response as random, and the
                    few false positives left dominated it (measured), so validation is weighted lower (V 0.45).
 
-Measured (sugar and a smell on): complexity 0.31 awake, 0.14 under isoflurane, as anaesthesia lowers PCI in
-animals; 0.15 with no input. Broadcast 41% awake, 8% under isoflurane, 1% with no input. Earlier, coarser
+Measured (sugar and a smell on, `python sim.py`, seeds 1-3): complexity 0.29 awake, 0.13 under isoflurane, as
+anaesthesia lowers PCI in animals; 0.15 with nothing driving it (experiments/baseline.py, 0.149). Broadcast 38%
+awake, 8% under isoflurane, 0% with nothing driving it. Earlier, coarser
 versions of the same method found sleep unchanged against awake, because the game's sleep only dims the senses,
 and about twice the awake value under a seizure dose of picrotoxin, where the echo floods the disinhibited brain
 (in people seizures lower PCI).
+
+The complexity can be bought with REGULARITY, and the fix for it failed (experiments/baseline.py, seeds 4-6,
+measured; all figures below are that script's). The reliability test is a bare t-test against THIS simulation's
+trial-to-trial variance, and a brain with no Poisson input has none: the 12 trials come out bit-identical, the
+standard error is 0, and any bin that differs by one spike passes for free. 1,000 central cells (2.5% of the
+central brain) held at a regular 5 Hz by a bias current, with no sensory input at all, read complexity 0.369
+against the silent brain's 0.149 - 2.5x - at an arousal of 0.13 Hz. The decisive control: the SAME cells at the
+SAME mean rate (5.4-5.6 Hz) driven by Poisson input instead read 0.145, within 3% of silent. So the 2.5x was
+regularity, not differentiation. Broadcast reads 72% tonic and 76% Poisson against 41% awake, which makes it
+close to a liveness test, not a workspace test. Latent in the shipped game: its only tonic cells are DN1a's 4.
+SE_FLOOR is the fix, measured and REJECTED: flooring the standard error at the shot noise the counts imply costs
+more signal than artefact - (awake - silent) / (tonic - silent) falls from 0.63 to 0.27 (awake 0.288 -> 0.097,
+silent 0.149 -> 0.084, tonic 0.369 -> 0.133) - and still ranks the clockwork brain above the awake one.
 
 Tried and not used (the model can't support them):
   sleep-like brain state  driving the putative sleep neurons (dorsal fan-shaped body FB6*/FB7*, 139 cells; ER5;
@@ -69,12 +83,12 @@ PCI_EVERY = 60                    # a new measurement starts on a multiple of 60
 PCI_BINS, PCI_BIN = 12, 50        # 12 bins of 50 steps (5 ms) = 60 ms: the reliable echo is over by ~50 ms
 TRIALS, T_CRIT = 12, 4.0          # noise seeds per measurement; t > 4 leaves ~0.2% false positive bins
 ZAP = 300                         # central neurons zapped (a fixed set)
-SE_FLOOR = True                   # floor the reliability test at Poisson shot noise (see perturb; False = the
-                                  # bare t-test, which regular pacemakers pass for free)
+SE_FLOOR = False                  # floor the reliability test at Poisson shot noise (see perturb). Off: measured
+                                  # and rejected, it costs more signal than artefact (experiments/baseline.py)
 # awake reference values (sugar and the fruity smell on) and awake-minus-isoflurane differences, measured by
 # self_check: calibration knobs
-REF = {'arousal': 1.5, 'broadcast': 0.41, 'complexity': 0.31}
-REF_DELTA = {'arousal': 1.3, 'broadcast': 0.32, 'complexity': 0.17}
+REF = {'arousal': 1.31, 'broadcast': 0.38, 'complexity': 0.29}
+REF_DELTA = {'arousal': 1.12, 'broadcast': 0.30, 'complexity': 0.16}
 V = {'arousal': 0.3, 'broadcast': 0.2, 'complexity': 0.45}
 INFO = {
     'arousal': ('Arousal', 'Hz', 'mean firing of its central brain: how roused it is, not whether it is aware'),
