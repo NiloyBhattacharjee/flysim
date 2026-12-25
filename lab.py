@@ -51,6 +51,7 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 ANTENNA = 0.075
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
 PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg GRNs (yeast)
+STIM_HZ = 150                           # full-strength drive: what every rule below uses at level 1
 # object fixation. LC10 visual projection neurons answer to a small moving object; silencing them abolishes a male's
 # orienting toward it and switching them on down one side alone makes him orient that way (Ribeiro, Drews, Bahl,
 # Machacek, Borst & Dickson 2018, Cell 174:607). Caveat: that was MALES in courtship and v783 is a female brain.
@@ -64,6 +65,92 @@ PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg
 # ponytail: MOTE_SPIN circles her at a fixed rate whatever she does, so her steering cannot catch the mote up and the
 # fixation loop never closes. Make the bearing follow her heading (mote fixed in the world) if closing it ever matters.
 MOTE_TYPE, MOTE_NEAR, MOTE_FAR, MOTE_SPIN = 'LC10d', 1.0, 0.3, 0.6      # MOTE_SPIN: radians per second
+# a goal heading she can hold (Westeinde, Kellogg, Dawson, Lu, Hamburg, Midler, Druckmann & Wilson 2024, Nature
+# 626(8000):819). PFL3 compares her heading with an internal goal and the LEFT MINUS RIGHT PFL3 difference is the
+# turn; the two populations' bumps sit about +-90 degrees either side of the goal, so that difference runs with the
+# SINE of the bearing error. A RULE TWICE OVER: the goal is set from outside (the server's `goal` command), and so is
+# the map from bearing error to PFL3 rate below. Nothing in v783 can set it - EPG at 150 Hz leaves PFL3 at 1.9 Hz
+# over the 12 cells a side and carries no heading (EPG driven left alone gives PFL3 L/R 9/5, right alone 0/5);
+# Delta7 is why (-1833 synapses onto PFL3 against EPG's +671), and silencing it wakes PFL3 bilaterally EQUAL
+# (27/32 Hz); the published goal cells FC2A/B/C reach 0-15 Hz (experiments/goal_steer.py, clause (d)).
+# What follows PFL3 is wiring, and it is exactly crossed: PFL3 left -> DNa02 right +258 synapses, PFL3 right ->
+# DNa02 left +238, both ipsilateral edges 0. It is the first steering channel here that is EVEN-HANDED - mirrored
+# bearing errors agree to 11-12%, against LC10d's 1.7x and LC10a's 3.1x and smell's left-only turn - and it
+# overrides a smell outright (DNa02 L-R +52 -> -71 with a 75 Hz goal the other way) but NOT the mote at the game's
+# own dose (+127 -> +75: the mote still wins). GOAL_DEAD is half the game's 45 degree heading step: inside it (or
+# exactly on it) she is already on the nearest heading she has, so PFL3 is silent. Unlike the mote's, this loop
+# CLOSES, and that is measured: with her heading free and a goal 100 degrees off course, her own DNa02 turn takes
+# the bearing error 100 -> 55 -> 10 degrees in 5 steps (250 ms) and then holds it there (sim.py self_check).
+GOAL_TYPE, GOAL_MIN, GOAL_MAX = 'PFL3', 20.0, 75.0                      # Hz on the driven side: floor and ceiling
+GOAL_DEAD = math.radians(22.5)
+
+
+def goal_sides(err):
+    """PFL3 (left, right) Hz from the bearing error: the goal's map bearing minus her course, in radians, on the
+    y-down map, so -pi/2 is straight out to her LEFT (World.mote_sides' convention). A RULE - see GOAL_TYPE.
+
+    PFL3 is crossed, so a goal out to her left drives the RIGHT PFL3. Facing exactly away (+-pi) there is no side to
+    prefer: the wrap below turns her left at the floor rate. From REST that leaves DNa02 at L-R +55 Hz, under
+    TURN_HZ, so she would not turn (0 of 8 seeds, experiments/goal_steer.py) - but that is the experiment's cold
+    operating point, not the game's. In the running game the same case reads +60 to +68 Hz with PFL2 SILENCED, at
+    or over TURN_HZ in 8 of 8 brain seeds: she turns there on PFL3 alone (sim.py self_check, the paired control)."""
+    err = (err + math.pi) % (2 * math.pi) - math.pi
+    if abs(err) <= GOAL_DEAD:            # <=, not <: GOAL_DEAD is EXACTLY half the 45 deg step, so a goal at 22.5
+        return 0.0, 0.0                  # or 112.5 deg sits on the boundary from both neighbouring headings
+    hz = GOAL_MIN + (GOAL_MAX - GOAL_MIN) * abs(math.sin(err))
+    return (0.0, hz) if err < 0 else (hz, 0.0)
+
+
+# facing away from the goal she turns HARDER (same paper). PFL2 is recruited as the heading swings away from the
+# goal; it destabilises heading and raises turning speed, and it names no direction. ANOTHER RULE, the same two
+# ways as PFL3's: the goal is set from outside, and so is the map from bearing error to PFL2 rate. The shape is the
+# mirror of goal_sides' - zero on course, maximum facing exactly away - and both sides get the SAME rate, because
+# PFL2 carries no side. GAIN_HZ is not a tuned number: it is STIM_HZ, the full-strength drive every other rule here
+# already uses, and clause (d) below is why it is never raised.
+# What follows PFL2 is wiring. PFL2 -> DNa02 is only +8 synapses, so DNa02's rise is INDIRECT; PFL2 -> MDN (the
+# moonwalker neurons) is +153, PFL2 -> PFL3 +48, and PFL2 -> DNp01, DNp09, DNa01 are all exactly 0. Measured over 8
+# seeds (experiments/goal_gain.py): at 150 Hz PFL2 puts BOTH DNa02 sides over TURN_HZ (68/92 Hz) and it is a gain
+# and not a direction - at that registered dose the two sides are 25% apart on the mean and 33% in the worst single
+# seed, against the 35% the clause asked for and the 50% that would have made it a second steering signal. The
+# lean is to the RIGHT and is about 23 Hz; read it as this model's standing DNa02 asymmetry rather than something
+# PFL2 brings, because other bilateral central drives lean just as far here (hDeltaA, hDeltaI and PFNp leave
+# DNa02 at L-R +35, +31 and +36 - goal_steer.py - to the LEFT).
+# Added to a PFL3 goal it leaves PFL3's direction intact - the contralateral DNa02 still wins in 8/8 at all six
+# bearing errors - and raises it (92->133, 101->126, 92->100, 81->88, 90->116, 81->125 Hz).
+# It also raises what the GAME turns on, the left-minus-right DIFFERENCE, by +9% to +53%, which was registered as
+# something that would NOT happen. Two different reasons, and only one of them is the floor: at +-45 and +-90 the
+# ipsilateral DNa02 is silent (0.0 Hz) and cannot go below silent, so a bilateral gain lands on one side; at 180
+# degrees it is not silent (it leaves 0) and the difference grows because the side already firing gains more - a
+# threshold nonlinearity. BOTH are properties of THIS MODEL's floor, not of the fly: a real DNa02 has a
+# spontaneous rate and swings both ways. In the running game the rescue has nothing left to do, and not because
+# the floor rises: silence PFL2 there and the quiet side reads 0.0 too. It is the DRIVING side that is already
+# past TURN_HZ facing away (+64 Hz, 8 of 8 seeds, PFL2 silenced; with the quiet side at 0 that IS the
+# driving side).
+# WHAT PFL2 ACTUALLY DOES IN THE GAME, measured paired - one world, one seed per pair, silence then release
+# (sim.py self_check): it raises the facing-away turn by about 60%, +64 Hz silenced to +104 Hz released on the
+# mean of 8 brain seeds. It is NOT what carries her over TURN_HZ: silenced she is already at or over it in 8 of 8.
+# The earlier claim that it was came from a control whose two arms sat in different worlds; it is retracted.
+# SHE DOES NOT BACK UP - BY ABOUT 2 Hz, AND NOT ON EVERY SEED. PFL2's +153 synapses onto MDN reach 25.4 Hz cold
+# and 27.7 on a hotter live set in the experiment, and 27.4 Hz (26.5-30.5 across 8 brain seeds) in a fresh game,
+# against CMD_HZ 30 - so on one seed in eight she DOES back up. On MDN's BUSIEST cell the same runs read 55-69 Hz,
+# well over; the game charts the mean over the 4 cells, so the game's usual answer is "no". Do not raise GAIN_HZ:
+# the 2 Hz is the measurement, not a knob - and at the operating point clause (d) was REGISTERED at (PFL2 alone at
+# GAIN_HZ on the hot set) MDN reads 32.4 Hz, over, so (d) fails where it was registered and holds where the rule
+# actually puts her. Both verdicts are printed by goal_gain.py; neither is quoted without the other.
+GAIN_TYPE, GAIN_HZ = 'PFL2', STIM_HZ                                    # Hz on BOTH sides facing exactly away
+
+
+def gain_hz(err):
+    """PFL2 (left, right) Hz from the bearing error in radians - the SAME on both sides, because PFL2 carries no
+    direction. Zero on course, GAIN_HZ facing exactly away, silent inside PFL3's own dead zone. A RULE - see
+    GAIN_TYPE."""
+    err = (err + math.pi) % (2 * math.pi) - math.pi
+    if abs(err) <= GOAL_DEAD:            # on the nearest heading she has: nothing to destabilise
+        return 0.0, 0.0
+    hz = GAIN_HZ * (1 - math.cos(err)) / 2
+    return hz, hz
+
+
 SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, *PEGS, 'LPLC2', MOTE_TYPE] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
 FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'brine': '#ff8c1a', 'yeast': '#c89b5a', 'bitter': RED, 'water': BLUE}
@@ -99,7 +186,6 @@ assert ESCAPE_MS == 2 * CHUNK_MS, 'World.react keeps one previous chunk (run_pre
 FRUSTRATE_BLOCKED, FRUSTRATE_BUMP, CALM_EATING, CALM_DECAY = 0.012, 0.08, 0.03, 0.995
 GIVE_UP_AT, GIVE_UP_FOR = 0.8, 80       # gives up at 80% and ignores food for 4 s
 ATTENTION_LOSS = 0.6                    # at 100% frustration its taste input is cut by 60%
-STIM_HZ = 150
 # heat lamps and cold spots: felt by the antenna's temperature receptors, more on the side facing them
 # and damp or dry patches, felt the same way by the hygroreceptors: moist (Ir68a, VP5) and dry (Ir40a, VP4) cells
 # (Knecht et al. 2017), at STIM_HZ at the source like heat and cold (a rule, like wind's). Through the wiring moist air
@@ -155,7 +241,14 @@ SAG, SAG_HZ = 'AN_SMP_2', 40
 # after the light went off; that persistence was explicitly NOT seen from pC1d, and this model has only fast synapses,
 # so the loop holds nothing past ~100 ms (experiments/aggression.py, the pre-registered negative). The lasting part is
 # therefore this decay, not wiring: provoking her sets anger to 1 and it falls to 0 over ANGER_SECONDS, driving pC1d at
-# PC1D_HZ * anger. pC1d's input is an even split by synapse count (+3387 excitatory, -3418 inhibitory, 50.2%
+# PC1D_HZ * anger. The loop's GAIN is real and is this brain's - hold BOTH pC1d and aIPg1 near threshold and the
+# aIPg1 -> pC1d edge (+179 synapses) carries ~75% of pC1d's rate, 45.5-51.0 Hz whole against 9.5-13.0 Hz cut
+# (experiments/aggression_loop.py). That operating point is hand-chosen and the gain lives only at it: pC1d biased
+# on its own recruits aIPg1 not at all through those +377 synapses (0.0/0.0/0.1 Hz), so there is no claim here that
+# the fly ever puts the pair near threshold. The PERSISTENCE is not real either: swept 0.90-1.10 x V_TH, every bias
+# at which the loop is still up after a provocation is one it also climbs to with no provocation at all, so it is
+# one noisy fixed point and not a latch, and ANGER_SECONDS stays a rule.
+# pC1d's input is an even split by synapse count (+3387 excitatory, -3418 inhibitory, 50.2%
 # inhibitory) but every one of its eight strongest inputs is inhibitory (AOTU064 -146 and -125, PVLP130 -76 and -75,
 # AVLP096 -76, AVLP255 -73, CL037 -71, AVLP029 -71; printed by experiments/aggression.py), so nothing in there is a
 # plausible provocation drive and its rate has to be a labelled choice, like SAG's 40 Hz.
@@ -217,6 +310,7 @@ class World:
         self.wind = None           # (direction it blows from, map radians like DIRS; speed 0..1), or None
         self.male = None          # {'pos': (x, y), 'heading': k} while a male courts her
         self.mote = None           # a small object circling her: its map bearing in radians, or None (see MOTE_TYPE)
+        self.goal = None           # a goal heading she holds: its map bearing in radians, or None (see GOAL_TYPE)
         self.fly = (self.w // 2, self.h // 2)
         self.level = 0             # 0 = the floor, k = self.surfaces[k - 1]
         self.flight = None         # while airborne: position, target, arc (see take_off)
@@ -388,6 +482,9 @@ class World:
             out[SAG] = SAG_HZ
         if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
             out[PC1D] = PC1D_HZ * self.anger
+        if self.goal is not None:                 # her goal is hers, not a sense: arousal doesn't scale it either
+            out[GOAL_TYPE + '@left'], out[GOAL_TYPE + '@right'] = self.goal_hz()
+            out[GAIN_TYPE + '@left'], out[GAIN_TYPE + '@right'] = gain_hz(self.goal_err())
         return out
 
     def mote_sides(self):
@@ -397,6 +494,21 @@ class World:
         lat = math.cos(self.mote - math.atan2(hy, hx) + math.pi / 2)   # +1 = straight out to its left (y-down map)
         return (MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 + 0.5 * lat),
                 MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 - 0.5 * lat))
+
+    def goal_err(self):
+        """Her bearing error in radians, wrapped to +-pi: the goal's map bearing minus her course. None: no goal."""
+        if self.goal is None:
+            return None
+        hx, hy = DIRS[self.heading]
+        return (self.goal - math.atan2(hy, hx) + math.pi) % (2 * math.pi) - math.pi
+
+    def goal_hz(self):
+        """How hard her goal drives each side's PFL3 (left, right) in Hz, from the bearing error alone - a RULE
+        (see GOAL_TYPE), the same shape as mote_sides. No goal: silent. Unlike the mote's, this loop CLOSES, and
+        that is measured, not hoped for: see GOAL_TYPE above and sim.py's self_check."""
+        if self.goal is None:
+            return 0.0, 0.0
+        return goal_sides(self.goal_err())
 
     def temp_levels(self):
         """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
@@ -1530,6 +1642,45 @@ def check():
     assert abs(w.mote_sides()[0] - w.mote_sides()[1]) < 1e-9, w.mote_sides()
     w.react(0, 0)
     assert w.mote == MOTE_SPIN * CHUNK_MS / 1000, 'the mote moves (it circles her)'
+    w.reset()                                                        # the goal heading rule (see GOAL_TYPE)
+    w.asleep, w.pressure = False, 0.2
+    assert GOAL_TYPE + '@left' not in w.senses(), 'no goal by default'
+    w.heading, w.goal = 0, -math.pi / 2                              # facing +x, goal at -y: straight out to its left
+    sn = w.senses()
+    assert sn[GOAL_TYPE + '@right'] == GOAL_MAX and sn[GOAL_TYPE + '@left'] == 0, ('a goal out to her left drives '
+                                                                                   'the RIGHT PFL3: it is crossed', sn)
+    w.goal = math.pi / 2                                             # the other side, mirrored exactly
+    sn = w.senses()
+    assert sn[GOAL_TYPE + '@left'] == GOAL_MAX and sn[GOAL_TYPE + '@right'] == 0, sn
+    # on course, inside GOAL_DEAD either way, and EXACTLY on it: a goal at 22.5 or 112.5 deg sits half a heading
+    # step from two of her eight headings at once, so the boundary has to be silent or she oscillates between them
+    for deg in (0.0, -20.0, 20.0, 22.5, -22.5):
+        w.goal = math.radians(deg)
+        assert w.goal_hz() == (0.0, 0.0), (deg, w.goal_hz())
+    w.heading, w.goal = 2, math.radians(112.5)                       # the knife edge, from both adjacent headings
+    assert w.goal_hz() == (0.0, 0.0), w.goal_hz()
+    w.heading = 3
+    assert w.goal_hz() == (0.0, 0.0), w.goal_hz()
+    w.heading = 0
+    for deg in (45, 90, 135):                                        # the rule itself is symmetric; the brain is not
+        w.goal = math.radians(deg)
+        l = w.goal_hz()
+        w.goal = math.radians(-deg)
+        assert l == w.goal_hz()[::-1] and GOAL_MIN <= max(l) <= GOAL_MAX, (deg, l, w.goal_hz())
+    w.goal = math.pi                                                 # facing exactly away: the floor, one side only
+    assert abs(max(w.goal_hz()) - GOAL_MIN) < 1e-9 and min(w.goal_hz()) == 0, w.goal_hz()
+    # PFL2, the turning GAIN (see GAIN_TYPE): the mirror shape, and the same on both sides at every error.
+    # The rule's OUTPUT at the four headings off course the game's 8-way grid can hold, both signs - symmetry,
+    # monotonicity and the ceiling in one line. (Asserting symmetry on its own would be a tautology on cos.)
+    assert gain_hz(0) == (0.0, 0.0) and gain_hz(GOAL_DEAD) == (0.0, 0.0), 'on course: PFL2 silent, like PFL3'
+    for deg, hz in ((45, 22.0), (90, 75.0), (135, 128.0), (180, 150.0)):
+        assert all(abs(x - hz) < 0.5 for sg in (1, -1) for x in gain_hz(math.radians(sg * deg))), (deg, hz)
+    # the hand-off: where PFL3 is weakest (its floor, facing away) PFL2 is strongest. That is the whole item.
+    assert abs(max(goal_sides(math.pi)) - GOAL_MIN) < 1e-9 and gain_hz(math.pi)[0] == GAIN_HZ
+    sn = w.senses()                                                  # and it reaches senses() off the same error
+    assert sn[GAIN_TYPE + '@left'] == sn[GAIN_TYPE + '@right'] == GAIN_HZ, sn
+    w.goal = None
+    assert GAIN_TYPE + '@left' not in w.senses(), 'no goal: no PFL2 either'
     print('lab world OK')
 
 

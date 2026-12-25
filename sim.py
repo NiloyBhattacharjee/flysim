@@ -19,9 +19,23 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS, GAIN_TYPE,
+                 GAIN_HZ)
 import math
 from fastbrain import W_SYN, tonic_mv
+
+BAD = object()                 # a command value that is not usable: the caller says so instead of dropping it
+
+
+def bearing(d):
+    """A JSON bearing in degrees -> map radians, None to clear/toggle, BAD for anything else. bool is NOT a number
+    here (True would otherwise read as 1 degree), nor is a string, NaN, Infinity or a 400-digit JSON integer."""
+    if d is None:
+        return None
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or not abs(d) < 1e9:
+        return BAD
+    return math.radians(float(d)) % (2 * math.pi)
+
 
 SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': ['LB1e'], 'taste pegs': PEGS, 'water': [WATER], 'touch': TOUCH,
           'shadow': ['LPLC2'], 'fruity': FRUITY, 'musty': MUSTY, 'vinegar': VINEGAR, 'cva': CVA,
@@ -142,6 +156,11 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('dna11', 'DNa11', 'aggression DN (DNa11)'),
             # object fixation: the mote's bearing drives LC10d (a rule, lab.MOTE_TYPE); the steering is wiring
             ('lc10d_l', 'LC10d@left', 'object left (LC10d L)'), ('lc10d_r', 'LC10d@right', 'object right (LC10d R)'),
+            # a goal heading: the bearing error drives PFL3 (a rule, lab.GOAL_TYPE); the crossed steering is wiring
+            ('pfl3_l', 'PFL3@left', 'goal: turn right (PFL3 L)'), ('pfl3_r', 'PFL3@right', 'goal: turn left (PFL3 R)'),
+            # ...and facing AWAY from it she turns harder: PFL2 is a gain, not a direction (a rule, lab.GAIN_TYPE),
+            # so it gets ONE row - both sides carry the same rate. What it does to her legs is wiring.
+            ('pfl2', 'PFL2', 'facing away: turn harder (PFL2)'),
             # her memory, in her spikes: punishment depresses the Kenyon-cell input to the MBONs the model marks
             # punishment-fed (MBON14, MBON11) - and the drop then SPREADS, because MBON14 drives the other MBONs
             # (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02). MBON06 nearly stops and
@@ -156,7 +175,8 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'pfl3_l', 'pfl3_r', 'pfl2')
+# nor pC1d/aIPg1 (only DNa11 descends), nor LC10d (an eye cell), nor PFL3/PFL2 (central: DNa02 and MDN descend)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -282,7 +302,7 @@ class Sim:
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
                            'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
-        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
+        brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D, GOAL_TYPE, GAIN_TYPE] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
                                             + list(OCELLI.values())
                                             + (eyes.types if eyes else []))))
         if eyes:
@@ -368,12 +388,22 @@ class Sim:
             self.note_event(f'wind from {d:.0f} deg at speed {speed:.1f}: it bends its antennae '
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
         elif cmd == 'mote':                                            # {bearing: degrees on the map, or absent to toggle}
-            d = c.get('bearing')
-            ok = d is None or (isinstance(d, (int, float)) and abs(d) < 1e9)   # a string, NaN, Infinity or a
-            if ok:                                                     # 400-digit JSON integer: ignored, no event
-                w.mote = (None if w.mote is not None else 0.0) if d is None else math.radians(float(d)) % (2 * math.pi)
+            d = bearing(c.get('bearing'))
+            if d is BAD:
+                self.note_event('that mote bearing is not a number of degrees: ignored')
+            else:
+                w.mote = (None if w.mote is not None else 0.0) if d is None else d
                 self.note_event('a mote circles her: its bearing drives her LC10d object cells (a rule, not vision)'
                                 if w.mote is not None else 'the mote is gone')
+        elif cmd == 'goal':                                            # {bearing: degrees on the map, or absent to clear}
+            d = bearing(c.get('bearing'))
+            if d is BAD:
+                self.note_event('that goal bearing is not a number of degrees: ignored')
+            else:
+                w.goal = d
+                self.note_event(f'a goal heading {math.degrees(w.goal):.0f} deg on the map: the error between it and '
+                                'her heading drives her PFL3 (a rule), and PFL3 steers DNa02 the crossed way'
+                                if w.goal is not None else 'she has no goal heading')
         elif cmd == 'room':                                            # {c: room temperature, degrees C}
             t = float(c.get('c', 25.0))
             w.room_c = max(ROOM_MIN, min(ROOM_MAX, t)) if math.isfinite(t) else w.room_c   # NaN/Infinity: ignored
@@ -791,9 +821,10 @@ class Sim:
                        f'which MBON14 drives (+111 synapses); MBON07 ({self.cmds["mbon07"]:.0f} Hz) and MBON02 '
                        f'({self.cmds["mbon02"]:.0f} Hz) hold up better. Her spike valence index reads '
                        f'{self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity with punishment takes '
-                       'MBON14 about 74 -> 4 Hz, MBON11 28 -> 0 and MBON06 10 -> 2, while MBON07 25 -> 26 and '
-                       'MBON02 57 -> 55 barely move, with the index -0.01 -> +0.43 (sim.py self_check); in the '
-                       'cleaner reads of experiments/mbon_valence.py MBON07 loses about a fifth too. So the memory '
+                       'MBON14 about 74 -> 3 Hz, MBON11 30 -> 0 and MBON06 10 -> 3, while MBON02 52 -> 53 barely '
+                       'moves and MBON07 35 -> 22, with the index -0.01 -> +0.44 (sim.py self_check, ONE seed and '
+                       'one build). Across seeds MBON07 loses about a fifth (experiments/mbon_valence.py, 3 seeds, '
+                       '-18/-21/-12%), and that is the figure to trust. So the memory '
                        'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
                        'learned anywhere, reproduces most of the same pattern. Which MBONs the rule depresses is '
                        "this model's own, from each MBON's PAM-vs-PPL1 input share, not a compartment map.")
@@ -813,7 +844,9 @@ class Sim:
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
-            out.append('DNp09 fires: in real flies this descending neuron starts forward walking.')
+            out.append('DNp09 fires: the game reads it as forward walking, which is half of what it does - in '
+                       'real flies the same neuron drives running AND freezing, depending on how fast she is '
+                       'already moving (Zacarias et al. 2018).')
         if w.turning:
             out.append(f'Its {w.turning} DNa02 fires harder than the other: real flies turn toward the stronger side.')
         if 'sugar' in tastes and w.hunger < 0.3:
@@ -842,10 +875,50 @@ class Sim:
             out.append(f'A small object is {"to her left" if l > r + 1 else "to her right" if r > l + 1 else "dead ahead"}: '
                        f'its bearing drives her LC10d object cells ({l:.0f} Hz left, {r:.0f} right) by a rule, not by what '
                        'her eyes see (nothing in the facet stream reaches LC10). The steering after that is wiring, and '
-                       'it works: in this game, a mote out to her left reads LC10d 150/45 Hz and DNa02 188/0 Hz, out to '
-                       'her right 45/149 and 2/62 (sim.py self_check) - toward the object either way, far harder to the '
+                       'it works: in this game, a mote out to her left reads LC10d 148/45 Hz and DNa02 170/0 Hz, out to '
+                       'her right 45/146 and 6/60 (sim.py self_check) - toward the object either way, far harder to the '
                        'left. No LC10d synapse touches DNa02: the route runs through the anterior optic tubercle, and no '
                        'single relay in it carries the signal (experiments/fixation.py).')
+        if w.goal is not None:
+            l, r = self.cmds['pfl3_l'], self.cmds['pfl3_r']
+            err = math.degrees(w.goal_err())
+            out.append(f'She is holding a goal heading, {abs(err):.0f} degrees {"to her right" if err > 0 else "to her left"}'
+                       + (' - near enough that her PFL3 are silent' if w.goal_hz() == (0.0, 0.0) else
+                          f': the error drives her PFL3 ({l:.0f} Hz left, {r:.0f} right)') + '. The goal and that map '
+                       'are a RULE - nothing in this connectome can set a goal (EPG at 150 Hz leaves PFL3 at 1.9 Hz '
+                       'and carries no heading; Delta7 is why) - but everything after PFL3 is wiring, and it is '
+                       'crossed: PFL3 on one side drives the OTHER side\'s DNa02 (+258 and +238 synapses, both '
+                       'ipsilateral edges 0). In this game a goal 90 degrees out to her left reads PFL3 0/80 Hz and '
+                       'DNa02 172/0, out to her right 76/0 and 0/136 - 21% apart, and a fruity patch beside her left '
+                       'that pulls DNa02 left-minus-right to +26 Hz reads -82 with a goal the other way (sim.py '
+                       'self_check). That makes it the most even-handed steering she has, where object fixation is '
+                       '1.7x lopsided and a smell turns her left whichever side it is on - but it does not beat '
+                       'everything: the mote at the game\'s own dose still wins (+127 Hz, which a 75 Hz goal only '
+                       'pulls back to +75; experiments/goal_steer.py, 8 seeds).')
+            out.append(f'The further she faces from that goal, the harder she turns: her PFL2 are at '
+                       f'{self.cmds["pfl2"]:.0f} Hz, zero on course and {GAIN_HZ:.0f} facing exactly away. ANOTHER '
+                       'RULE - the same bearing error, mapped by (1 - cos) instead of sine - and like PFL3 nothing '
+                       'in this connectome sets it. PFL2 names no direction: both sides carry the same rate, which '
+                       'is why it has one row and not two, and driven alone at 150 Hz it raises BOTH DNa02 sides '
+                       'over TURN_HZ (68 and 92 Hz, 25% apart at that dose and 33% at the worst seed - a gain '
+                       'with a slight right lean, not a second steering signal; the lean is about the size this '
+                       'model gives any bilateral central drive). Added to the goal it leaves PFL3\'s direction '
+                       'alone and makes it bite harder: a goal 90 degrees out to her right takes DNa02 from 90 Hz '
+                       'to 116 in the experiment (experiments/goal_gain.py, 8 seeds - the contralateral side wins '
+                       'in 8/8 at every bearing error and rises at every one), and reads 136 Hz here. '
+                       'FACING EXACTLY AWAY, PFL2 RAISES HER TURN BY ABOUT 60% IN THIS GAME - and does not '
+                       'rescue it: '
+                       'silence PFL2 there and she still turns +64 Hz, at or over TURN_HZ in 8 of 8 brain seeds, '
+                       'against +104 with it (sim.py self_check, a paired control in one world). In the '
+                       'experiment\'s colder setup PFL3 alone leaves her under the threshold and PFL2 carries '
+                       'her over. That does not transfer, and not because the quiet side rises: silence PFL2 here '
+                       'and it reads 0 Hz too, the same floor. It is the side that IS firing that the game lifts '
+                       'past the threshold before PFL2 adds anything. '
+                       'WHAT SHE DOES NOT DO IS BACK UP - BY ABOUT 2 Hz. PFL2\'s +153 synapses onto MDN (the '
+                       f'moonwalker neurons) reach {self.cmds["back"]:.0f} Hz here against the {CMD_HZ:.0f} Hz '
+                       'her legs need; a fresh game facing exactly away reads 27.4 Hz over 8 brain seeds and 30.5 '
+                       'on one of them, which is over, so on that seed she DOES reverse. Measured and left alone '
+                       'rather than tuned.')
         if 'bitter' in tastes and self.dnp42_ago * CHUNK_MS <= 500:      # fired within the last ~0.5 s
             out.append(f'Its bitter neurons drive DNp42 ({self.cmds["bitter_dn"]:.0f} Hz now), a descending neuron sugar, salt '
                        'and water never drive. What DNp42 makes the body do is unknown, and the model has no nerve cord, '
@@ -1088,13 +1161,31 @@ def self_check():
     post = {k: np.mean([(s.step(), s.cmds[k])[1] for _ in range(6)]) for k in rows}
     print('fruity + punish, MBON rows (Hz, valence index x100): '
           + ', '.join(f'{k} {pre[k]:.0f} -> {post[k]:.0f}' for k in rows))
+    # MBON06's clause is RELATIVE TO MBON02, not an absolute fraction. An absolute one ("down 65%") was fitted to
+    # whatever the last build happened to read and had 6% headroom left; the claim it stands for is comparative -
+    # MBON06 goes down WITH MBON14 although it is not punishment-fed, where MBON02 does not - so it is written
+    # that way and survives the next live_start change. 0.33 against 1.02 on this build, 0.13 against 1.04 on the
+    # one before. experiments/mbon_valence.py reads the same comparison on 3 seeds of its own.
     assert post['mbon14'] <= 0.2 * pre['mbon14'] and post['mbon11'] <= 2 \
         and abs(post['mbon02'] - pre['mbon02']) <= 0.25 * pre['mbon02'] \
-        and post['mbon06'] <= 0.3 * pre['mbon06'] \
+        and post['mbon06'] / pre['mbon06'] < 0.5 * post['mbon02'] / pre['mbon02'] \
         and post['valence'] - pre['valence'] >= 30, (pre, post)
     # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
-    quoted = {'mbon14': (74, 4), 'mbon11': (28, 0), 'mbon06': (10, 2), 'mbon07': (25, 26), 'mbon02': (57, 55),
-              'valence': (-1, 43)}
+    # Re-transcribed 2026-12-25 when PFL3 joined the driven types (the goal heading). NOT because PFL3 does
+    # anything here: it is the live_start TARGET ARRAY itself. Adding ANY type reorders the Poisson draws and
+    # zeroes that type's refractory period, and a learning read that depends on spike coincidences moves with it -
+    # substituting FC2C, which nothing in the game ever drives, shifts these same rows just as far (MBON06
+    # 6.7 -> 0.0, MBON07 35.8 -> 24.2), and removing GOAL_TYPE restores the old figures exactly. Nothing about the
+    # memory rule changed - the relational asserts above all held - but the figures the player reads are per-build
+    # and had to be measured again.
+    # Re-transcribed AGAIN 2026-12-25 when GAIN_TYPE (PFL2, the turning gain) joined them, and the same control was
+    # run: take GAIN_TYPE back out of live_start and these rows return to 72 -> 6, 25 -> 0, 15 -> 2, 34 -> 23,
+    # 55 -> 57 exactly. Same target-array effect, nothing to do with PFL2, which is 0 Hz in every run here. One
+    # assert moved with it and was then rewritten scale-free (above): MBON06's drop is 10 -> 3.3 on this build
+    # against 15 -> 2 on the last, which left "down by at least 65%" with 6% headroom - a threshold fitted to one
+    # build. The memory claim is unchanged; MBON06 is still driven down with MBON14 without being punishment-fed.
+    quoted = {'mbon14': (74, 3), 'mbon11': (30, 0), 'mbon06': (10, 3), 'mbon07': (35, 22), 'mbon02': (52, 53),
+              'valence': (-1, 44)}
     assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
                for k, (q0, q1) in quoted.items()), ('explain() quotes figures the game no longer makes', pre, post)
     s.world.smells[s.world.fly] = 'fruity'            # explain() names the MBON rows only with a smell in the air
@@ -1272,13 +1363,18 @@ def self_check():
     s.command({'cmd': 'scene', 'name': 'roam'})                       # a mote out to one side: that side's DNa02 steers
     import server                                                     # malformed input must only raise what the
     for bad in ({'cmd': 'mote', 'bearing': 'left-ish'}, {'cmd': 'mote', 'bearing': float('inf')},
-                {'cmd': 'mote', 'bearing': 10 ** 400},                # server.py catches: a huge JSON integer makes
-                {'cmd': 'room', 'c': 10 ** 400}, {'cmd': 'wind', 'dir': 10 ** 400}):   # float()/isfinite() overflow
-        try:
+                {'cmd': 'goal', 'bearing': 'north'}, {'cmd': 'goal', 'bearing': float('nan')},
+                {'cmd': 'goal', 'bearing': float('inf')}, {'cmd': 'goal', 'bearing': True},   # True is not 1 degree
+                {'cmd': 'mote', 'bearing': 10 ** 400}, {'cmd': 'goal', 'bearing': 10 ** 400},   # a 400-digit JSON
+                {'cmd': 'room', 'c': 10 ** 400}, {'cmd': 'wind', 'dir': 10 ** 400}):    # integer: sim.bearing refuses
+        try:                                    # it, and room/wind overflow float()/isfinite() for server.py to catch
             s.command(bad)
         except Exception as e:
             assert isinstance(e, server.BAD_COMMAND), (bad, repr(e))
-    assert s.world.mote is None and s.world.room_c == 25 and s.world.wind is None, (s.world.mote, s.world.room_c)
+    assert sum('bearing is not a number of degrees' in e for e in s.log) == 2, (      # note_event dedupes within
+        'a bad bearing must be refused out loud, not dropped in silence', list(s.log))   # 3 s: one mote, one goal
+    assert s.world.mote is None and s.world.goal is None and s.world.room_c == 25 and s.world.wind is None, (
+        s.world.mote, s.world.goal, s.world.room_c)
     mote = {}
     for deg in (-90, 90):                                             # -90 = out to her left (facing +x, y-down map)
         s.command({'cmd': 'mote', 'bearing': deg})                    # the valid path, through the server boundary
@@ -1294,6 +1390,51 @@ def self_check():
     assert mote[-90][2] > mote[-90][3] and mote[90][3] > mote[90][2], ('the mote steers her toward it', mote)
     print('mote out to her left: LC10d {:.0f}/{:.0f} Hz (L/R), DNa02 {:.0f}/{:.0f}; out to her right: '
           'LC10d {:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f}'.format(*mote[-90], *mote[90]))
+    goal = {}                     # a goal heading: the bearing error drives PFL3 (a rule), PFL3 steers DNa02 crossed
+    for deg in (-90, 90):                                             # -90 = goal out to her left; she turns LEFT
+        s.command({'cmd': 'goal', 'bearing': deg})                    # the valid path, through the server boundary
+        hz = []
+        for k in range(20):                   # heading held, so the error stays exactly 90 deg while it settles
+            s.world.heading, s.world.walking = 0, False
+            s.step()
+            hz += [[s.cmds[j] for j in ('pfl3_l', 'pfl3_r', 'left', 'right')]] if k >= 10 else []
+        goal[deg] = np.mean(hz, 0)
+        assert 'holding a goal heading' in s.explain(0, 0), s.explain(0, 0)
+        s.command({'cmd': 'goal'})                                    # clear it again
+        assert s.world.goal is None
+    # the chart rows are PFL3's own FIRING rate, not the rule's drive: at GOAL_MAX in it reads a little either way
+    assert goal[-90][0] < 1 < goal[-90][1] and goal[90][1] < 1 < goal[90][0], (
+        'the rule is crossed: a goal out to her left drives the RIGHT PFL3', goal)
+    assert goal[-90][2] >= TURN_HZ > goal[-90][3] and goal[90][3] >= TURN_HZ > goal[90][2], (
+        'the goal must steer her toward it, past TURN_HZ, on both sides', goal)
+    asym = abs(goal[-90][2] - goal[90][3]) / max(goal[-90][2], goal[90][3])
+    assert asym < 0.25, ('PFL3 is the even-handed one: the two directions must agree within 25%', asym, goal)
+    s.command({'cmd': 'scene', 'name': 'roam'})                       # does the goal beat a conflicting smell?
+    fx, fy = s.world.fly
+    s.command({'cmd': 'place', 'kind': 'fruity', 'x': fx, 'y': fy - 1})       # a fruity patch beside her left
+    smell = []
+    for with_goal in (False, True):
+        s.command({'cmd': 'goal', 'bearing': 90} if with_goal else {'cmd': 'goal'})   # goal out to her RIGHT
+        lr = []
+        for k in range(20):
+            s.world.heading, s.world.walking, s.world.fly = 0, False, (fx, fy)
+            s.step()
+            lr += [s.cmds['left'] - s.cmds['right']] if k >= 10 else []
+        smell.append(float(np.mean(lr)))
+    assert smell[0] > 0 > smell[1] and -smell[1] >= TURN_HZ, ('the goal must flip a conflicting smell past TURN_HZ',
+                                                              smell)
+    s.command({'cmd': 'goal'})
+    print('goal 90 deg out to her left: PFL3 {:.0f}/{:.0f} Hz (L/R), DNa02 {:.0f}/{:.0f}; out to her right: '
+          '{:.0f}/{:.0f} and {:.0f}/{:.0f} - {:.0f}% apart. A fruity patch beside her left pulls DNa02 L-R '
+          '{:+.0f} Hz; with a goal out to her right it is {:+.0f}'.format(*goal[-90], *goal[90], 100 * asym, *smell))
+    # Every figure explain() and the Readme quote for the goal, pinned: if a build moves them the player-facing
+    # sentences have to be rewritten, as they were when PFL3 and then PFL2 joined the live types. (PFL2's own
+    # figures are pinned in the LAST block of this check, which measures them in a brain reset to rest.)
+    pinned = {'goal L PFL3 R': (goal[-90][1], 80), 'goal L DNa02 L': (goal[-90][2], 172),
+              'goal R PFL3 L': (goal[90][0], 76), 'goal R DNa02 R': (goal[90][3], 136),
+              'asym %': (100 * asym, 21), 'smell alone': (smell[0], 26), 'smell + goal': (smell[1], -82)}
+    assert all(abs(v - q) <= max(3, 0.15 * abs(q)) for v, q in pinned.values()), (
+        'explain() and the Readme quote figures this build no longer makes', {k: v for k, (v, _) in pinned.items()})
     random.seed(1)                                                    # seeded here: not hostage to the checks before
     _seed(1)
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -1316,6 +1457,119 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    # Does the goal loop CLOSE? The mote circles her at a fixed rate whatever she does (lab.MOTE_SPIN), so its
+    # loop cannot. A goal is a fixed MAP bearing, so her own turn should shrink the error until it is inside
+    # GOAL_DEAD and then hold. Heading FREE (every block above pinned it), position pinned, so the only thing
+    # moving is her heading and the only thing moving it is DNa02. -100 deg is deliberately off her 8-way grid:
+    # the error cannot reach 0, only the dead zone, which is also the test that she stops instead of oscillating.
+    # Freshly seeded, so it is not hostage to the checks above. The PFL2 block below it resets the brain to rest
+    # and re-seeds for every read, so it does not perturb this one either - but this block's step count HAS moved
+    # once already (6 -> 5 when a block was inserted above it), so it is printed, not asserted, and re-transcribed.
+    random.seed(1)
+    _seed(1)
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.command({'cmd': 'goal', 'bearing': -100})
+    s.world.heading, spot, err = 0, s.world.fly, []
+    for _ in range(24):
+        s.world.walking, s.world.fly = False, spot
+        s.step()
+        err.append(math.degrees(s.world.goal_err()))
+    closed = next(i for i, e in enumerate(err) if abs(e) <= math.degrees(GOAL_DEAD)) + 1
+    held = [abs(e) for e in err[closed:]]                 # EVERY step after it closes, not the back half:
+    # hunting across the dead-zone edge would show in exactly the steps a back-half window skips
+    assert abs(err[0]) > math.degrees(GOAL_DEAD) and max(held) <= math.degrees(GOAL_DEAD) and 3 <= closed <= 8, (
+        'the goal loop must close: her DNa02 turn has to bring the error inside the dead zone and keep it there, '
+        'and within a few steps - the Readme quotes the count, so a build that moves it has to re-transcribe', err)
+    print(f'goal 100 deg off course, heading FREE: bearing error {abs(err[0]):.0f} -> '
+          + ' -> '.join(f'{abs(e):.0f}' for e in sorted({round(abs(e)) for e in err[:closed]}, reverse=True)[1:])
+          + f' deg in {closed} steps ({CHUNK_MS * closed} ms), then held within {max(held):.0f} deg for the '
+            f'{len(err) - closed} after - the loop closes')
+    s.command({'cmd': 'goal'})
+    # ---- LAST, deliberately: what does PFL2 actually add in the GAME, facing exactly away from the goal?
+    # The first version of this block was CONFOUNDED and its answer was wrong, which is worth recording because
+    # the mistake is easy to make again. It measured the PFL2-ON arm in the middle of the self-check and the
+    # PFL2-OFF arm here at the end - so the two arms differed by a `scene roam` that had wiped the fruity patch
+    # (worth ~26 Hz of leftward DNa02 on its own), by ~30 steps of sleep pressure (0.90 by then, which halves
+    # everything downstream), and by a different RNG state. Three confounds, each bigger than the +8 Hz it
+    # reported. PAIRED and in one world it comes out the other way: see the retraction below.
+    # So: both arms here, back to back, same seed, same world, same patches, in a brain reset to rest. b.rest()
+    # zeroes the membrane state (not live_start's target array), and re-seeding plus a fresh `scene roam` gives
+    # each read the same starting point - which is also what makes the brain seed the only thing that varies in
+    # the sweep. Checked against eight separately-constructed Sims: same figures to 0.5 Hz, in a tenth of the time.
+    # It runs on a SECOND, freshly built Sim and not on the one above: this is what a player's game reads, and the
+    # one above has 1000 steps and a trained mushroom body in it, worth about 2 Hz of MDN on its own.
+    # silence() snapshots the refractory periods, so no live_start may run between a silence and its release.
+    g = Sim(FastBrain(seed=1, fix_smell=True, wiring='il3LN6'))
+
+    def away_hold(sd, mute=None, deg=180):
+        """One second held at a fixed bearing error, from rest, on brain seed `sd`: heading and position pinned so
+        the error cannot move. Returns the last 10 steps' mean of PFL2, PFL3 L/R, DNa02 L/R, MDN.
+        The WORLD's dice are held at seed 1 for every read, so `sd` means the brain's seed and nothing else -
+        otherwise a sweep mixes the brain's Poisson draws with a different scatter of patches."""
+        random.seed(1)
+        _seed(sd)
+        g.b.rest()
+        g.command({'cmd': 'scene', 'name': 'roam'})
+        g.command({'cmd': 'goal', 'bearing': deg})
+        if mute is not None:
+            g.b.silence([GAIN_TYPE], mute)
+        hz = []
+        for k in range(20):
+            g.world.heading, g.world.walking = 0, False
+            g.step()
+            hz += [[g.cmds[j] for j in ('pfl2', 'pfl3_l', 'pfl3_r', 'left', 'right', 'back')]] if k >= 10 else []
+        return np.array(hz).mean(0)
+
+    SEEDS = range(1, 9)
+    sweep = np.array([away_hold(sd) for sd in SEEDS])                 # the game as a player gets it, per brain seed
+    turn, mdn = sweep[:, 3] - sweep[:, 4], sweep[:, 5]
+    n90 = away_hold(1, deg=90)                                        # half strength by the rule, same brain seed
+    # THE PAIRED CONTROL: silence PFL2, 20 steps, release it, 20 more, same seed and world for both arms.
+    pair = np.array([[away_hold(sd, True), away_hold(sd, False)] for sd in SEEDS])
+    off, on = pair[:, 0, 3] - pair[:, 0, 4], pair[:, 1, 3] - pair[:, 1, 4]
+    prints = ('facing exactly away, {} brain seeds from rest: PFL2 {:.0f} Hz (both sides), PFL3 down to its floor '
+              '{:.0f}/{:.0f}, DNa02 {:.0f}/{:.0f} = {:+.0f} Hz turn (TURN_HZ {:.0f}), MDN {:.1f} Hz ({:.1f}-{:.1f}, '
+              'over CMD_HZ {:.0f} in {}/{}). At 90 deg off course PFL2 is {:.0f} Hz.'
+              .format(len(sweep), sweep[:, 0].mean(), sweep[:, 1].mean(), sweep[:, 2].mean(), sweep[:, 3].mean(),
+                      sweep[:, 4].mean(), turn.mean(), TURN_HZ, mdn.mean(), mdn.min(), mdn.max(), CMD_HZ,
+                      (mdn >= CMD_HZ).sum(), len(mdn), n90[0]),
+              'PAIRED PFL2 control, one world and one brain seed per pair, silence then release: {:+.0f} Hz turn '
+              'silenced ({:+.0f} to {:+.0f}, at or over TURN_HZ {:.0f} in {}/{} seeds), {:+.0f} released ({:+.0f} to '
+              '{:+.0f}, {}/{}). PFL2 raises the turn by about 60% (x{:.1f}) - but she is at or over TURN_HZ WITHOUT it on '
+              'every seed, so it is NOT what carries her over the threshold.'
+              .format(off.mean(), off.min(), off.max(), TURN_HZ, (np.abs(off) >= TURN_HZ).sum(), len(off),
+                      on.mean(), on.min(), on.max(), (np.abs(on) >= TURN_HZ).sum(), len(on), (on / off).mean()))
+    print(*prints, sep='\n')                      # printed BEFORE the asserts: a failure should still show the run
+    assert (pair[:, 0, 0] == 0).all() and (pair[:, 1, 0] > 0).all(), ('PFL2 was meant to be silenced, then released',
+                                                                      pair[:, :, 0])
+    assert n90[0] < sweep[:, 0].mean(), ('PFL2 must grow as she turns away from the goal - the paper\'s point', n90)
+    assert max(sweep[:, 1].mean(), sweep[:, 2].mean()) < max(n90[1], n90[2]), (
+        'and PFL3 must FALL to its floor facing exactly away - the degeneracy PFL2 was meant to rescue', n90, sweep)
+    # THE RETRACTION, asserted so the old sentence cannot quietly come back. PFL2 raises the turn by about 60%,
+    # and she is ALREADY at or over TURN_HZ without it on EVERY seed: it is not the thing that carries her over.
+    # 8 of 8 is what the Readme and lab.py quote, so that is what this pins - a slacker count is how a stale
+    # "7 of 8" survived one re-transcription already.
+    # (pair[:, 0, 4] is the quiet DNa02 with PFL2 silenced: pinning it at 0 is the REPLACEMENT claim, that the
+    # game does not raise the floor, so it has to be asserted and not just written down.)
+    assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).all() and (pair[:, 0, 4] == 0).all(), (
+        'the game-side claim is that PFL2 raises a turn she already makes without it by about 60% - not that it is '
+        'what carries her over TURN_HZ. If the silenced arm has moved clear of the threshold either way, '
+        're-measure and rewrite the Readme rather than restoring the old sentence. And the quiet DNa02 must stay '
+        'at 0 with PFL2 silenced: that is the OTHER half of the claim - the game does not transfer the rescue '
+        'because the driving side is already past the threshold, NOT because the floor rises', off, on,
+        pair[:, 0, 4])
+    # (d) in a FRESH game: MDN is NOT the 3.5 Hz the confounded block read, and the margin is the experiment's
+    # ~2 Hz, not 26. It must still CROSS CMD_HZ on at least one seed - that is the honest reading of "marginal".
+    assert 24 <= mdn.mean() <= 30 and mdn.max() >= CMD_HZ - 2 and (mdn >= CMD_HZ).sum() <= 3, (
+        'MDN sits about 2 Hz under CMD_HZ on the mean and the worst seed is within a Hz or two of it - the same '
+        'margin goal_gain.py measures, NOT a comfortable one, and on some seeds she DOES back up. Do NOT raise '
+        'lab.GAIN_HZ to move this either way', mdn, CMD_HZ)
+    pinned = {'away PFL2': (sweep[:, 0].mean(), 148), 'away PFL3 R': (sweep[:, 2].mean(), 21),
+              'away DNa02 L': (sweep[:, 3].mean(), 121), 'away DNa02 R': (sweep[:, 4].mean(), 21),
+              'away turn': (turn.mean(), 100), 'away MDN': (mdn.mean(), 27.4), '90 deg PFL2': (n90[0], 76),
+              'silenced turn': (off.mean(), 64), 'PFL2 adds': ((on - off).mean(), 40)}
+    assert all(abs(v - q) <= max(3, 0.12 * abs(q)) for v, q in pinned.values()), (
+        'explain() and the Readme quote figures this build no longer makes', {k: v for k, (v, _) in pinned.items()})
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

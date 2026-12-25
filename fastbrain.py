@@ -483,6 +483,27 @@ class FastBrain(Atlas):
         """Optogenetic silencing: these neurons can't fire and their output synapses carry nothing."""
         self.silence_idx(np.concatenate([np.empty(0, np.int64)] + [self.groups[t] for t in types]), on)
 
+    def cut_edge(self, pre, post, on=True):
+        """Cut (or restore) just the synapses FROM types `pre` ONTO types `post`: one edge of the graph, with both
+        cells left firing. silence() takes a whole cell out; this takes one of its projections out.
+        Restoring a key that was never cut is a KeyError, not a no-op: a typo there would leave the cut in place
+        for every later measurement in the process. NESTING: this and silence() both save/restore slices of
+        self.w, so their save/restore pairs must nest - silencing a cell whose edge is cut bakes the cut into
+        silence()'s snapshot, and restoring the edge afterwards does not undo it."""
+        if self.w is self.w0:
+            self.w = self.w0.copy()
+        src = np.repeat(np.arange(self.n), np.diff(self.ptr))
+        ix = np.flatnonzero(np.isin(src, np.concatenate([self.groups[t] for t in pre]))
+                            & np.isin(self.post, np.concatenate([self.groups[t] for t in post])))
+        cuts = self.cuts = getattr(self, 'cuts', {})
+        key = (tuple(pre), tuple(post))
+        if on:
+            cuts.setdefault(key, self.w[ix].copy())
+            self.w[ix] = 0.0
+        else:
+            self.w[ix] = cuts.pop(key)                     # KeyError: restoring an edge that was never cut
+        return len(ix)
+
     def live_start(self, types):
         """Wire Poisson input onto these types. Each type can be driven whole ('LB3c') or one side
         at a time ('LB3c@left', 'LB3c@right'): left and right antennae, eyes and legs are separate."""
@@ -534,6 +555,20 @@ if __name__ == '__main__':
     t = time.time()
     fb = FastBrain(seed=1)
     print(f'FastBrain loaded in {time.time() - t:.1f} s')
+    n = fb.cut_edge(['aIPg1'], ['pC1d'])                            # cut_edge: one edge out, both cells intact
+    into = np.isin(fb.post, fb.groups['pC1d'])
+    pre1 = np.repeat(np.arange(fb.n), np.diff(fb.ptr))[into]
+    assert n and not fb.w[into][np.isin(pre1, fb.groups['aIPg1'])].any() and fb.w[into].any(), 'cut_edge cut wrongly'
+    # n comes from the same call, so comparing it with the changed count cannot catch an over-cut: count the
+    # changes OUTSIDE the edge instead, which also catches a clobbered w0
+    assert not (fb.w != fb.w0)[~into].any(), 'cut_edge cut outside that edge'
+    fb.cut_edge(['aIPg1'], ['pC1d'], False)
+    assert (fb.w == fb.w0).all(), 'cut_edge did not restore'
+    try:
+        fb.cut_edge(['aIPg1'], ['pC1d'], False)                                # a second restore is a typo
+        raise AssertionError('cut_edge restored an edge that was not cut')
+    except KeyError:
+        pass
     from brian2.utils.logger import BrianLogger
     BrianLogger.log_level_error()
     from brain import Brain
