@@ -411,7 +411,9 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
   harder than the same disc receding or a bar sweeping past.
 - **The body is animated, not simulated.** The connectome is the brain only, so walking, eating and
   jumping are triggered by the brain's real command neurons: MN9 (eat), the giant fiber DNp01
-  (escape, when its rate over 100 ms reaches 60 Hz: a readout rule, see *Heat avoidance*), MDN (backward), DNp09 (forward) and DNa02 (steer). The legs and wings are animation on
+  (escape, when its rate over 100 ms reaches 60 Hz: a readout rule, see *Heat avoidance*), MDN (backward), DNp09 (forward) and DNa02 (steer). DNp09 is read here as forward
+  walking only, which is half of what the paper reports: Zacarias, Namiki, Card, Vasconcelos & Moita 2018 (Nat
+  Commun 9:3697, doi:10.1038/s41467-018-05875-1) give DNp09 running AND freezing, speed-dependently. The legs and wings are animation on
   top of that (inverse kinematics and a tripod gait), not a physics model of the fly's body.
 
 ## The science, and its limits
@@ -519,8 +521,12 @@ What is added on top, and labelled as such in the game:
   rule. The rest is wiring (`experiments/humidity.py`, 3 seeds, 1 s, input from the game's World). In the game a damp
   patch beside its left antenna (VP5 117 Hz that side) gives DNb05 L 73-77 / R 0 Hz, beside the right L 0 / R 76-81;
   standing on it (75 Hz both sides) 50-60 Hz both. Dry alone reaches DNb05 only weakly (15-35 Hz on its side). DNb05
-  is not a humidity cell: its biggest input is visual (LPLC4), and heat beside it (VP2 117 Hz) drives it 88-95 Hz, so
-  in the "heat/humidity" readout heat and humidity are confounded. DNp44 barely fires at game rates (0-5 Hz, left
+  is not a humidity cell: its biggest input is visual (LPLC4), and heat beside it (VP2 117 Hz) drives it 88-95 Hz.
+  COLD drives it harder still: at 150 Hz on both antennae the cold receptors (TRN_VP3a/b) give DNb05 109 +- 4 Hz
+  against heat (TRN_VP2) 99 +- 5 and moist (HRN_VP5) 91 +- 2 (busiest cell, 8 seeds, 1 s from rest; dry 16 +- 4).
+  Not a cell-count artefact: VP3a alone is 7 cells, exactly VP2's count, and still gives 105 +- 4. So the chart's
+  "heat/humidity" row is a THREE-way confound - heat, cold and damp all read out on the one cell - and vision
+  reaches it too. DNp44 barely fires at game rates (0-5 Hz, left
   cell only), so the prediction that it reaches 10 Hz in play failed. Only at the pilot's dose (VP5 250 Hz both sides, not the game's) does it reach L 18-21 / R 9-10 Hz; the
   left-right difference is in the wiring (connectome counts, checked once, not printed by the script: 9 left vs 7 right
   VP5 receptors; VP5+Z_adPN makes 97 vs 69 synapses onto DNp44). At that dose, adding dry air (VP4 150 Hz) silences it (0 Hz in all 3 seeds), because the dry PNs onto DNp44 (VP4_vPN,

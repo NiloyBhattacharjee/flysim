@@ -813,7 +813,9 @@ class Sim:
         if w.motor == 'back':
             out.append('Its moonwalker neurons (MDN) fire: in real flies they reverse the legs and it backs away.')
         elif w.motor == 'fwd':
-            out.append('DNp09 fires: in real flies this descending neuron starts forward walking.')
+            out.append('DNp09 fires: the game reads it as forward walking, which is half of what it does - in '
+                       'real flies the same neuron drives running AND freezing, depending on how fast she is '
+                       'already moving (Zacarias et al. 2018).')
         if w.turning:
             out.append(f'Its {w.turning} DNa02 fires harder than the other: real flies turn toward the stronger side.')
         if 'sugar' in tastes and w.hunger < 0.3:
