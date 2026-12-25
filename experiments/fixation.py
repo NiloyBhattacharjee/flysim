@@ -9,7 +9,8 @@ model.
 One eye's LC10d (188 cells, L 93 / R 95) at a fixed rate for 1 s from rest, fresh seeds 7-9, the game's wiring without
 the DN1a bias sim.py adds. DNa02 L/R = max over each side's single cell. LC10d -> DNa02 is 0 direct synapses; the
 signed 2-hop route is ipsilateral and dominated by AOTU025 (w1*w2/100 = 1251 left, 1352 right), then AOTU015a (432 /
-511), AOTUv3B_P02 (271), AOTU015b (270), LAL027 (263). LC10a (234 cells) is the other object type; it is lopsided (see
+511), AOTUv3B_P02 (271), AOTU015b (270), LAL027 (263) - this is the ranking the prediction below was built on, and it
+is SUPERSEDED by the measured-drive ranking further down, which is the point of the whole item. LC10a (234 cells) is the other object type; it is lopsided (see
 the off-target panel), so the game does not drive it.
 
 Prediction, registered before measuring (journal 2026-12-25 item 22):
@@ -42,15 +43,18 @@ experiments/loom_side.py and an earlier line in lab.py and the README, which sai
 either eye: loom_side.py only ever drove LC10a on the left. Driven on the right, LC10a is ipsilateral too (25, 34, 35
 Hz right, 0 left).
 
-Clause (d) is not just unmet, it is wrong, and the reason is instructive. AOTU025 fires 0-3 Hz under LC10d drive and
-silencing it changes nothing: 88/93/91 left and 58/48/58 right, a drop of 1% and -1%, against 4% and 7% for the
-off-route dose-matched control AOTU063a; silencing the top six relays by synapse product only drops it 49% / 57%.
-AOTU025 is held down by AOTU041: LC10d -> AOTU041 is +4689 (left) / +5966 (right) synapses, AOTU041 (4 cells) fires
-203/215 Hz, and AOTU041 -> AOTU025 is -190 / -297. Silence AOTU041 and AOTU025 wakes to 93/82 Hz while DNa02 rises to
-112/79. The same at 40 Hz (AOTU041 162/174 Hz, AOTU025 0 -> 59/53, DNa02 48 -> 95 and 39 -> 55), so it is not a
-saturation artifact at one dose. That is a MODEL-vs-BIOLOGY discrepancy, not a connectome finding: in the real fly the
-LC10 -> AOTU025 -> DNa02 line is functional, so either AOTU041's sign or strength here is wrong, or the modulatory
-gating that would release AOTU025 is missing from a model with only fast synapses.
+Clause (d) is not just unmet, it is wrong - and the reason is the item's real finding: the AOTU025 line is alive, it
+just does not belong to LC10d. Under LC10d, AOTU025 fires 0-3 Hz and silencing it changes nothing (88/93/91 left and
+58/48/58 right, a drop of 1% and -1%, against 4% and 7% for the off-route dose-matched control AOTU063a; the top six
+relays by synapse product together only drop it 49% / 57%). Under LC10a, the sibling object type, AOTU025 fires
+125.3 Hz (left) and 88.3 (right), and silencing it drops DNa02 from 96.0 to 48.3 Hz (50%) and from 31.3 to 3.3 (89%) -
+clause (d)'s predicted effect, on the other type. The difference is a synapse RATIO, not a broken model: relay against
+inhibitor, LC10d -> AOTU025 : LC10d -> AOTU041 is 749:4689 (0.16) and 878:5966 (0.15), while LC10a -> AOTU025 :
+LC10a -> AOTU041 is 1368:2200 (0.62) and 1373:2834 (0.48). LC10d recruits the inhibitor three to four times harder
+relative to the relay, so AOTU041 (4 cells, firing 203/215 Hz, -190/-297 onto AOTU025) vetoes LC10d's AOTU025 line and
+not LC10a's. Silence AOTU041 and AOTU025 wakes to 93/82 Hz under LC10d while DNa02 rises to 112/79; the same at 40 Hz
+(AOTU041 162/174 Hz, AOTU025 0 -> 59/53, DNa02 48 -> 95 and 39 -> 55), so the veto is not a saturation artifact at one
+dose. The registered prediction attached AOTU025 to LC10d purely on a 2-hop synapse product; that is what was wrong.
 
 Ranking DNa02's inputs by MEASURED drive (its own firing rate x its synapses onto DNa02, as a percent of the total
 positive drive) finds the route the synapse product missed. Left: PS013 +18%, AOTU015a +14%, DNae005 +13%, LAL018
@@ -58,9 +62,10 @@ positive drive) finds the route the synapse product missed. Left: PS013 +18%, AO
 PS013 +23%, AOTU015a +15%, DNae005 +11%, "PS230,PLP242" +9%, AOTU012 +6%, LAL018 +5%, AOTU026 +5%, LAL081 +5%, against
 PS059 -31% and PS049 -29% (most of why the right side is weaker). Silencing them cumulatively in that order, from 91 Hz
 left: 19% -> 41% -> 53% -> 62% -> 69% -> 82% -> 85% -> 92% (11 cells); from 54 Hz right: 37% -> 73% -> 89% -> 90% ->
-94% -> 98% (8 cells). AOTU015a is the only strong 2-hop relay (887 / 1060 synapses straight from LC10d); PS013,
-DNae005, LAL018, "PS230,PLP242" and LAL081 take ZERO direct LC10d synapses - they are three hops out, which is exactly
-why a 2-hop product ranking could not see them. The route is findable; it is just not two hops and not one cell.
+94% -> 98% -> 98% -> 98% (8 cells reach 98%, the last two groups add nothing). AOTU015a is the only strong 2-hop relay
+(887 / 1060 synapses straight from LC10d); PS013, DNae005, "PS230,PLP242" and LAL081 take ZERO direct LC10d synapses
+and LAL018 a negligible +3 on the right - they are three hops out, which is exactly why a 2-hop product ranking could
+not see them. The route is findable; it is just not two hops and not one cell.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\fixation.py      (about 30 seconds)
 """
@@ -229,9 +234,28 @@ def progressive(k, order, hz=75):
 for k in ('left', 'right'):
     progressive(k, rank(k))
 
-# ---- why AOTU025, the top 2-hop relay by synapse product, is dead: AOTU041 holds it down
+# ---- why AOTU025, the top 2-hop relay by synapse product, is dead under LC10d - and alive under LC10a.
+# Every figure here is the mean of the 3 SEEDS, not one seed: a single seed puts the AOTU041-off DNa02 near 123/51
+# rather than the 3-seed 112/79. Keep the mean.
 for k in ('left', 'right'):
     lc, a41, a25 = sel('LC10d', k), sel('AOTU041', k), sel('AOTU025', k)
+    print(f'\nrelay vs inhibitor, {k}: LC10d -> AOTU025 {syn_between(lc, a25):+.0f} vs LC10d -> AOTU041 '
+          f'{syn_between(lc, a41):+.0f} (ratio {abs(syn_between(lc, a25) / syn_between(lc, a41)):.2f}); '
+          f'LC10a -> AOTU025 {syn_between(sel("LC10a", k), a25):+.0f} vs LC10a -> AOTU041 '
+          f'{syn_between(sel("LC10a", k), a41):+.0f} '
+          f'(ratio {abs(syn_between(sel("LC10a", k), a25) / syn_between(sel("LC10a", k), a41)):.2f})')
+    for src in ('LC10d', 'LC10a'):                           # clause (d)'s test, on both object types
+        hz_on, hz_off = [], []
+        for off_25 in (False, True):
+            b.silence_idx(a25, off_25)
+            out = [[_seed(s), b.rest(), b.live_step({f'{src}@{k}': 75}, 1000)][-1] for s in SEEDS]
+            b.silence_idx(a25, False)
+            (hz_off if off_25 else hz_on).append(out)
+        on = np.mean([mx(r, 'DNa02', k) for r in hz_on[0]])
+        off25 = np.mean([mx(r, 'DNa02', k) for r in hz_off[0]])
+        print(f'  {src} {k} 75 Hz: AOTU025 {np.mean([r[a25].max(initial=0) for r in hz_on[0]]):5.1f} Hz, DNa02 {k} '
+              f'{on:5.1f} Hz -> {off25:5.1f} with AOTU025 SILENCED ({100 * (1 - off25 / max(on, 1e-9)):.0f}% drop; '
+              f'clause (d) asked for 70%)', flush=True)
     print(f'\nAOTU041 {k}: LC10d -> AOTU041 {syn_between(lc, a41):+.0f} synapses, AOTU041 -> AOTU025 '
           f'{syn_between(a41, a25):+.0f}')
     for hz in (40, 75):                                      # two doses: not a saturation artifact at one rate

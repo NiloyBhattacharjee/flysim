@@ -866,7 +866,8 @@ driven at the rate that delivers the SAME input spikes per second (65 Hz left, 7
 against LC10d's 93/95) leaves the ipsilateral DNa02 at 0 Hz and fires the contralateral one at 25-30 (left) and 28-38
 (right), in 6/6. Object pulls, looming pushes, at matched drive.
 
-The ipsilateral push is specific to object cells, but NOT to LC10d. At 75 Hz, ipsi/contra DNa02 by type: LC10d 91/54
+The ipsilateral push is specific to small-object cells, and cleanly so only for LC10 (LC9 is in the list too, but
+one-sided). At 75 Hz, ipsi/contra DNa02 by type: LC10d 91/54
 ipsi and 0 contra, LC10a 96/31 and 0, LC9 3/42 and 8, LC18 14/35 and 38, LC11 13/15 and 16, LC17 0/7 and 53, LPLC1 0/7
 and 30, LC12 and LPLC2 0 ipsi (18 and 34 contra), JO-FV and Tm5b 0/0. LC10a reproduces the effect, and LC9 does it from
 the right eye only. The game drives LC10d because LC10a's side bias is 3.1x (96 left against 31 right) and LC10d's only
@@ -875,18 +876,28 @@ earlier version of this paragraph, said LC10a drives the LEFT DNa02 whichever ey
 `experiments/loom_side.py` only ever drove LC10a on the left. Driven on the right it is ipsilateral too (25, 34, 35 Hz
 right, 0 left).
 
-The fourth clause was FALSIFIED, and that is the finding. LC10d -> DNa02 is 0 direct synapses, and the signed two-step
+The fourth clause was FALSIFIED for LC10d. LC10d -> DNa02 is 0 direct synapses, and the signed two-step
 product makes AOTU025 the dominant relay (w1 x w2 / 100 = 1251 left, 1352 right, ahead of AOTU015a's 432/511). But
 AOTU025 fires only 0-3 Hz under LC10d drive, and silencing it leaves DNa02 at 88/93/91 and 58/48/58 Hz: a 1% drop left
 and -1% right, against 4% and 7% for AOTU063a, an off-route pair matched for its LC10d input (1969 synapses from LC10d,
 0 onto DNa02). Silencing the top six relays by synapse product together drops it only 49% and 57%.
 
-AOTU025 is dead because AOTU041 holds it down: LC10d -> AOTU041 is +4689 (left) / +5966 (right) synapses, AOTU041 (4
-cells) fires 203/215 Hz, and AOTU041 -> AOTU025 is -190 / -297. Silence AOTU041 and AOTU025 wakes to 93/82 Hz while
-DNa02 rises to 112/79. The same holds at 40 Hz (AOTU041 162/174 Hz, AOTU025 0 -> 59/53, DNa02 48 -> 95 and 39 -> 55),
-so it is not a saturation artifact at one dose. Treat this as a MODEL-vs-BIOLOGY discrepancy, not a connectome result:
-in the real fly the LC10 -> AOTU025 -> DNa02 line is functional, so either AOTU041's sign or strength is wrong here, or
-the modulatory gating that would release AOTU025 is missing from a model that has only fast synapses.
+**The AOTU025 line is not broken here — it belongs to the other LC10 type.** Driven by LC10a instead, AOTU025 fires
+125.3 Hz (left) and 88.3 (right), and silencing it takes DNa02 from 96.0 to 48.3 Hz (a 50% drop) and from 31.3 to 3.3
+(89%): clause (d)'s predicted effect, on the sibling type. The difference is a synapse ratio, relay against inhibitor.
+LC10d -> AOTU025 : LC10d -> AOTU041 is 749:4689 (0.16) and 878:5966 (0.15); LC10a -> AOTU025 : LC10a -> AOTU041 is
+1368:2200 (0.62) and 1373:2834 (0.48). LC10d recruits the inhibitor three to four times harder relative to the relay,
+so AOTU041 (4 cells, 203/215 Hz, -190/-297 onto AOTU025) vetoes LC10d's AOTU025 line and is outweighed on LC10a's.
+Silence AOTU041 and AOTU025 wakes to 93/82 Hz under LC10d while DNa02 rises to 112/79; the same at 40 Hz (AOTU041
+162/174 Hz, AOTU025 0 -> 59/53, DNa02 48 -> 95 and 39 -> 55), so the veto is not a saturation artifact at one dose.
+So the registered prediction was wrong about which LC10 type owns AOTU025, and it was wrong because it was built on a
+two-hop synapse product — that is this item's methodological finding, not a model defect. It also sits the right way
+round with the literature: LC10a, not LC10d, is the channel whose gain courtship arousal turns up to steer a male's
+pursuit, and its outputs run into the lateral accessory lobe where the steering descending neurons sit (Hindmarsh
+Sten, Li, Otopalik & Ruta 2021, Nature 595:549, doi:10.1038/s41586-021-03714-w). Caveat on that citation: the paper
+names the region, not the relay cells — searching, we found no publication naming AOTU025 (or AOTU019) as the
+LC10a -> DNa02 relay, so the AOTU025 result above is this model's own, consistent with the published division of
+labour rather than a reproduction of a published labelled line.
 
 Ranked instead by MEASURED drive - each input's own firing rate times its synapses onto DNa02, as a percent of the
 total positive drive - the route is findable. Left: PS013 +18%, AOTU015a +14%, DNae005 +13%, LAL018 +12%,
@@ -894,8 +905,9 @@ total positive drive - the route is findable. Left: PS013 +18%, AOTU015a +14%, D
 +23%, AOTU015a +15%, DNae005 +11%, "PS230,PLP242" +9%, AOTU012 +6%, LAL018 +5%, AOTU026 +5%, LAL081 +5%, against PS059
 -31% and PS049 -29% - most of why the right side is weaker. Silencing them cumulatively in that order takes DNa02 from
 91 Hz left down by 19% -> 41% -> 53% -> 62% -> 69% -> 82% -> 85% -> 92% (11 cells), and from 54 Hz right by 37% -> 73%
--> 89% -> 90% -> 94% -> 98% (8 cells). AOTU015a is the only strong two-hop relay (887 / 1060 synapses straight from
-LC10d); PS013, DNae005, LAL018, "PS230,PLP242" and LAL081 take ZERO direct LC10d synapses and sit three hops out, which
+-> 89% -> 90% -> 94% -> 98% (8 cells reach 98%; the last two groups in the ladder add nothing). AOTU015a is the only
+strong two-hop relay (887 / 1060 synapses straight from LC10d); PS013, DNae005, "PS230,PLP242" and LAL081 take zero
+direct LC10d synapses and LAL018 a negligible +3 on the right, so they sit three hops out, which
 is exactly why the two-hop product ranking missed them. So the steering is real, ipsilateral and side-correct, and it
 does run through nameable cells - just not two hops out and not one cell. Clauses (a)-(c) stand; (d) is wrong.
 
