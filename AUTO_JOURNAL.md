@@ -1519,3 +1519,37 @@ hemibrain compartment names here, except MBON11 = MBON-gamma1pedc>alpha/beta).
    manufactured a brand-new positive finding out of a fixed artefact, and it got as far as the README before the
    second checker caught it. Corollary from item 22: rank a route by MEASURED drive (presynaptic rate x synapses
    onto the target), never by the 2-hop synapse product — the top-ranked relay was silent, gated shut.
+
+### Item 25: the complexity number can be bought with regularity — BUILT, (a)(b)(c) PASS 3/3, (d) FAILS: the fix is worse than the artefact
+
+Prediction registered in `experiments/baseline.py`'s header and committed BEFORE measuring (2a05de5), seeds 4-6.
+Measured (the script prints every number; verdict token computed, not written):
+
+| condition | arousal Hz | broadcast | PCI (shipped) | PCI (SE_FLOOR) |
+|---|---|---|---|---|
+| silent (nothing driving it) | 0.00 | 0.0% | 0.149 | 0.084 |
+| tonic, 1,000 central cells at 5 Hz | 0.13 | 71.8% | **0.369** | 0.133 |
+| Poisson, same cells, same 5.4-5.6 Hz | 0.14 | 76.2% | **0.145** | 0.081 |
+| awake (sugar + fruity) | 1.37 | 40.8% | 0.288 | 0.097 |
+| isoflurane | 0.18 | 8.2% | 0.134 | 0.067 |
+
+(a) PASS 3/3 (2.5x silent, and above the awake brain). (b) PASS 3/3 (matched Poisson within 3% of silent), so the
+artefact is REGULARITY and not differentiation: with no Poisson drive the 12 perturbation trials are bit-identical,
+the standard error is 0, and `|mean| > 4*SE` passes for free. (c) PASS 3/3 — broadcast is close to a liveness test.
+(d) FAILS both ways: with the shot-noise floor tonic 0.133 vs Poisson 0.081 (64% apart), isoflurane 69% of awake.
+VERDICT printed: ARTEFACT CONFIRMED, FIX DOES NOT SEPARATE THEM.
+
+The decision, and the reason it is not tuning: the floor's ratio (awake - silent) / (tonic - silent) is **0.63
+shipped, 0.27 floored** — it crushes the signal harder than the artefact and still ranks the clockwork brain above
+the awake one. So `mind.SE_FLOOR` ships OFF, kept in code with its numbers, and the artefact is documented in
+mind.py's header and the README's "The science, and its limits" instead. Latent in the game: DN1a's 4 tonic cells.
+Isoflurane NOT retracted — measured with no tonic cells at all.
+
+Regression handled: REF/REF_DELTA re-measured from a seeded `python sim.py`, not edited to taste —
+REF arousal 1.5 -> 1.31, broadcast 0.41 -> 0.38, complexity 0.31 -> 0.29; REF_DELTA 1.3 -> 1.12, 0.32 -> 0.30,
+0.17 -> 0.16. README figures re-quoted: awake 0.31 -> 0.29, isoflurane 0.14 -> 0.13, awake broadcast 41% -> 38%,
+and the unverifiable "1% with no input" replaced by the measured 0%.
+
+Lesson for the next measure: a reliability test is only as good as the noise it is tested against, and a
+deterministic simulation can have none. Any future statistic that divides by this model's own trial-to-trial
+variance needs a no-input baseline run before it is quoted.
