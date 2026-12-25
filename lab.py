@@ -92,8 +92,8 @@ def goal_sides(err):
     PFL3 is crossed, so a goal out to her left drives the RIGHT PFL3. Facing exactly away (+-pi) there is no side to
     prefer: the wrap below turns her left at the floor rate. From REST that leaves DNa02 at L-R +55 Hz, under
     TURN_HZ, so she would not turn (0 of 8 seeds, experiments/goal_steer.py) - but that is the experiment's cold
-    operating point, not the game's. In the running game the same case reads +52 to +68 Hz with PFL2 SILENCED, at
-    or over TURN_HZ in 7 of 8 brain seeds: she turns there on PFL3 alone (sim.py self_check, the paired control)."""
+    operating point, not the game's. In the running game the same case reads +60 to +68 Hz with PFL2 SILENCED, at
+    or over TURN_HZ in 8 of 8 brain seeds: she turns there on PFL3 alone (sim.py self_check, the paired control)."""
     err = (err + math.pi) % (2 * math.pi) - math.pi
     if abs(err) <= GOAL_DEAD:            # <=, not <: GOAL_DEAD is EXACTLY half the 45 deg step, so a goal at 22.5
         return 0.0, 0.0                  # or 112.5 deg sits on the boundary from both neighbouring headings
@@ -122,15 +122,16 @@ def goal_sides(err):
 # ipsilateral DNa02 is silent (0.0 Hz) and cannot go below silent, so a bilateral gain lands on one side; at 180
 # degrees it is not silent (it leaves 0) and the difference grows because the side already firing gains more - a
 # threshold nonlinearity. BOTH are properties of THIS MODEL's floor, not of the fly: a real DNa02 has a
-# spontaneous rate and swings both ways, and in the running game the quiet side reads 10-36 Hz, where she is
-# already over TURN_HZ with PFL2 silenced.
+# spontaneous rate and swings both ways. In the running game the rescue has nothing left to do, and not because
+# the floor rises: silence PFL2 there and the quiet side reads 0.0 too. It is the DRIVING side that is already
+# past TURN_HZ facing away (63 Hz, 8 of 8 seeds, PFL2 silenced).
 # WHAT PFL2 ACTUALLY DOES IN THE GAME, measured paired - one world, one seed per pair, silence then release
-# (sim.py self_check): it roughly DOUBLES the facing-away turn, +62 Hz silenced to +101 Hz released on the mean of
-# 8 brain seeds. It is NOT what carries her over TURN_HZ: silenced she is already at or over it in 7 of those 8.
+# (sim.py self_check): it raises the facing-away turn by about 60%, +64 Hz silenced to +104 Hz released on the
+# mean of 8 brain seeds. It is NOT what carries her over TURN_HZ: silenced she is already at or over it in 8 of 8.
 # The earlier claim that it was came from a control whose two arms sat in different worlds; it is retracted.
 # SHE DOES NOT BACK UP - BY ABOUT 2 Hz, AND NOT ON EVERY SEED. PFL2's +153 synapses onto MDN reach 25.4 Hz cold
 # and 27.7 on a hotter live set in the experiment, and 27.4 Hz (26.5-30.5 across 8 brain seeds) in a fresh game,
-# against CMD_HZ 30 - so on one seed in eight she DOES back up. On MDN's BUSIEST cell the same runs read 55-62 Hz,
+# against CMD_HZ 30 - so on one seed in eight she DOES back up. On MDN's BUSIEST cell the same runs read 55-69 Hz,
 # well over; the game charts the mean over the 4 cells, so the game's usual answer is "no". Do not raise GAIN_HZ:
 # the 2 Hz is the measurement, not a knob - and at the operating point clause (d) was REGISTERED at (PFL2 alone at
 # GAIN_HZ on the hot set) MDN reads 32.4 Hz, over, so (d) fails where it was registered and holds where the rule

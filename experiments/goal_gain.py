@@ -104,10 +104,12 @@ PFL2 -> PFL3 +48, PFL2 -> DNp01, DNp09 and DNa01 exactly 0.
       +55.1 Hz and clears TURN_HZ in 0 of 8 seeds on the goal alone, +78.0 Hz and 8 of 8 with PFL2 - but that only
       works because the quiet DNa02 sits at exactly 0.0 Hz, which it does in 48 of 48 runs here. A real DNa02 has
       a spontaneous rate and swings both ways; nothing in the fly guarantees the floor this leans on. Nor does it
-      survive a hotter operating point: in the running game the quiet side is about 21 Hz and she is ALREADY at or
-      over TURN_HZ facing away with PFL2 SILENCED, in 8 of 8 brain seeds, so there is no rescue left to perform
-      (sim.py self_check, the paired control). The game-side claim that PFL2 is what carries her over the
-      threshold is RETRACTED; what it does there is roughly double a turn she already makes.
+      survive a hotter operating point - but NOT for the reason an earlier draft gave. Silence PFL2 in the running
+      game and the quiet side reads exactly 0.0 there too; the 21 Hz it shows with PFL2 on is PFL2's own doing.
+      What the game changes is the DRIVING side: facing away it is already at 63 Hz, at or over TURN_HZ in 8 of 8
+      brain seeds with PFL2 SILENCED, so there is no rescue left to perform (sim.py self_check, the paired
+      control). The game-side claim that PFL2 is what carries her over the threshold is RETRACTED; what it does
+      there is raise a turn she already makes by about 60%.
   SPECIFICITY throughout: DNp01 and DNp09 stay at 0-6 Hz and DNa01 at 13-24, so this is steering and backing-up
   machinery and nothing else.
 """
@@ -305,8 +307,9 @@ print(f'    THE GAME\'S OWN WORST OPERATING POINT (both rules, facing exactly aw
       f'cold (worst seed {mdn_game(away[True]).max():.0f}), {mdn_game(hot[180]).mean():.1f} '
       f'+-{mdn_game(hot[180]).std(ddof=1):.1f} hot (worst seed {mdn_game(hot[180]).max():.0f}), against CMD_HZ '
       f'{CMD_HZ}.\n    So she does NOT back up - by {CMD_HZ - mdn_game(hot[180]).mean():.1f} Hz on a threshold '
-      f'nobody calibrated. MARGINAL exactly as pre-registered: GAIN_HZ stays at STIM_HZ {STIM_HZ} and is NOT '
-      f'raised to close it.\n    Two places that margin does not survive, both stated rather than buried: on the '
+      f'nobody calibrated. (d) FAILS where it was REGISTERED - PFL2 alone at {GAIN_HZ} Hz on the hot set - and '
+      f'holds\n    where the rule actually runs; both verdicts are printed above, and GAIN_HZ stays at STIM_HZ '
+      f'{STIM_HZ}, NOT raised to close it.\n    Two places that margin does not survive, both stated rather than buried: on the '
       f'BUSIEST MDN cell it is {mdn_of(hot[180]).mean():.0f} Hz, well over; and PFL2 driven alone at {GAIN_HZ} Hz '
       f'on the hot set\n    reaches {mdn_game(hot[150]).mean():.1f} Hz (worst seed {mdn_game(hot[150]).max():.0f}), '
       f'over - a condition the rule never produces, but one the lab UI can.')
@@ -329,8 +332,9 @@ print(f'    facing EXACTLY away (item 26\'s open degeneracy): DNa02 L-R {steer(a
 print('    THIS RESCUE IS THE MODEL\'S FLOOR, NOT THE FLY\'S WIRING. It needs the ipsilateral DNa02 to sit at '
       'exactly 0.0 Hz, which it does in\n    48 of 48 runs here (item 26) - a real DNa02 has a spontaneous rate '
       'and swings both ways, so nothing in the fly guarantees it.\n    And it does not survive a hotter operating '
-      'point: in the running game the quiet side is about 21 Hz and the facing-away turn\n    is already past '
-      'TURN_HZ with PFL2 SILENCED, so there is no rescue left to do (sim.py self_check, the paired control).')
+      'point - and not because the floor rises: silence PFL2 in the game and the quiet side\n    reads 0.0 there '
+      'too. It is the DRIVING side that is already past TURN_HZ facing away (63 Hz, 8 of 8 seeds, PFL2 '
+      'silenced),\n    so there is no rescue left to do (sim.py self_check, the paired control).')
 print('PASS' if a_ok and b_ok and c_ok else 'FAIL (see which line)')
 
 # The registered falsifiers, asserted - this script is its own self-check.
@@ -371,5 +375,7 @@ assert max(rise.values()) > 0.25, ('(e) moved: a bilateral PFL2 gain DOES raise 
                                    'is pinned at zero, and by a threshold nonlinearity at 180, where it is not',
                                    rise)
 assert turns_away[False] == 0 and turns_away[True] == len(SEEDS), (
-    'the headline: PFL2 must carry the facing-exactly-away case past TURN_HZ in 8/8 where the goal alone never did',
+    'the registered (e) clause, and it holds in THIS experiment only: PFL2 carries the facing-exactly-away case '
+    'past TURN_HZ in 8/8 where the goal alone never did. It does NOT transfer to the running game, where she is '
+    'already past TURN_HZ without PFL2 - see the retraction in sim.py self_check',
     turns_away)

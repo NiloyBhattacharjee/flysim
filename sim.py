@@ -907,7 +907,7 @@ class Sim:
                        'to 116 in the experiment (experiments/goal_gain.py, 8 seeds - the contralateral side wins '
                        'in 8/8 at every bearing error and rises at every one), and reads 136 Hz here. '
                        'FACING EXACTLY AWAY, PFL2 ROUGHLY DOUBLES HER TURN IN THIS GAME - and does not rescue it: '
-                       'silence PFL2 there and she still turns +64 Hz, over TURN_HZ in 8 of 8 brain seeds, '
+                       'silence PFL2 there and she still turns +64 Hz, at or over TURN_HZ in 8 of 8 brain seeds, '
                        'against +104 with it (sim.py self_check, a paired control in one world). In the '
                        'experiment\'s colder setup PFL3 alone leaves her under the threshold and PFL2 carries '
                        'her over, but that needs the quiet DNa02 pinned at exactly 0 Hz; here it reads about 21. '
@@ -1532,7 +1532,7 @@ def self_check():
                       (mdn >= CMD_HZ).sum(), len(mdn), n90[0]),
               'PAIRED PFL2 control, one world and one brain seed per pair, silence then release: {:+.0f} Hz turn '
               'silenced ({:+.0f} to {:+.0f}, at or over TURN_HZ {:.0f} in {}/{} seeds), {:+.0f} released ({:+.0f} to '
-              '{:+.0f}, {}/{}). PFL2 roughly DOUBLES the turn (x{:.1f}) - but she is at or over TURN_HZ WITHOUT it on '
+              '{:+.0f}, {}/{}). PFL2 raises the turn by about 60% (x{:.1f}) - but she is at or over TURN_HZ WITHOUT it on '
               'every seed, so it is NOT what carries her over the threshold.'
               .format(off.mean(), off.min(), off.max(), TURN_HZ, (np.abs(off) >= TURN_HZ).sum(), len(off),
                       on.mean(), on.min(), on.max(), (np.abs(on) >= TURN_HZ).sum(), len(on), (on / off).mean()))
@@ -1542,11 +1542,12 @@ def self_check():
     assert n90[0] < sweep[:, 0].mean(), ('PFL2 must grow as she turns away from the goal - the paper\'s point', n90)
     assert max(sweep[:, 1].mean(), sweep[:, 2].mean()) < max(n90[1], n90[2]), (
         'and PFL3 must FALL to its floor facing exactly away - the degeneracy PFL2 was meant to rescue', n90, sweep)
-    # THE RETRACTION, asserted so the old sentence cannot quietly come back. PFL2 roughly doubles the turn, and
-    # she is ALREADY at or over TURN_HZ without it on half the seeds or better: it is not the thing that carries
-    # her over. (The silenced arm straddles the threshold - that is the finding, not a margin.)
-    assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).sum() >= len(off) // 2, (
-        'the game-side claim is that PFL2 roughly DOUBLES a turn she already makes without it - not that it is '
+    # THE RETRACTION, asserted so the old sentence cannot quietly come back. PFL2 raises the turn by about 60%,
+    # and she is ALREADY at or over TURN_HZ without it on EVERY seed: it is not the thing that carries her over.
+    # 8 of 8 is what the Readme and lab.py quote, so that is what this pins - a slacker count is how a stale
+    # "7 of 8" survived one re-transcription already.
+    assert (on > 1.3 * off).all() and (np.abs(off) >= TURN_HZ).all(), (
+        'the game-side claim is that PFL2 raises a turn she already makes without it by about 60% - not that it is '
         'what carries her over TURN_HZ. If the silenced arm has moved clear of the threshold either way, '
         're-measure and rewrite the Readme rather than restoring the old sentence', off, on)
     # (d) in a FRESH game: MDN is NOT the 3.5 Hz the confounded block read, and the margin is the experiment's
