@@ -351,11 +351,9 @@ class Sim:
                             '(JO-C/E); in this model it does not reach the steering neurons' if speed else 'the air is still')
         elif cmd == 'mote':                                            # {bearing: degrees on the map, or absent to toggle}
             d = c.get('bearing')
-            if d is None:
-                w.mote = None if w.mote is not None else 0.0
-            elif isinstance(d, (int, float)) and math.isfinite(d):     # a string, NaN or Infinity: ignored
-                w.mote = math.radians(float(d)) % (2 * math.pi)
-            if d is None or isinstance(d, (int, float)):
+            ok = d is None or (isinstance(d, (int, float)) and abs(d) < 1e9)   # a string, NaN, Infinity or a
+            if ok:                                                     # 400-digit JSON integer: ignored, no event
+                w.mote = (None if w.mote is not None else 0.0) if d is None else math.radians(float(d)) % (2 * math.pi)
                 self.note_event('a mote circles her: its bearing drives her LC10d object cells (a rule, not vision)'
                                 if w.mote is not None else 'the mote is gone')
         elif cmd == 'room':                                            # {c: room temperature, degrees C}
@@ -1206,14 +1204,20 @@ def self_check():
     assert dnp28[0] >= 30 and dnp28[1] < 5, ('ocellus side', dnp28)
     print(f'shadow over its left ocellus: DNp28 {dnp28[0]:.0f} Hz left, {dnp28[1]:.0f} right')
     s.command({'cmd': 'scene', 'name': 'roam'})                       # a mote out to one side: that side's DNa02 steers
-    s.command({'cmd': 'mote', 'bearing': 'left-ish'})                 # malformed bearings are ignored
-    s.command({'cmd': 'mote', 'bearing': float('inf')})
-    assert s.world.mote is None, s.world.mote
+    import server                                                     # malformed input must only raise what the
+    for bad in ({'cmd': 'mote', 'bearing': 'left-ish'}, {'cmd': 'mote', 'bearing': float('inf')},
+                {'cmd': 'mote', 'bearing': 10 ** 400},                # server.py catches: a huge JSON integer makes
+                {'cmd': 'room', 'c': 10 ** 400}, {'cmd': 'wind', 'dir': 10 ** 400}):   # float()/isfinite() overflow
+        try:
+            s.command(bad)
+        except Exception as e:
+            assert isinstance(e, server.BAD_COMMAND), (bad, repr(e))
+    assert s.world.mote is None and s.world.room_c == 25 and s.world.wind is None, (s.world.mote, s.world.room_c)
     mote = {}
     for deg in (-90, 90):                                             # -90 = out to her left (facing +x, y-down map)
-        s.command({'cmd': 'mote', 'bearing': deg})
+        s.command({'cmd': 'mote', 'bearing': deg})                    # the valid path, through the server boundary
         hz = []
-        for k in range(20):                                           # her heading and the mote's bearing held still
+        for k in range(20):      # then held still each step against MOTE_SPIN and her walking (see lab.MOTE_SPIN)
             s.world.heading, s.world.walking, s.world.mote = 0, False, math.radians(deg) % (2 * math.pi)
             s.step()
             hz += [[s.cmds[j] for j in ('lc10d_l', 'lc10d_r', 'left', 'right')]] if k >= 10 else []

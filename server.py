@@ -6,6 +6,9 @@ Listens on 127.0.0.1:47800. Protocol: one JSON object per line, both ways.
   game -> server: {"cmd": "action"|"scene"|"place"|"move", ...} (see sim.Sim.command), and
                   {"cmd": "wind", "dir": degrees it blows from on the map (0 = from +x, 90 = from +y), "speed": 0..1}
                   (speed 0 = still air, the default),
+                  {"cmd": "mote", "bearing": degrees on the map} a small object circling her, driving her LC10d
+                  object cells by its bearing (a rule, see lab.MOTE_TYPE); no "bearing" toggles it off and on.
+                  The game has no button for it yet: it is a server-side command only,
                   {"cmd": "eyes", "l", "r"} ~20 times a second: each eye's 721 facets, base64 8-bit brightness
 """
 import json
@@ -25,6 +28,10 @@ from sim import Sim, STIM, DRUGS, LESIONS, WIRING
 
 HOST = '127.0.0.1'
 PORT = int(os.environ.get('FLYBRAIN_PORT', 47800))
+# what a bad command from the game may raise. OverflowError: a JSON integer of a few hundred digits parses to a Python
+# int, and float() or math.isfinite() on it raises (the mote, room and wind handlers) - it is an ArithmeticError, so it
+# is not caught by main()'s (ConnectionError, OSError) either and used to kill the server. sim.self_check replays it.
+BAD_COMMAND = (ValueError, TypeError, KeyError, OverflowError)
 
 
 def send(conn, obj):
@@ -46,7 +53,7 @@ def serve(conn, sim, init):
                 if line.strip():
                     try:
                         reply = sim.command(json.loads(line))
-                    except (ValueError, TypeError, KeyError) as e:   # a malformed command must not kill the brain
+                    except BAD_COMMAND as e:              # a malformed command must not kill the brain
                         print('bad command ignored:', line[:200], repr(e))
                         continue
                     if reply:
