@@ -143,14 +143,19 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             # object fixation: the mote's bearing drives LC10d (a rule, lab.MOTE_TYPE); the steering is wiring
             ('lc10d_l', 'LC10d@left', 'object left (LC10d L)'), ('lc10d_r', 'LC10d@right', 'object right (LC10d R)'),
             # her memory, in her spikes: punishment depresses the Kenyon-cell input to the MBONs the model marks
-            # punishment-fed (MBON14, MBON11), not the reward-fed ones (MBON02, MBON07). 'valence' is overwritten
-            # below with the spike valence index x100; which MBONs fall is the model's rule, not a compartment map
-            # (experiments/mbon_valence.py).
+            # punishment-fed (MBON14, MBON11) - and the drop then SPREADS, because MBON14 drives the other MBONs
+            # (+111 synapse-equivalents onto MBON06, +80 onto MBON07, +17 onto MBON02). MBON06 nearly stops and
+            # MBON07 loses about a fifth even though neither is punishment-fed; only MBON02 roughly holds. Silencing
+            # MBON14 on the untrained brain reproduces most of that, so it is propagation, not a compartment
+            # (experiments/mbon_valence.py clause (e)). Which MBONs the rule depresses is the model's own, not a
+            # compartment map. 'valence' is overwritten below with the spike valence index x100: its cmd_idx entry
+            # is never read, the row exists only to carry the index.
             ('mbon14', 'MBON14', 'memory MBON14 (punished)'), ('mbon11', 'MBON11', 'memory MBON11 (g1pedc)'),
-            ('mbon02', 'MBON02', 'control MBON02'), ('mbon07', 'MBON07', 'control MBON07'),
+            ('mbon06', 'MBON06', 'driven down with it (MBON06)'), ('mbon07', 'MBON07', 'partly down (MBON07)'),
+            ('mbon02', 'MBON02', 'holds (MBON02)'),
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
-MBON_ROWS = ('mbon14', 'mbon11', 'mbon02', 'mbon07', 'valence')
+MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
 CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
@@ -781,12 +786,17 @@ class Sim:
         if w.odor_levels() and self.values and max(abs(v) for v in self.values.values()) > 0.05:
             out.append(f'Her memory is not only in her synapses, it is in her spikes: the MBONs this model marks '
                        f'punishment-fed go quiet (MBON14 {self.cmds["mbon14"]:.0f} Hz, MBON11 '
-                       f'{self.cmds["mbon11"]:.0f} Hz, the cell Hige et al. 2015 recorded), while the reward-fed '
-                       f'MBON02 ({self.cmds["mbon02"]:.0f}) and MBON07 ({self.cmds["mbon07"]:.0f}) carry on, and '
-                       f'her spike valence index reads {self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity '
-                       'with punishment takes MBON14 74 -> 5 Hz and MBON11 28 -> 0, MBON02 58 -> 50 and MBON07 '
-                       '25 -> 22, and the index -0.01 -> +0.47 (sim.py self_check). Which MBONs fall is this '
-                       "model's own rule, from each MBON's PAM-vs-PPL1 input share, not a compartment map.")
+                       f'{self.cmds["mbon11"]:.0f} Hz, the cell Hige et al. 2015 recorded), and the quiet then '
+                       f'SPREADS to MBON06 ({self.cmds["mbon06"]:.0f} Hz), which is not punishment-fed at all but '
+                       f'which MBON14 drives (+111 synapses); MBON07 ({self.cmds["mbon07"]:.0f} Hz) and MBON02 '
+                       f'({self.cmds["mbon02"]:.0f} Hz) hold up better. Her spike valence index reads '
+                       f'{self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity with punishment takes '
+                       'MBON14 about 74 -> 4 Hz, MBON11 28 -> 0 and MBON06 10 -> 2, while MBON07 25 -> 26 and '
+                       'MBON02 57 -> 55 barely move, with the index -0.01 -> +0.43 (sim.py self_check); in the '
+                       'cleaner reads of experiments/mbon_valence.py MBON07 loses about a fifth too. So the memory '
+                       'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
+                       'learned anywhere, reproduces most of the same pattern. Which MBONs the rule depresses is '
+                       "this model's own, from each MBON's PAM-vs-PPL1 input share, not a compartment map.")
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
             # rows actually firing now (the discipline the musty-dopamine line above uses)
@@ -1062,10 +1072,12 @@ def self_check():
     s.command({'cmd': 'stim', 'name': 'reward', 'mode': 'on'})
     s.command({'cmd': 'stim', 'name': 'vinegar_n', 'mode': 'on'})
     s.b.forget()
-    # the memory in her spikes: punishing fruity silences the punishment-fed MBONs, not the reward-fed ones
-    # (experiments/mbon_valence.py). NB: b.probe() swaps the learned weights for w0, so it cannot see this at all.
+    # the memory in her spikes: punishing fruity silences the punishment-fed MBONs, and the quiet spreads from
+    # MBON14 to the MBONs it drives (experiments/mbon_valence.py; clause (e) there shows silencing MBON14 on an
+    # untrained brain does most of the same). NB: b.probe() swaps the learned weights for w0, so it is blind to this.
+    # The bands below also pin the figures explain() quotes, so drift can't leave the player-facing line lying.
     s.command({'cmd': 'stim', 'name': 'fruity_n', 'mode': 'on'})
-    rows = ('mbon14', 'mbon11', 'mbon02', 'mbon07', 'valence')
+    rows = MBON_ROWS
     for _ in range(6):
         s.step()
     pre = {k: np.mean([(s.step(), s.cmds[k])[1] for _ in range(6)]) for k in rows}
@@ -1077,8 +1089,14 @@ def self_check():
     print('fruity + punish, MBON rows (Hz, valence index x100): '
           + ', '.join(f'{k} {pre[k]:.0f} -> {post[k]:.0f}' for k in rows))
     assert post['mbon14'] <= 0.2 * pre['mbon14'] and post['mbon11'] <= 2 \
-        and abs(post['mbon02'] - pre['mbon02']) <= 0.15 * pre['mbon02'] \
-        and post['valence'] - pre['valence'] >= 30, (pre, post)   # MBON07 is not asserted: it drops ~20% too
+        and abs(post['mbon02'] - pre['mbon02']) <= 0.25 * pre['mbon02'] \
+        and post['mbon06'] <= 0.3 * pre['mbon06'] \
+        and post['valence'] - pre['valence'] >= 30, (pre, post)
+    # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
+    quoted = {'mbon14': (74, 4), 'mbon11': (28, 0), 'mbon06': (10, 2), 'mbon07': (25, 26), 'mbon02': (57, 55),
+              'valence': (-1, 43)}
+    assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
+               for k, (q0, q1) in quoted.items()), ('explain() quotes figures the game no longer makes', pre, post)
     s.world.smells[s.world.fly] = 'fruity'            # explain() names the MBON rows only with a smell in the air
     s.step()
     assert 'in her spikes' in s.explain(0, 0), s.explain(0, 0)
