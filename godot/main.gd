@@ -2265,9 +2265,8 @@ func draw_charts() -> void:
     # under the regions: what it senses, last 10 s, one shared Hz scale
     var sy := by + 12 + row * bh + 18
     chart_text(c, Vector2(0, sy), "SENSES   receptor firing, last 10 s, 0-%d Hz" % int(SENSE_MAX))
-    var per := ceili(sense_names.size() / 2.0)                # two columns: ~22 senses don't fit one at a readable height
-    var cw := half / 2.0
-    var sh := minf(22.0, (c.size.y - sy - 12) / maxf(1.0, per))
+    per = ceili(sense_names.size() / 2.0)                     # two columns: ~22 senses don't fit one at a readable height
+    var sh := minf(22.0, (c.size.y - sy - 12) / maxf(1.0, per))   # same cw: the senses share the commands' half-width column
     for k in range(sense_names.size()):
         var x := cw * floorf(float(k) / per)
         var y := sy + 8 + (k % per) * sh
