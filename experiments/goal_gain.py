@@ -367,7 +367,9 @@ assert (both(away[True])[0] - both(away[False])[0]).mean() > (both(away[True])[1
     'the mechanism has changed and the explanation has to be rewritten again',
     both(away[True])[0].mean(), both(away[False])[0].mean(), both(away[True])[1].mean(), both(away[False])[1].mean())
 assert max(rise.values()) > 0.25, ('(e) moved: a bilateral PFL2 gain DOES raise the game\'s left-minus-right '
-                                   'difference, because the ipsilateral DNa02 is rectified at zero', rise)
+                                   'difference - by rectification at +-45 and +-90, where the ipsilateral DNa02 '
+                                   'is pinned at zero, and by a threshold nonlinearity at 180, where it is not',
+                                   rise)
 assert turns_away[False] == 0 and turns_away[True] == len(SEEDS), (
     'the headline: PFL2 must carry the facing-exactly-away case past TURN_HZ in 8/8 where the goal alone never did',
     turns_away)

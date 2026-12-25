@@ -1129,12 +1129,13 @@ only at the pilot's 75 Hz dose (-57.6 -> +71.5, 8/8).
 
 Two more things, both predicted before measuring. Facing EXACTLY away from the goal the sine rule has no side to
 prefer: it gives its 20 Hz floor, DNa02 reads +55.1 Hz left-minus-right, and that is under `TURN_HZ` in 8/8 seeds, so
-she does not turn. That is the PFL3 system's own degeneracy rather than a bug in the rule, and PFL2 - which the same
-paper makes the "turn harder when you are facing away" signal - is the thing that fixes it (next bullet; it carries
-that same case to +78.0 Hz and 8/8 seeds).
+she does not turn. That is the PFL3 system's own degeneracy rather than a bug in the rule. PFL2 - which the same
+paper makes the "turn harder when you are facing away" signal - carries that same case to +78.0 Hz and 8/8 seeds *in
+this experiment's cold setup* (next bullet) - but the degeneracy is the cold setup's too: **in the running game she
+is already over `TURN_HZ` there with PFL2 silenced, in 8 of 8 brain seeds**, so there is nothing for PFL2 to rescue.
 
 And unlike the mote, which circles her at a fixed rate whatever she does, **this loop CLOSES - measured now, not
-asserted.** Let her heading go (`python sim.py`, last block of the self-check: her position pinned so the only thing
+asserted.** Let her heading go (`python sim.py`, the goal-loop block of the self-check: her position pinned so the only thing
 moving is her heading, and the only thing moving it is DNa02; the goal 100 degrees off course and deliberately off her
 eight-way grid, so the error can never reach zero). Her own turn takes the bearing error 100 -> 55 -> 10 degrees in 5
 steps, 250 ms, and then she holds it - inside 10 degrees for all 19 steps after, stalled in the dead zone rather than
@@ -1159,44 +1160,62 @@ What follows PFL2 is wiring, and almost none of it goes where you would expect: 
 synapses, so DNa02's rise is indirect; PFL2 -> MDN (the moonwalker neurons, i.e. backing up) is **+153**; PFL2 ->
 PFL3 +48; and PFL2 -> DNp01, DNp09 and DNa01 are all exactly 0. Measured over 8 seeds before the game was touched
 (`experiments/goal_gain.py`, registered as a prediction first). **It is a gain and not a direction**, which was the
-clause the item turned on: at 150 Hz PFL2 puts *both* DNa02 sides over `TURN_HZ` (68 and 92 Hz) with the two sides
-17-25% apart on the mean and 33% at the worst single seed - a consistent slight right lean, far from the 50% that
-would have made it a second steering signal. Added to a goal it leaves PFL3's direction intact: the contralateral
-DNa02 still wins in 8/8 seeds at all six bearing errors, and rises at every one (92 -> 133 Hz at -135 degrees,
-101 -> 126 at -90, 92 -> 100 at -45, 81 -> 88 at +45, 90 -> 116 at +90, 81 -> 125 at +135).
+clause the item turned on: at 150 Hz PFL2 puts *both* DNa02 sides over `TURN_HZ` (68 and 92 Hz). Judge that clause
+at the dose the rule actually reaches and it is closer than it first looked - **25% apart on the mean at 150 Hz and
+33% at the worst single seed**, against the 35% the clause asked for (the gentler doses, 20% and 17%, are what made
+the earlier "17-25% apart" read comfortable). The 50% falsifier is still nowhere near. There is a consistent slight
+right lean, about 23 Hz; that is this model's standing DNa02 asymmetry rather than something PFL2 brings, since
+other bilateral central drives lean just as far here (+35, +31 and +36 Hz from hDeltaA, hDeltaI and PFNp, only to
+the left). Added to a goal it leaves PFL3's direction intact: the contralateral DNa02 still wins in 8/8 seeds at
+all six bearing errors, and rises at every one (92 -> 133 Hz at -135 degrees, 101 -> 126 at -90, 92 -> 100 at -45,
+81 -> 88 at +45, 90 -> 116 at +90, 81 -> 125 at +135).
 
-**The one real surprise, and it was registered as a prediction that this would NOT happen.** The game turns on
-DNa02 left *minus* right, so a gain that raises both sides should cancel out of it and change nothing. It does not
-cancel: the difference rises +9% at +-45 degrees, +24% and +29% at -90 and +90, +44% and +53% at -135 and +135. The
-registered reasoning had missed that the ipsilateral DNa02 is **rectified at zero** - it reads 0.0 Hz with the goal
-alone and cannot go below silent - so a gain that is bilateral at the input lands on one side at the output. That is
-also what closes the hole the bullet above ships with: facing *exactly* away, where PFL3's sine rule has no side to
-prefer, DNa02 reads +55.1 Hz and clears `TURN_HZ` in 0 of 8 seeds on PFL3 alone, and +78.0 Hz in 8 of 8 with PFL2.
+**A gain on both sides still moves a left-*minus*-right difference, which was registered as something that would
+NOT happen.** It rises +9% at +-45 degrees, +24% and +29% at -90 and +90, +44% and +53% at -135 and +135. Two
+different mechanisms, and the first write-up gave the wrong one for the headline case. At +-45 and +-90 it is
+**rectification**: the ipsilateral DNa02 reads 0.0 Hz with the goal alone and cannot go below silent, so a gain
+that is bilateral at the input lands on one side at the output. **At 180 degrees it is not.** There the quiet side
+*leaves* zero (0.0 -> 25.9 Hz) and the difference grows only because the side already firing gains more than the
+side that is not (55.1 -> 103.9, i.e. +48.8 against +25.9) - a threshold nonlinearity, not a floor. PFL2 alone also
+leans right while that difference grows to the left, so the lean is not doing it either.
 
-The same rescue happens in the running game, by a thinner margin, and `python sim.py` prints both halves rather
-than borrowing the experiment's: facing exactly away she reads PFL2 147 Hz on both sides, PFL3 down to its floor
-0/19 and DNa02 68/4, a +64 Hz turn; silence PFL2 alone in that same state and it is 56/0, a **+56 Hz turn, under
-the `TURN_HZ` of 60**. So PFL2 adds about +8 Hz there and that is the difference between her turning and not.
-Treat that as a close-run thing rather than a clean margin - the game runs hotter than the experiment (the
-`live_start` effect described above), its quiet DNa02 side is not pinned at 0 (it reads 4 Hz, where the experiment
-has 0.0), so the bilateral gain largely cancels and +8 Hz is what survives, against +23 Hz in `goal_gain.py`. A
-goal 90 degrees out to her right reads DNa02 136 Hz in the game.
+**And the rescue this describes is the model's floor, not the fly's wiring.** Facing *exactly* away, where PFL3's
+sine rule has no side to prefer, DNa02 reads +55.1 Hz and clears `TURN_HZ` in 0 of 8 seeds on PFL3 alone, +78.0 Hz
+in 8 of 8 with PFL2. That only works because the quiet DNa02 sits at exactly 0.0 Hz - which it does in 48 of 48
+runs here, and which a real DNa02 does not: it has a spontaneous rate and swings both ways. Nothing in the fly
+guarantees the floor the result leans on, and nothing in this model's cold 1-second-from-rest setup is the game.
 
-**And the backing-up half does NOT reach this game's threshold.** That is the pre-registered wrinkle, registered
-before measuring and deliberately left alone. PFL2's +153 synapses onto MDN get it to 25.4 Hz at the experiment's
-worst operating point (27.7 on a deliberately hotter live set) and 3.5 Hz in the game, against the `CMD_HZ` of 30
-that `lab.react` needs to put her legs in reverse - about 2 Hz short at the closest. So the paper's "she backs up"
-is in the wiring and not in her legs. Two places that margin does not survive, both stated rather than buried: the
-game charts a command row as the *mean* over a type's cells and MDN is 4 of them, so on MDN's **busiest** cell the
-same runs read 55-62 Hz, well over; and PFL2 driven alone at 150 Hz on the hot live set reaches 32.4 Hz, also over -
-a condition the rule never produces, but one the lab UI can. The registered clause never said which readout it
-meant, which is the second time this project has been caught by that. `GAIN_HZ` stays where it is: the 2 Hz is the
-measurement, not a knob.
+**The game-side claim is RETRACTED: PFL2 is not what carries her over the threshold there.** The earlier version of
+this bullet said that silencing PFL2 facing exactly away left her at a +56 Hz turn, under the `TURN_HZ` of 60, so
+PFL2's +8 Hz "is the difference between her turning and not". That came from a control whose two arms sat in
+different worlds - the PFL2-on arm was read mid-self-check with a fruity patch in the air (worth ~26 Hz of leftward
+DNa02 on its own) and sleep pressure at 0.90, the PFL2-off arm ~30 steps later after a `scene roam` had wiped the
+patch, with a different RNG state. Three confounds, each larger than the effect. Run **paired** instead - one
+freshly built game, brain reset to rest, same world and the same world seed, silence -> 20 steps -> release -> 20
+steps, over 8 brain seeds (`python sim.py`, last block) - and it comes out the other way: **+64 Hz of turn with
+PFL2 SILENCED (+60 to +68), at or over `TURN_HZ` in 8 of 8 seeds**, against +104 released (+86 to +122). So in the
+game PFL2 roughly **doubles** a turn she already makes without it (x1.6); it is a gain on her turning, which is
+what the paper says it is, and it is not a rescue. The same fresh game facing exactly away reads PFL2 148 Hz on
+both sides, PFL3 down to its floor 0/21, DNa02 121/21 - and the quiet side at 21 Hz, not the 0.0 the experiment
+needs, is exactly why the rescue does not transfer.
+
+**And the backing-up half: she does not back up, by about 2 Hz, and on one seed in eight she does.** That is the
+pre-registered wrinkle, registered before measuring and deliberately left alone. PFL2's +153 synapses onto MDN get
+it to 25.4 Hz at the experiment's worst operating point (27.7 on a deliberately hotter live set) and **27.4 Hz in a
+fresh game, 26.5-30.5 across 8 brain seeds - over the `CMD_HZ` of 30 on one of them**, where `lab.react` puts her
+legs in reverse. The earlier "3.5 Hz in the game" was read at step ~1000 of the self-check with sleep pressure at
+0.90, which halves everything downstream; it made a 2 Hz margin look like 26. Two further places the margin does
+not survive, both stated rather than buried: the game charts a command row as the *mean* over a type's cells and
+MDN is 4 of them, so on MDN's **busiest** cell the same runs read 55-69 Hz, well over; and **at the operating point
+clause (d) was registered at** - PFL2 driven alone at 150 Hz on the hot live set, which is where its quoted margin
+came from - MDN reaches **32.4 Hz, over, so (d) FAILS as registered** and holds only at the game's own operating
+point. Both verdicts are printed by `goal_gain.py` and neither is quoted without the other; the earlier PASS had
+been taken from whichever condition cleared. `GAIN_HZ` stays where it is: the 2 Hz is the measurement, not a knob.
 
 One clause failed as written and is reported rather than reworded. (c) asked that PFL2 leave PFL3's direction intact
 *and raise both sides*; the ipsilateral side is already 0.0 Hz with the goal alone, so at four of the six errors it
 has nowhere to rise to (0.0 -> 0.0, reaching 0.4 and 0.5 Hz at -135 and +135). The direction half holds 8/8 at every
-error. That silent side is not a detail - it is the whole reason the difference moved at all.
+error. That silent side is not a detail - it is half of why the difference moved at all.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches
