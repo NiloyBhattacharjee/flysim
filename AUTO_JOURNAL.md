@@ -1307,7 +1307,7 @@ does NOT reproduce their DISCRIMINATION finding.**
    at a matched share, 47% at the reachable maximum") is computed rather than hardcoded, and the CRLF count.
 2. PR #9's body was rewritten by the developer to lead with the corrected finding; re-read it after the re-check and
    correct it if the re-check moves anything. Do not merge: the user approves merges.
-3. Backlog: **item 22** (object fixation LC10d -> AOTU025 -> DNa02) is next and is the strongest item on the list —
+3. (superseded this run) Backlog: item 22 (object fixation LC10d -> AOTU025 -> DNa02) is next and is the strongest item on the list —
    the pilot has DNa02 at 92/90/88 Hz ipsilateral and 0 contralateral, MIRRORED on both sides, which would be the
    first sense in this project to cross TURN_HZ on its own. Caveats already logged: Ribeiro tested males/courtship
    and v783 is female, and vision.py does not currently feed LC10 at all.
@@ -1434,10 +1434,82 @@ f1d4209 (server crash), 1f39b70 (measured-drive ranking, AOTU041, off-target pan
   rule; **MBON27 as a learned-turn channel** — cleanly mirrored into DNa02 (left 75 -> R 23-31 / L 0-3, right ->
   L 31-41 / R 0-1) but every odour leaves it at 0 Hz, held shut by -526 from AOTUv1A_T01 and -193 from MBON30.
 
+### Item 22: object fixation — CLOSED (code 93, sim 91). The AOTU025 line is alive; it belongs to LC10a.
+Final round, commit 7ae9158 (pushed). The simulator caught the one unexamined positive in the script's OWN output:
+the off-target panel had been printing AOTU025 at 122/132/122 Hz under LC10a left and 78/94/93 under LC10a right.
+AOTU025 is not broken in this model at all. Measured follow-up, now in the script:
+  LC10d left 75 Hz:  AOTU025   2.7 Hz, DNa02  91.3 ->  90.7 silenced ( 1% drop)
+  LC10a left 75 Hz:  AOTU025 125.3 Hz, DNa02  96.0 ->  48.3 silenced (50% drop)
+  LC10d right 75 Hz: AOTU025   0.7 Hz, DNa02  54.3 ->  54.7 silenced (-1% drop)
+  LC10a right 75 Hz: AOTU025  88.3 Hz, DNa02  31.3 ->   3.3 silenced (89% drop)
+The cause is a SYNAPSE RATIO, not a wiring error: LC10a->AOTU025 : LC10a->AOTU041 is 1368:2200 and 1373:2834
+(0.62 / 0.48), while LC10d's is 749:4689 and 878:5966 (0.16 / 0.15). LC10d recruits the inhibitor ~4x harder
+relative to the relay, so its own AOTU025 line is vetoed; LC10a's is not (AOTU041 still fires 155-167 Hz under
+LC10a — outweighed, not absent). So the "MODEL-vs-BIOLOGY discrepancy" framing is GONE: clause (d) was falsified
+because the registered prediction attached AOTU025 to LC10d on the strength of a 2-hop synapse product, and that
+is the item's real methodological finding.
+**Citation correction, caught by the developer and worth keeping.** The orchestrator passed it "Hindmarsh Sten,
+Shirangi et al. 2021, Nature 594:549, AOTU019/AOTU025 is the LC10a->DNa02 relay". Two errors: the paper is
+**Hindmarsh Sten, Li, Otopalik & Ruta 2021, Nature 595:549** (doi:10.1038/s41586-021-03714-w), volume 595, and
+Shirangi is NOT an author. More importantly it does NOT name AOTU019/AOTU025 — it describes LC10a's outputs only
+as richly innervating the LAL, targeted by multiple descending neurons implicated in steering. So the README cites
+it for what it shows and states plainly that the AOTU025 result is THIS MODEL'S OWN, consistent with that division
+of labour rather than a reproduction of a published labelled line. The lesson: the orchestrator's summary of a
+paper is not a citation, and the developer was right to check it before it went in the README.
+Also in that commit: "specific to small-object cells, cleanly so only for LC10" (LC9 is one-sided); "zero direct
+LC10d synapses, LAL018 a negligible +3 on the right"; the right-side ladder quoted as "8 cells reach 98%"; and a
+code comment recording that AOTU041-off DNa02 = 112/79 is the 3-SEED MEAN while the simulator's 123/51 was a
+single seed, so it does not get "fixed" later.
+
+### Item 23: her memory is readable in her spikes — CLOSED (code 90, sim 84; sim was 58 before the fix round)
+Commits, all pushed: 1a5198a (prediction registered BEFORE measuring), 866cfff (measurements + game + README),
+da46e65 (clause (e) + index variants), d158ff8 (sim.py MBON06 row + corrected player text), 8f5c911 (README
+rewrite), 7eabcae (main.gd stale comment 21 -> 32 rows), 385b35f (the inflated share).
+**The core finding, which survived everything: the memory is now visible in LIVE SPIKING, and a concentration
+change cannot imitate it.** Seeds 10-12, 20 punish chunks of fruity: MBON14 70/73/71 -> 1/2/3 Hz, MBON11
+30/28/22 -> 0, spike valence index -0.03 -> +0.64/+0.69/+0.70. Dose ladder untrained 30-150 Hz is FLAT at every
+level (totals 29-269, index -0.23..+0.02) and at the matched total (90 Hz) the index is -0.01/-0.03/+0.02 with
+MBON14 still the top MBON. Vinegar (J=0.051 with fruity) spills partially, -21/-20/-26%, matching Hige's "slightly
+but significantly". Before this, odor_values() read synaptic WEIGHTS and the memory existed nowhere in her activity.
+**What was retracted, and it took the simulator's score from 58 to force it: the depression is NOT confined to a
+compartment, it PROPAGATES.** Clause (a) FAILED as registered (MBON07 fell 18-21%, outside +/-15%), and the first
+README draft explained that away as a leak. Both checkers independently traced it: MBON14 -> MBON06 +111,
+-> MBON07 +80, -> MBON02 +17, -> MBON11 only +3. **Silencing MBON14 on the UNTRAINED brain, with zero learning,
+reproduces most of the trained pattern**: cosine(trained delta, silenced delta) over the eight other types
++0.962/+0.977/+0.858, and on the pun_gain<0.05 subset (MBON02/06/07/10, i.e. the cells learning never touches)
++0.992/+0.999/+0.885 — MORE aligned, which is the cleaner claim. The share of the trained drop it accounts for is
+**85/71/61%** — and that figure was itself corrected from 93/87/85% because the totals had included MBON14, whose
+collapse is identical in the silenced condition BY DEFINITION (it is the cell being silenced). It is non-uniform:
+on seed 12 MBON07 reads 32 silenced vs 28 trained, i.e. MBON14's drive explains NONE of its drop there, which is
+where the 0.858 comes from. This is now clause (e), printed as "CONFIRMED but NON-UNIFORM", with the explicit note
+that it is the control that SHOULD have been registered.
+Also forced out of the README by the simulator: MBON06 (12,216 KC synapses, sign +1, pun_gain 0.03) collapses
+12/11/8 -> 2/0/2, MBON10 -25%, MBON31 -55%, MBON33 -45%, and the MBON population total more than halves
+(257/261/245 -> 119/114/120) — "comparably KC-rich MBONs are left alone" was selection, and "not a global gain
+change" needed the total beside it. The VALENCE INDEX is a composition measure dominated by the sign=-1 group
+going silent: equal-weight-per-type it shifts only -0.03 -> +0.34/+0.44/+0.48, and FREEZING the sign=+1 MBONs at
+baseline gives +0.70/+0.74/+0.73, i.e. the +1 group falling DRAGS THE HEADLINE DOWN. Partly built in, too:
+enable_learning sets sign=-1 iff pun_gain > rew_gain and learn() cuts in proportion to pun_gain. The non-trivial
+content is that any of it reaches spiking at all, and the size of it.
+**Two traps worth carrying forward.** (1) `FastBrain.probe()` swaps self.w for w0, so it is BLIND to learning — a
+first pilot using it read zero effect. Measure through run() chunks. Documented at the call site. (2) `b.odor_kc`
+is drawn ONCE at module scope under FastBrain(seed=1) and `forget()` resets only `w`, so **seeds 10-12 are three
+Poisson-noise replicates of ONE brain, ONE wiring, ONE KC map** — the giveaway is Jaccard 0.051 printing
+identically on all three. Training does use live kc_spiked, so 3/3 is real as "robust to the brain's noise" but
+NOT as "robust across KC maps". A second KC map is the real replicate and is left undone, said so in the README.
+Also: adding a read inside the per-seed loop SHIFTS THE RNG STREAM and silently invalidates every published
+number — it happened once this item (the whole README bullet was re-transcribed), so any future read must be
+followed by a full re-transcription, or `_seed(s)` moved inside `read()`.
+Open and named in the repo, not fixed: the registered falsifier was scoped to MBON02/MBON07 only, so it cannot be
+met while MBON06 collapses — left as registered with the narrowness stated in the docstring rather than quietly
+rescoped (that IS the correct handling); and the whole item depends on the model's own mbon_sign/pun_gain
+labelling rule, which is untested against Hige's compartment map (FlyWire's MBON numbering is not matched to
+hemibrain compartment names here, except MBON11 = MBON-gamma1pedc>alpha/beta).
+
 #### Next steps
-1. Item 22's fix round (f1d4209, 1f39b70, 224bb84) is being re-checked by both agents as this is written; if the
-   session ends first, **re-check it next run** and update PR #10's body and the scores here.
-2. Backlog order: **item 23** (MBON spikes) next — feasibility 85, the pilot is clean, it passes its own dose
+1. Items 21, 22 and 23 are all CLOSED and re-checked this run; PR #9 (item 21) and PR #10 (items 22 + 23) are
+   open with their bodies up to date. Do NOT merge: the user approves merges.
+2. Backlog order: **item 25** (the PCI regularity artefact) next — feasibility 85, the pilot is clean, it passes its own dose
    control, and it puts the memory the game already has into the activity the player can see. Then item 25 (the PCI
    regularity artefact), which is cheap and protects the project's headline number; item 24 last, since its
    persistence is admittedly a rule.
