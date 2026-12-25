@@ -408,15 +408,19 @@ What is added on top, and labelled as such in the game:
   firing, not with APL: 150 Hz -> 6.8% of Kenyon cells, vinegar -0.15; 400 Hz -> 9.3%, -0.21; 800 Hz -> 12.1%,
   -0.25; 1600 Hz -> 13.7%, -0.29. APL silenced at 65 Hz gives 12.7% and -0.25 — the same spill as the intact brain
   at 800 Hz, a matched share. **So the spill tracks how many Kenyon cells fire, and at a matched share concentration
-  with APL untouched reproduces the spill.** The overlap is a different story once it is measured on the right pair.
-  Fruity/musty says nothing (musty was chosen to share no Kenyon cells with fruity, so it sits below chance in every
-  row, 0.29x-0.77x). Lin et al.'s claim is about *similar* odours, so the test is fruity/vinegar, both at the same
-  drive, on unlearned weights, against the chance overlap of two independent sets of the measured sizes,
-  pq/(p+q-pq): APL alive 2.51x (150 Hz), 2.20x, 2.16x, 1.98x (1600 Hz); silenced 2.93x (65 Hz), 1.96x (150 Hz),
-  1.45x (1600 Hz). At the matched share that is **2.16x with APL alive against 2.93x silenced** — APL does
-  decorrelate the similar pair's Kenyon-cell sets beyond what the count alone explains (one matched pair, three
-  seeds). At the game's ordinary 150 Hz the chance-normalised figure goes the other way (2.51x alive, 1.96x
-  silenced), because the lesion's huge sets drag chance up; only the matched comparison is fair. That decorrelation
+  with APL untouched reproduces the spill.** The overlap needs the right pair and both shares matched.
+  Fruity/musty is the wrong pair (musty was chosen to share no template Kenyon cells with fruity; the live sets
+  overlap at 0.29x-0.77x chance, and at the matched fruity share 0.39x alive vs 0.34x silenced — APL alive is not
+  less correlated). Lin et al.'s claim is about *similar* odours, so the test is fruity/vinegar, on unlearned
+  weights, against the chance overlap of two independent sets of the measured sizes, pq/(p+q-pq). Matching
+  fruity's share is not enough: vinegar at the silenced row's 65 Hz fires 4.49% of Kenyon cells against 7.92% at
+  the alive row's 800 Hz, and a smaller set inflates the chance-normalised figure (that version read 2.16x vs 2.93x
+  and looked like a decorrelation). With vinegar driven at its own rate so both shares match (APL silenced: fruity
+  65 Hz, 13.55%, vinegar 106 Hz, 7.78%; APL alive: both at 800 Hz, vinegar 7.92%), fruity/vinegar is **2.16x chance
+  with APL alive against 2.39x silenced — 10% lower**. That is consistent in direction but a small residual, under
+  the 20% bar, and confounded: the matched rows use very different ORN drive (800 vs 65/106 Hz), and no amount of
+  share-matching separates drive from APL. The 20% tolerances (spill "matched" within 20%, decorrelation "shown" at
+  >= 20% lower overlap) were chosen after the first run, not registered. The overlap residual also
   does not reach the learned values: the spill is -0.25 in both matched rows. The intact brain also cannot reach the
   lesion's own operating point at any tested drive: 150 Hz -> 6.8% and 1600 Hz -> 13.7%, an 11x rise in
   concentration for 6.9 points, while silencing gives 24.6% at the ordinary 150 Hz. At that tested maximum
@@ -443,8 +447,8 @@ What is added on top, and labelled as such in the game:
   and 20.4% with the loop alone cut, and at the same 1600 Hz the silenced brain reaches 36.3% — 2.7x the intact
   share. The intact curve is still creeping at 1600 Hz and ORN drive above ~300 Hz is not physiological, so this is
   APL lowering the saturation plateau, not a ceiling proven against any gain. **So this model reproduces Lin et
-  al.'s sparseness finding, shows an APL-specific decorrelation of a similar pair at a matched share, and does not
-  reproduce their discrimination finding in what the fly learns.** The script computes that verdict line from the
+  al.'s sparseness finding, shows at most a small, sub-threshold residual decorrelation of a similar pair at matched
+  shares, and does not reproduce their discrimination finding in what the fly learns.** The script computes that verdict line from the
   matched rows. In the game,
   APL's rate and the live Kenyon-cell share are two chart rows, and "APL" in the lesion list silences the cell.
 - **Corrected wiring.** il3LN6, a GABA antennal-lobe neuron, is excitatory in the published connectome
