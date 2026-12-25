@@ -1069,8 +1069,8 @@ does run through nameable cells - just not two hops out and not one cell. Clause
 
 Driven on both sides at once at 75 Hz, DNa02 reads 66/15, 64/15, 61/15 Hz (L/R): a residual left bias of about +48 Hz,
 the same direction as smell's and vision's, and not small. Through the server command the mote runs at full strength
-and steers her toward it either way: out to her left, LC10d 150/45 Hz and DNa02 188/0; out to her right, LC10d 45/149
-and DNa02 2/62 (`python sim.py`, 10 steps averaged with her heading held still) - three times harder to the left.
+and steers her toward it either way: out to her left, LC10d 148/45 Hz and DNa02 170/0; out to her right, LC10d 45/146
+and DNa02 6/60 (`python sim.py`, 10 steps averaged with her heading held still) - nearly three times harder to the left.
 
 Known gaps: there is no ventral nerve cord and no body feedback, so most senses (heat, wind, most smells)
 reach the brain's descending neurons only weakly and cannot move the legs on their own. Wind, for one, reaches

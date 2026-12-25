@@ -64,6 +64,38 @@ PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg
 # ponytail: MOTE_SPIN circles her at a fixed rate whatever she does, so her steering cannot catch the mote up and the
 # fixation loop never closes. Make the bearing follow her heading (mote fixed in the world) if closing it ever matters.
 MOTE_TYPE, MOTE_NEAR, MOTE_FAR, MOTE_SPIN = 'LC10d', 1.0, 0.3, 0.6      # MOTE_SPIN: radians per second
+# a goal heading she can hold (Westeinde, Kellogg, Dawson, Lu, Hamburg, Midler, Druckmann & Wilson 2024, Nature
+# 626(8000):819). PFL3 compares her heading with an internal goal and the LEFT MINUS RIGHT PFL3 difference is the
+# turn; the two populations' bumps sit about +-90 degrees either side of the goal, so that difference runs with the
+# SINE of the bearing error. A RULE TWICE OVER: the goal is set from outside (the server's `goal` command), and so is
+# the map from bearing error to PFL3 rate below. Nothing in v783 can set it - EPG at 150 Hz leaves PFL3 at 1.9 Hz
+# over the 12 cells a side and carries no heading (EPG driven left alone gives PFL3 L/R 8/5, right alone 0/5);
+# Delta7 is why (-1833 synapses onto PFL3 against EPG's +671), and silencing it wakes PFL3 bilaterally EQUAL
+# (28/34 Hz); the published goal cells FC2A/B/C reach 0-15 Hz (experiments/goal_steer.py, clause (d)).
+# What follows PFL3 is wiring, and it is exactly crossed: PFL3 left -> DNa02 right +258 synapses, PFL3 right ->
+# DNa02 left +238, both ipsilateral edges 0. It is the first steering channel here that is EVEN-HANDED - mirrored
+# bearing errors agree to 11-12%, against LC10d's 1.7x and LC10a's 3.1x and smell's left-only turn - and it
+# overrides a smell outright (DNa02 L-R +52 -> -71 with a 75 Hz goal the other way) but NOT the mote at the game's
+# own dose (+127 -> +75: the mote still wins). GOAL_DEAD is half the game's 45 degree heading step: inside it she is
+# already on the nearest heading she has, so PFL3 is silent.
+GOAL_TYPE, GOAL_MIN, GOAL_MAX = 'PFL3', 20.0, 75.0                      # Hz on the driven side: floor and ceiling
+GOAL_DEAD = math.radians(22.5)
+
+
+def goal_sides(err):
+    """PFL3 (left, right) Hz from the bearing error: the goal's map bearing minus her course, in radians, on the
+    y-down map, so -pi/2 is straight out to her LEFT (World.mote_sides' convention). A RULE - see GOAL_TYPE.
+
+    PFL3 is crossed, so a goal out to her left drives the RIGHT PFL3. Facing exactly away (+-pi) there is no side to
+    prefer: the wrap below turns her left at the floor rate, which leaves DNa02 at L-R +55 Hz, under TURN_HZ, so she
+    does not turn (measured, and predicted before measuring: experiments/goal_steer.py)."""
+    err = (err + math.pi) % (2 * math.pi) - math.pi
+    if abs(err) < GOAL_DEAD:
+        return 0.0, 0.0
+    hz = GOAL_MIN + (GOAL_MAX - GOAL_MIN) * abs(math.sin(err))
+    return (0.0, hz) if err < 0 else (hz, 0.0)
+
+
 SENSOR_TYPES = ['LB3c', 'LB3b', 'LB1e', WATER, *PEGS, 'LPLC2', MOTE_TYPE] + BITTER + TOUCH + FRUITY + MUSTY + VINEGAR
 CYAN, BLUE = '#00e5ff', '#3d8bff'
 FOOD_COLOUR = {'sugar': AMBER, 'salt': '#ffd60a', 'brine': '#ff8c1a', 'yeast': '#c89b5a', 'bitter': RED, 'water': BLUE}
@@ -224,6 +256,7 @@ class World:
         self.wind = None           # (direction it blows from, map radians like DIRS; speed 0..1), or None
         self.male = None          # {'pos': (x, y), 'heading': k} while a male courts her
         self.mote = None           # a small object circling her: its map bearing in radians, or None (see MOTE_TYPE)
+        self.goal = None           # a goal heading she holds: its map bearing in radians, or None (see GOAL_TYPE)
         self.fly = (self.w // 2, self.h // 2)
         self.level = 0             # 0 = the floor, k = self.surfaces[k - 1]
         self.flight = None         # while airborne: position, target, arc (see take_off)
@@ -395,6 +428,8 @@ class World:
             out[SAG] = SAG_HZ
         if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
             out[PC1D] = PC1D_HZ * self.anger
+        if self.goal is not None:                 # her goal is hers, not a sense: arousal doesn't scale it either
+            out[GOAL_TYPE + '@left'], out[GOAL_TYPE + '@right'] = self.goal_hz()
         return out
 
     def mote_sides(self):
@@ -404,6 +439,15 @@ class World:
         lat = math.cos(self.mote - math.atan2(hy, hx) + math.pi / 2)   # +1 = straight out to its left (y-down map)
         return (MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 + 0.5 * lat),
                 MOTE_FAR + (MOTE_NEAR - MOTE_FAR) * (0.5 - 0.5 * lat))
+
+    def goal_hz(self):
+        """How hard her goal drives each side's PFL3 (left, right) in Hz, from the bearing error alone - a RULE
+        (see GOAL_TYPE), the same shape as mote_sides. No goal: silent. She holds it by walking: her DNa02 turn
+        shrinks the error, which is the one steering loop in this game that closes."""
+        if self.goal is None:
+            return 0.0, 0.0
+        hx, hy = DIRS[self.heading]
+        return goal_sides(self.goal - math.atan2(hy, hx))
 
     def temp_levels(self):
         """How warm / cold / moist / dry each antenna feels (0..1 per side), from the strongest source of each kind."""
@@ -1537,6 +1581,26 @@ def check():
     assert abs(w.mote_sides()[0] - w.mote_sides()[1]) < 1e-9, w.mote_sides()
     w.react(0, 0)
     assert w.mote == MOTE_SPIN * CHUNK_MS / 1000, 'the mote moves (it circles her)'
+    w.reset()                                                        # the goal heading rule (see GOAL_TYPE)
+    w.asleep, w.pressure = False, 0.2
+    assert GOAL_TYPE + '@left' not in w.senses(), 'no goal by default'
+    w.heading, w.goal = 0, -math.pi / 2                              # facing +x, goal at -y: straight out to its left
+    sn = w.senses()
+    assert sn[GOAL_TYPE + '@right'] == GOAL_MAX and sn[GOAL_TYPE + '@left'] == 0, ('a goal out to her left drives '
+                                                                                   'the RIGHT PFL3: it is crossed', sn)
+    w.goal = math.pi / 2                                             # the other side, mirrored exactly
+    sn = w.senses()
+    assert sn[GOAL_TYPE + '@left'] == GOAL_MAX and sn[GOAL_TYPE + '@right'] == 0, sn
+    for deg in (0.0, -20.0, 20.0):                                   # on course, and inside GOAL_DEAD either way
+        w.goal = math.radians(deg)
+        assert w.goal_hz() == (0.0, 0.0), (deg, w.goal_hz())
+    for deg in (45, 90, 135):                                        # the rule itself is symmetric; the brain is not
+        w.goal = math.radians(deg)
+        l = w.goal_hz()
+        w.goal = math.radians(-deg)
+        assert l == w.goal_hz()[::-1] and GOAL_MIN <= max(l) <= GOAL_MAX, (deg, l, w.goal_hz())
+    w.goal = math.pi                                                 # facing exactly away: the floor, one side only
+    assert abs(max(w.goal_hz()) - GOAL_MIN) < 1e-9 and min(w.goal_hz()) == 0, w.goal_hz()
     print('lab world OK')
 
 

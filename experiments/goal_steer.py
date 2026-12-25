@@ -16,7 +16,8 @@ leave DNa02 at the game's old left bias. The published goal cells cannot do it e
 goal that sets it. The bearing-error -> PFL3 map below is a RULE, labelled one in the docstring, in the code, in
 lab.py and in the README.
 
-THE RULE (`goal_sides`, the only invented part, the same shape as lab.World.mote_sides): a goal bearing on the map,
+THE RULE (`lab.goal_sides`, the only invented part, the same shape as lab.World.mote_sides; it was
+written here and moved into the game once the clauses below held, so there is one copy of it): a goal bearing on the map,
 her course from her heading, the error between them, and
     PFL3 on one side = GOAL_MIN + (GOAL_MAX - GOAL_MIN) * |sin(error)|, the other side 0, nothing within GOAL_DEAD.
 The driven side is the one whose CROSSED output turns her toward the goal (PFL3 L -> DNa02 R, +258 synapses; PFL3 R ->
@@ -87,24 +88,11 @@ DNa02 left +238, both ipsilateral edges exactly 0, and PFL3 is 24 cells, 12 a si
 """
 import math
 
-# The RULE. Not wiring: see the caveat above. Kept here until the measurements say whether it belongs in the game.
-GOAL_TYPE = 'PFL3'
-GOAL_MIN, GOAL_MAX = 20.0, 75.0                     # Hz on the driven side, floor and ceiling of the registered band
-GOAL_DEAD = math.radians(22.5)                      # half the game's 45 degree heading step: inside it, on course
+import numpy as np
+from fastbrain import FastBrain, _seed, W_SYN
+# THE RULE lives in the game, so there is one copy of it: lab.goal_sides, beside the mote's own bearing rule.
+from lab import World, SENSOR_TYPES, TURN_HZ, FRUITY, GOAL_TYPE, GOAL_MIN, GOAL_MAX, goal_sides
 
-
-def goal_sides(err):
-    """PFL3 (left, right) Hz from the bearing error: the goal's map bearing minus her course, in radians, on the
-    y-down map, so -pi/2 is straight out to her LEFT - World.mote_sides' convention exactly. A RULE, not vision.
-
-    PFL3 is crossed (left -> the right DNa02), so a goal out to her left drives the RIGHT PFL3. Facing exactly away
-    (+-pi) the rule has no side to prefer; the wrap below turns her left at the floor rate, which is under TURN_HZ, so
-    she does not turn - see the docstring."""
-    err = (err + math.pi) % (2 * math.pi) - math.pi
-    if abs(err) < GOAL_DEAD:
-        return 0.0, 0.0
-    hz = GOAL_MIN + (GOAL_MAX - GOAL_MIN) * abs(math.sin(err))
-    return (0.0, hz) if err < 0 else (hz, 0.0)
 # the rule's own arithmetic, before any brain: symmetric by construction, so only the BRAIN can break clause (b)
 for _e in (45, 90, 135):
     assert goal_sides(math.radians(_e))[0] == goal_sides(math.radians(-_e))[1], _e
@@ -112,10 +100,6 @@ for _e in (45, 90, 135):
 assert goal_sides(0) == (0.0, 0.0) and goal_sides(math.radians(22)) == (0.0, 0.0), 'on course: PFL3 silent'
 assert goal_sides(math.radians(-90)) == (0.0, GOAL_MAX), 'goal out to her left -> the RIGHT PFL3 (crossed)'
 assert abs(max(goal_sides(math.pi)) - GOAL_MIN) < 1e-9, 'facing exactly away: the floor, and no side to prefer'
-
-import numpy as np
-from fastbrain import FastBrain, _seed, W_SYN
-from lab import World, SENSOR_TYPES, TURN_HZ, FRUITY
 
 SEEDS, MS = range(1, 9), 1000
 ERRS = (45, 90, 135)                                     # the game's 8-way heading, off course, both signs
