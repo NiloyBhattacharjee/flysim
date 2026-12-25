@@ -69,15 +69,17 @@ MOTE_TYPE, MOTE_NEAR, MOTE_FAR, MOTE_SPIN = 'LC10d', 1.0, 0.3, 0.6      # MOTE_S
 # turn; the two populations' bumps sit about +-90 degrees either side of the goal, so that difference runs with the
 # SINE of the bearing error. A RULE TWICE OVER: the goal is set from outside (the server's `goal` command), and so is
 # the map from bearing error to PFL3 rate below. Nothing in v783 can set it - EPG at 150 Hz leaves PFL3 at 1.9 Hz
-# over the 12 cells a side and carries no heading (EPG driven left alone gives PFL3 L/R 8/5, right alone 0/5);
+# over the 12 cells a side and carries no heading (EPG driven left alone gives PFL3 L/R 9/5, right alone 0/5);
 # Delta7 is why (-1833 synapses onto PFL3 against EPG's +671), and silencing it wakes PFL3 bilaterally EQUAL
-# (28/34 Hz); the published goal cells FC2A/B/C reach 0-15 Hz (experiments/goal_steer.py, clause (d)).
+# (27/32 Hz); the published goal cells FC2A/B/C reach 0-15 Hz (experiments/goal_steer.py, clause (d)).
 # What follows PFL3 is wiring, and it is exactly crossed: PFL3 left -> DNa02 right +258 synapses, PFL3 right ->
 # DNa02 left +238, both ipsilateral edges 0. It is the first steering channel here that is EVEN-HANDED - mirrored
 # bearing errors agree to 11-12%, against LC10d's 1.7x and LC10a's 3.1x and smell's left-only turn - and it
 # overrides a smell outright (DNa02 L-R +52 -> -71 with a 75 Hz goal the other way) but NOT the mote at the game's
-# own dose (+127 -> +75: the mote still wins). GOAL_DEAD is half the game's 45 degree heading step: inside it she is
-# already on the nearest heading she has, so PFL3 is silent.
+# own dose (+127 -> +75: the mote still wins). GOAL_DEAD is half the game's 45 degree heading step: inside it (or
+# exactly on it) she is already on the nearest heading she has, so PFL3 is silent. Unlike the mote's, this loop
+# CLOSES, and that is measured: with her heading free and a goal 100 degrees off course, her own DNa02 turn takes
+# the bearing error 100 -> 55 -> 10 degrees in 6 steps (300 ms) and then holds it there (sim.py self_check).
 GOAL_TYPE, GOAL_MIN, GOAL_MAX = 'PFL3', 20.0, 75.0                      # Hz on the driven side: floor and ceiling
 GOAL_DEAD = math.radians(22.5)
 
@@ -449,8 +451,8 @@ class World:
 
     def goal_hz(self):
         """How hard her goal drives each side's PFL3 (left, right) in Hz, from the bearing error alone - a RULE
-        (see GOAL_TYPE), the same shape as mote_sides. No goal: silent. Unlike the mote, this loop CLOSES, and that
-        is measured rather than hoped for: see GOAL_TYPE's note and sim.py self_check."""
+        (see GOAL_TYPE), the same shape as mote_sides. No goal: silent. Unlike the mote's, this loop CLOSES, and
+        that is measured, not hoped for: see GOAL_TYPE above and sim.py's self_check."""
         if self.goal is None:
             return 0.0, 0.0
         return goal_sides(self.goal_err())
