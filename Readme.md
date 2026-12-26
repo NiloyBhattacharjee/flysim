@@ -252,7 +252,7 @@ outweighs, or adds, up to 30% of sleep need. It's full at 0 Hz or 24 Hz. A cold 
 and keeps it asleep longer, and a warm one keeps it up. A cold spot lowers DN1a in a warm room, but at 35 C they stay above 24 Hz, where the vote is already full, so the
 fly stays just as awake. Outside the
 morning DN1a does nothing here: Alpert et al. found that their evening role is not simply "less DN1a, more sleep". In the
-game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~54 in a 35 C room and ~38 with a cold
+game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~53 in a 35 C room and ~40 with a cold
 spot under the fly. At 85% sleep need a calm fly stays awake at 25 C (vote ~0) and falls asleep at 15 C (vote -0.29).
 Asleep, its senses reach the brain at 30%, so warmth lifts DN1a less and wakes it only weakly.
 
