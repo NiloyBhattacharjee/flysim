@@ -435,6 +435,10 @@ assert trained == 1 and [round(v, 2) for v in value] == [-0.93, -0.94, -0.93], '
 assert (len(dn), len(reached['LH']), len(reached['MBON']), len(shared)) == (1312, 95, 37, 8), 'DN-level, not 30%'
 assert not any(i in shared for i in D32.values()), 'DNp32 is not one of the 8'
 assert [n for n, _ in SCENES if geo[n] > 0] == ['pain', 'feast', 'learn'] and round(max(geo.values()), 1) == 87.8
-assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0 and len(_on) == 1573 and len(_off) == 9227, 'the game side'
+assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0 and len(_on) == 1573 and len(_off) == 9227, \
+    'the game side: reachable in the shipped loop, and specific'
+assert [list(d32(dose[x])[0]) for x in (30.0, 45.0, 60.0, MID)] == [[39, 33, 23], [47, 46, 46], [54, 50, 54],
+                                                                   [59, 63, 60]], 'the dose ladder'
+assert _on[:, 0].max() == 80 > d32(tune['musty', HI])[0].max(), 'the loop is not a pure musty readout'
 print(f'\ndnp32 OK: the mushroom body is {100 * mb_share:.1f}% of this cell\'s input and {TRAIN_CHUNKS} punishments '
       f'moved it {trained:.0f} Hz.\n          What it does to her body is NOT in this dataset.')
