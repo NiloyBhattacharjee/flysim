@@ -505,6 +505,58 @@ What is added on top, and labelled as such in the game:
   overlap with fruity is CHOSEN (`lab.py:38` picks those receptors for exactly that), so musty is a pre-settled
   case and vinegar is the control that counts. One trap for anyone extending this: `FastBrain.probe()` swaps the
   learned weights for `w0`, so it is blind to learning -- the first pilot read a zero effect that way.
+- **With two smells in the air she only learns the louder one -- a PREDICTION OF THIS MODEL, not a replication,
+  and you cannot see it in the shipped scenes.** Read the caveats before the numbers. **Overshadowing is not
+  established in adult *Drosophila*** -- the one larval mixture study points the other way -- so this is a
+  falsifiable prediction of this wiring plus this teaching rule, not a result about flies. **`odor_values()`
+  scores each odour against a FIXED Kenyon-cell set, measured once by `probe()` at 80 Hz**, so "musty learned
+  -0.01" means *the Kenyon cells that define musty were not depressed*. That is the whole claim; it is not a
+  behavioural preference, nothing here gave a fly a choice between two smells, and it is not charted as one. The
+  receptor rates (`lab.SMELL_HZ`, 90 Hz at a source) and the teaching signal are **labelled rules**: no taste
+  reaches a dopamine cell in this model, so the punishment is handed straight to the plasticity. Seeds are
+  Poisson replicates of ONE brain (`enable_learning` runs once, `forget()` resets only the weights), so 3/3 means
+  "robust to the brain's noise". What *is* replicated is the mechanism: Lin, Bygrave, de Calignon, Lee &
+  Miesenboeck 2014 (Nature Neuroscience 17:559) show the giant APL neuron takes input from the whole Kenyon-cell
+  population and inhibits it back, keeping odour codes sparse and decorrelated. v783 has that loop -- APL is 2
+  cells, KC->APL +116,878 synapse-equivalents, APL->KC -98,654 over 5,194 edges onto 5,177 Kenyon cells -- and
+  what it does to a *mixture* is the new part. Four clauses were registered with falsifiers before anything was
+  measured (commit 0990b48); all four PASS. Everything below is from one run of `experiments/overshadow.py`.
+  **The result.** Musty 30 Hz alone lights **23** Kenyon cells, and a fruity 90 Hz background leaves **1 of the
+  23**. Punished 20 x 50 ms, musty alone reaches -0.13/-0.14/-0.09 and in that mixture **-0.01/-0.01/-0.01 while
+  fruity takes -0.82/-0.84/-0.84**. The bridge is countable: of musty's fixed 81-cell probe set, 20/24/18 cells
+  spike during training alone and **2/2/2** in the mixture. Clause (b), the control that says there was something
+  to lose, is the tight one -- seed 3 clears its registered 0.08 bar by 0.01.
+  **Graded, and mostly on the ratio.** Against fruity 90 Hz musty keeps 4% of its own Kenyon cells at musty 30
+  (ratio 0.33), 50% at 90 (1.00) and 66% at 150 (1.67); against fruity 150, 4% at musty 30 and 31% at musty 90.
+  *Mostly*, not entirely: held at ratio 1.00 the fraction still slides 65% -> 50% -> 45% as the pair goes
+  30+30 -> 90+90 -> 150+150 Hz, 20 points over a 5x change in level.
+  **It is APL, and silencing APL is not a clean rescue -- that half matters.** With both APL cells silenced the
+  mixture gives musty -0.24/-0.24/-0.20, and matched within each condition the fruity background costs musty 92%
+  of what it learns alone with APL on and **nothing** with APL off (against an APL-off alone value of
+  -0.22/-0.23/-0.20; 33/34/28 of musty's probe cells spike in training against 35/38/29 alone). But silencing APL
+  does not hand musty back its own code, it un-sparsens everything: the mixture goes from 264 Kenyon cells on to
+  **1,086**, and **vinegar and cva, which are not in the air in any arm, fall to -0.39 and -0.23** (against -0.09
+  and -0.06 with APL on). So APL is *necessary* for the masking; what comes back when you remove it is not shown
+  to be odour-specific.
+  **The control the pilot did not run, and the claim survives it.** The masking has to be specific to a *mixture*
+  and not to "a second loud input takes the Kenyon-cell budget". The mixture puts 209 x 30 + 290 x 90 = 32,370
+  cells x Hz on the receptors; the same total delivered as **more musty** is 154.9 Hz, and at 154.9 Hz **23 of
+  musty 30's 23 Kenyon cells survive**, against 1 of 23 under the fruity background -- while lighting *fewer*
+  cells overall (166 against the mixture's 264). Upstream the antennal lobe barely does it either: the mixture's
+  projection-neuron population rate is 82% and 90% of the sum of the parts, nothing like the 96% of musty's cells
+  that go. The winner is picked at the Kenyon-cell layer.
+  **And in the shipped scenes you cannot see it.** Measured before the screen line shipped: seven of the eight
+  scenes can never put two smells on her antennae at once, and the eighth that holds both -- *Learning test*,
+  with a musty poison and a fruity sugar -- still cannot, because the piles are 25 cells apart against a
+  `SMELL_RANGE` of 3.0, so **not one of the 1,248 cells she could stand on smells both**. Only *Mixed buffet*
+  can: over 6 seeds x 1200 chunks of the shipped loop, two smells reach her in 1,059 chunks of 7,200, lopsided in
+  499, with the teaching signal on in 449 -- which is when the line shows, 6.2% of that scene. **In all 449 the
+  quiet smell is 5.8-17.0 Hz** (median 9), and at 9 Hz musty lights **0** Kenyon cells on its own and trains to
+  +0.00 whether the loud smell is there or not. At game distances the quiet smell is not overshadowed, it is
+  under the Kenyon-cell threshold, so the line says which of the two it is showing and only claims the
+  prediction above `OVERSHADOW_MIN_HZ` (20 Hz, where musty first has cells of its own: 0 at 10, 8 at 20, 23 at
+  30). To see the prediction itself you have to place poison 3-4 cells from sugar she is eating -- which is what
+  the *Drowned out* mission asks for.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
