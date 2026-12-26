@@ -1191,21 +1191,34 @@ def innate_line(dnp32, musty_hz):
 
     WHAT DNp32 DOES TO THE BODY IS UNKNOWN. It has no synonym in v783 and the ventral nerve cord is not in this
     dataset, so this line says "a line its memory cannot touch" and NEVER a behaviour - not avoidance, not a
-    turn, not escape. It also carries NO DIRECTION: musty on the left antenna gives L54/R29 and on the right
-    L62/R26, the same left bias either way, so it cannot say where a smell came from (experiments/dnp32.py).
+    turn, not escape. It carries NO DIRECTION either: musty on the left antenna gives L54/R29 and on the right
+    L62/R26, so the bias LEANS the same way whichever antenna the smell is on (and is 40% larger for a smell on
+    the FAR antenna). The RATES are not the same - 54 Hz one way, 62 the other, a change a player can make by
+    moving the source - which is why the line claims only that it cannot say which side (experiments/dnp32.py).
+
+    THE REGISTERED LESION CLAUSE FAILED. "Silencing all KCs and all MBONs changes DNp32 by < 3 Hz in 3/3" came
+    out at 3.0 Hz in one seed of three for each, so clause (b) of experiments/dnp32.py is a FAIL and is left as
+    one. What this line rests on is the paired arm that is not registered: over 6 seeds x 10 s the two lesions
+    move this cell -0.2 Hz and +0.2 Hz, and the functional test that did pass is clause (c) - 20 punishments
+    that take musty's odor_value to -0.93 move DNp32 by 1 Hz. The 0.1% of synaptic weight is ANATOMY, and a
+    tiny synapse count can still matter functionally; it is the (c) result that says this one does not.
 
     MEASURED BEFORE IT SHIPPED (experiments/dnp32.py): over 3 shipped scenes x 3 seeds x 1,200 chunks, DNp32's
-    busier cell reaches DNP32_HZ in 148 of the 1,573 chunks with any musty on her antennae and in 0 of the 9,227
-    with none, so at this floor the line cannot fire on anything else. The other five shipped scenes have no
-    musty source at all and can never show it. The Hz it prints is NOT a pure musty readout: in the loop this
-    cell reaches 80 Hz, above anything 1 s of musty alone gives at the rates these scenes deliver, because other
-    senses reach it too. The wiring behind the claim: KC* -> DNp32 is +3 synapses over 3 edges and MBON* -> DNp32
-    +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto this cell."""
+    busier cell - which is what b.type_rate gives this function - reaches DNP32_HZ in 148 of the 1,573 chunks
+    with any musty on her antennae and in 0 of the 9,227 with none, so at this floor the line cannot fire on
+    anything else. The other five shipped scenes have no musty source at all and can never show it.
+    WHY THE LINE SAYS "not musty alone": that is ANATOMY, not a measured excess. 2,653 edges reach this cell and
+    most are not olfactory, so the rate is whatever everything reaching it does. Dose-matched, the loop shows no
+    excess at all - the 36 chunks at musty 55-66 Hz average 51.1 Hz against 52.7 Hz for musty 60 Hz alone from
+    rest - and the loop's 80 Hz peak is 4 spikes in 50 ms, the expected sampling peak of a cell in the 50s, not
+    evidence of extra drive. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges and
+    MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto it."""
     return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz with '
             f'musty {musty_hz:.0f} Hz at its antennae. All {KC_CELLS:,} Kenyon cells and all 96 MBONs together '
-            f'are 0.1% of that cell\'s input, and 20 punishments move it by 1 Hz. It reads the same whichever '
-            f'antenna the smell is on, and what it does to the body is unknown: this connectome stops at the '
-            f'neck.[/]')
+            f'are 0.1% of that cell\'s input, and 20 punishments move it by 1 Hz. That Hz is its busier cell '
+            f'under everything reaching it this instant, not musty alone. It leans the same way whichever '
+            f'antenna the smell is on, so it cannot say which side the smell came from, and what it does to the '
+            f'body is unknown: this connectome stops at the neck.[/]')
 
 
 class LabScreen(Screen):
@@ -1748,6 +1761,11 @@ def check():
     w.asleep = False
     innate = scr.explain(0.0, 0.0, DNP32_HZ)
     assert 'a line its memory cannot touch' in innate and 'stops at the neck' in innate, innate
+    # the caveats have to be in the STRING a player reads, not only in innate_line's docstring
+    assert 'busier cell under everything reaching it this instant, not musty alone' in innate, innate
+    assert 'leans the same way' in innate and 'cannot say which side' in innate, innate
+    # the one property this whole readout hangs on: DNp32 has no traced output, so no behaviour may be implied
+    assert not any(x in innate.lower() for x in ('avoid', 'escape', 'flee', 'turn away', 'reject')), innate
     assert 'DNp32' not in scr.explain(0.0, 0.0, DNP32_HZ - 1), 'under the floor it must not show'
     w.place(fx, fy, 'erase')
     w.place(fx + 3, fy, 'erase')

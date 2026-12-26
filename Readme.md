@@ -597,8 +597,10 @@ What is added on top, and labelled as such in the game:
   Read the caveats before the numbers. **DNp32 has no traced output here**: no synonym in v783, and the ventral
   nerve cord is not in this dataset, so everything below is about *an innate odour line* and never about
   avoidance, escape, a turn or any other behaviour. It also **carries no direction** -- musty on the left
-  antenna gives L54/R29 and on the right L62/R26, the same left bias either way -- so nothing here says which
-  side a smell came from. The receptor rates are a **labelled rule** (`lab.SMELL_HZ` and the receptor lists in
+  antenna gives L54/R29 and on the right L62/R26, so the bias **leans the same way either way** -- and is 39%
+  larger for a smell on the *far* antenna. The rates themselves are not the same (the busier cell reads 54 Hz
+  one way and 62 the other, a change a player can make by moving the source); what never reverses is the lean,
+  so nothing here says which side a smell came from. The receptor rates are a **labelled rule** (`lab.SMELL_HZ` and the receptor lists in
   lab.py); the wiring is everything downstream of the ORNs. Seeds are Poisson replicates of **one brain**, so
   3/3 means "robust to the brain's noise". And Dolan, Frechter, Bates, Dan, Huoviala, Roberts, Schlegel et al.
   2019 (eLife 8:e43079, doi:10.7554/eLife.43079), the paper this follows for the lateral horn as the
@@ -614,12 +616,21 @@ What is added on top, and labelled as such in the game:
   **The tuning.** 1 s from rest, musty 150 Hz gives the left cell **72/74/75 Hz** and fruity 150 Hz **2/4/3**;
   CO2 L40/41/40, vinegar L14/14/15, cVA and geosmin 0/0/0 on both sides. The receptor counts are the
   opportunity and do not explain the order -- fruity drives 290 ORNs to musty's 209 and gets 3 Hz.
-  **(b) fails, and the bar was the wrong instrument.** Silencing all 5,177 Kenyon cells moves the cell by
-  **3.0 Hz** in its worst seed and all 96 MBONs by 3.0 Hz, against a registered "< 3 Hz in 3/3" -- each fails
-  in 1 of 3 seeds, by one spike. DNp32 is one cell a side read over 1 s, so 1 Hz *is* one spike, and **the same
-  unlesioned condition spreads 4 Hz over 6 noise draws** (72/74/75/76/73/74). The bar was registered below the
-  noise floor of its own measurement; it is not moved now. The falsifier (> 5 Hz) is met by neither lesion nor
-  by both together (2.0 Hz), and what the clause was about stands on the wiring above instead.
+  **(b) fails, and the bar was registered below its instrument's resolution.** Silencing all 5,177 Kenyon cells
+  moves the **left** cell by **3.0 Hz** in its worst seed (>= 3 Hz in 1 of 3 seeds) and all 96 MBONs by 3.0 Hz
+  (1 of 3); the right cell moves at most 1.0 Hz. Against a registered "< 3 Hz in 3/3" each fails by one spike in
+  one seed. **The comparison is paired** -- same seed, same input spike train -- so that 3 Hz is not a redraw,
+  and an earlier version of this page argued it away with the spread over six *different* seeds, which is the
+  wrong null. Two things say what it is instead. It **does not add up**: KC* and MBON* silenced *together* move
+  the cell **less** (2.0 Hz) than either alone, which a systematic contribution cannot do. And the paired arm
+  with enough samples (not registered, and labelled so in the file): over **20 seeds x 1 s** the means are
+  KC* **+0.85 Hz** (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (4/20) and both +0.20 (2/20) -- while
+  **the unlesioned brain alone spans 5.0 Hz (71-76)** over those same seeds, which is the number the clause's
+  own falsifier calls "more than". Over **6 seeds x 10 s** the unlesioned span falls to 1.6 Hz and every effect
+  collapses with it: KC* **-0.18 Hz** (sd 0.35), MBON* -0.20, both +0.23. The clause's *substance* holds at
+  about 0.2 Hz; its *bar* did not survive its own instrument, and the verdict stays FAIL as registered. The
+  0.1% of synaptic weight above is **anatomy**, not the functional test -- a tiny synapse count can still matter
+  functionally, and what says this one does not is clause (c), which passed.
   **Learning moves her memory and not this line.** 20 x 50 ms of musty with punish=1.0 takes musty's
   `odor_value` from 0.00 to **-0.93/-0.94/-0.93** while DNp32 goes 72/74/75 -> 72/74/76 on the left and
   36/35/35 -> 35/34/35 on the right: **1 Hz** in the worst of six readings.
@@ -634,11 +645,15 @@ What is added on top, and labelled as such in the game:
   either -- and DNp32 is not one of the 8.
   **The game side ships a line, measured reachable before it shipped.** Five of the eight scenes have no musty
   source at all and can never show it. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
-  3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell reaches 40 Hz (`lab.DNP32_HZ`) in **148
-  of the 1,573 chunks with musty on her antennae and in 0 of the 9,227 with none** -- that zero is what lets a
-  line about musty be true at this floor. It is **not a pure musty readout**: in the loop the cell reaches
-  80 Hz, above anything 1 s of musty alone gives at the rates these scenes deliver, because other senses reach
-  it too, and `lab.innate_line` says so on the screen.
+  3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell -- the quantity the shipped gate actually
+  reads -- reaches 40 Hz (`lab.DNP32_HZ`) in **148 of the 1,573 chunks with musty on her antennae and in 0 of
+  the 9,227 with none**; that zero is what lets a line about musty be true at this floor. The line also tells
+  the player that the Hz is **its busier cell under everything reaching it that instant, not musty alone**, and
+  that is in the string on screen, not only in a docstring. That caveat is **anatomy** -- 2,653 edges reach the
+  cell and most are not olfactory -- and *not* a measured excess: dose-matched, the 36 chunks at musty 55-66 Hz
+  average **51.1 Hz against the ladder's 52.7 Hz** for musty 60 Hz alone from rest, i.e. none. An earlier
+  version of this page inferred the excess from the loop's 80 Hz peak, which is 4 spikes in a 50 ms chunk and
+  the expected sampling peak of a cell in the 50s -- that inference is withdrawn.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
