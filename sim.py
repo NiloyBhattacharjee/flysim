@@ -49,9 +49,10 @@ MISSIONS = [  # id, title, how, points
     ('sated', 'Full up', 'Feed it until it is full: its sugar neurons barely answer (an added hunger rule) and it stops eating.', 250),
     ('latch', 'Flip the feeding latch', 'In Brain mode, set the CB0216 latch with CB4149, watch it keep eating with no food, '
      'then reset it with DNg98.', 250),
-    ('overshadow', 'Drowned out', 'Put poison 3-4 cells from sugar she is eating: two smells reach her at once, '
-     'and only the louder one is learned (a PREDICTION of this model, see experiments/overshadow.py). Further off '
-     'and the quiet smell has no Kenyon cells to lose in the first place.', 250),
+    ('overshadow', 'Drowned out', 'Put poison exactly 3 cells from sugar she is eating: two smells reach her at '
+     'once, and only the louder one is learned (a PREDICTION of this model, see experiments/overshadow.py). It is '
+     'the only placement that works: closer and the two are not lopsided enough, further off and the quiet smell '
+     'has no memory to lose in the first place.', 250),
     ('left_right', 'Left vs right', 'In Brain mode, activate left then right taste neurons, with corrected wiring on and '
      'off: on the right, il3LN6, a pair of mis-signed GABA antennal-lobe neurons, spreads activity much further.', 250),
 ]
@@ -692,9 +693,9 @@ class Sim:
             'moonwalk': w.motor == 'back' and self.stim['mdn'] == 'on',
             'circle': w.turns >= 8,
             # the masking branch of lab.overshadow_line: two smells at a lopsided ratio, the quiet one still loud
-            # enough to HAVE Kenyon cells, and a teaching signal on. Measured unreachable in the shipped scenes
-            # (experiments/overshadow.py section (e): 0 of 7,200 chunks of feast), so the mission names the
-            # placement a player has to make.
+            # enough to HAVE a memory to lose, and a teaching signal on. Measured unreachable in the shipped
+            # scenes (experiments/overshadow.py section (e): 0 of 7,200 chunks of feast), so the mission names
+            # the one placement a player can make that reaches it - poison 3 cells from sugar under her feet.
             'overshadow': any(w.teaching()) and (w.smell_pair() or (0, 0, 0, 0))[3] >= OVERSHADOW_MIN_HZ,
             'sleep': w.asleep, 'deprive': w.pressure >= 1.2,
             'serenade': 'escape' in events and self.song > 0 and w.shadow is None and self.stim['gf'] != 'on',
@@ -745,10 +746,15 @@ class Sim:
         if 'seek_smell' in events and 'seek_smell' not in self.was.get('events', []):
             self.note_event('memory pulls it toward a good smell')
         # two smells at once and one much quieter: only the louder one is taught, so the note must not claim
-        # both (lab.overshadow_line, experiments/overshadow.py). At the distances this game produces the quiet
-        # one lights no Kenyon cells at all; at closer range the louder one takes the ones it has.
+        # both (lab.overshadow_line, experiments/overshadow.py). WHICH REASON depends on the rate, and the note
+        # carries both branches as the lab line does: above OVERSHADOW_MIN_HZ the quiet smell has a memory to
+        # lose and the louder one takes it (the registered prediction); below it, the quiet smell trains to
+        # +0.00 ALONE as well, so "beside it" would be false - it is her Kenyon-cell threshold, not masking.
         pair = w.smell_pair()
-        smell = (f'{pair[0]} only - {pair[2]} is too quiet at {pair[3]:.0f} Hz to be taught beside it' if pair
+        smell = ((f'{pair[0]} only - at {pair[3]:.0f} Hz {pair[2]} has Kenyon cells of its own and the louder '
+                  f'smell takes them (a PREDICTION of this model)' if pair[3] >= OVERSHADOW_MIN_HZ else
+                  f'{pair[0]} only - at {pair[3]:.0f} Hz {pair[2]} is down at her Kenyon-cell threshold and '
+                  f'teaches nothing with the louder smell OR without it') if pair
                  else ', '.join(w.odor_levels()) or 'no smell')
         if teach[0] and not self.was['teach'][0]:
             self.note_event(f'added teaching rule (reward): learning ({smell})')
@@ -1351,19 +1357,28 @@ def self_check():
     assert hz(fear, 'MN9') < 0.1 * hz(meal, 'MN9') and hz(fear, 'CB0553') < 0.1 * hz(meal, 'CB0553'), 'loom veto'
     assert hz(fear, 'CB0565') > hz(fear, 'CB0553') and hz(fear, 'DNp01') >= ESCAPE_HZ, 'the veto cell, and the jump'
     # the 'overshadow' mission, LAST so nothing above it moves (no probe, no RNG): sugar under her feet and
-    # poison 4 cells off, which is the MASKING branch of lab.overshadow_line. The shipped scenes never reach that
+    # poison 3 cells off, which is the MASKING branch of lab.overshadow_line. The shipped scenes never reach that
     # branch on their own (experiments/overshadow.py section (e): 0 of 7,200 chunks of feast), so it is checked
     # here, with the shipped condition and not a copy of it, to prove a player who places the two can reach it.
+    # 3 cells is the ONLY integer placement that reaches it, so the mission text names that and this pins it.
     s.command({'cmd': 'scene', 'name': 'roam'})
     fx, fy = s.world.fly
     s.world.place(fx, fy, 'sugar')
-    s.world.place(fx + 4, fy, 'bitter')
+    s.world.place(fx + 3, fy, 'bitter')
     loud, loud_hz, quiet, quiet_hz = s.world.smell_pair()
     s.check_missions([], 0.0)
     assert 'overshadow' in s.done, (s.world.smell_pair(), s.world.teaching())
     assert s.world.smell_pair(ratio=0.1) is None, 'and the gate is a gate: at ratio 0.1 this pair does not qualify'
+    prev = 3
+    for d, why in ((2, 'not lopsided enough'), (4, 'no memory left to lose')):
+        s.world.place(fx + prev, fy, 'erase')
+        s.world.place(fx + d, fy, 'bitter')
+        prev = d
+        p = s.world.smell_pair()
+        assert p is None or p[3] < OVERSHADOW_MIN_HZ, (d, p, why)   # the placements either side both miss
     print(f'overshadow mission: {loud} {loud_hz:.0f} Hz against {quiet} {quiet_hz:.0f} Hz, over OVERSHADOW_MIN_HZ '
-          f'({OVERSHADOW_MIN_HZ:.0f}), reward signal on -> the masking branch is reachable by hand')
+          f'({OVERSHADOW_MIN_HZ:.0f}), reward signal on -> the masking branch is reachable by hand, at 3 cells '
+          f'and only 3 (2 cells gives ratio 0.53, 4 cells gives 23.7 Hz)')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
