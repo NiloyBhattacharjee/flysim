@@ -76,7 +76,22 @@ UPSTREAM, the same reads: the mixture's ALPN population rate is 82% (musty 30 + 
 the sum of the parts, so the antennal lobe loses 18% and 10% of the sum - nothing like the 96% of musty's own
 Kenyon cells that go. The winner is picked at the Kenyon-cell layer.
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\overshadow.py      (about 50 s)
+(e) NOT REGISTERED, and A NEGATIVE RESULT FOR THE GAME, measured before the line shipped. Of the eight shipped
+    scenes, SEVEN can never put two smells on her antennae at once. 'learn' holds both a musty poison and a
+    fruity sugar, and still cannot: the two piles are 25 cells apart against SMELL_RANGE 3.0, so not one of the
+    1,248 cells she could stand on smells both. Only 'feast' can, and over 6 seeds x 1200 chunks of the shipped
+    loop it does in 1,059 chunks of 7,200, lopsided (ratio <= 0.35) in 499, with the teaching signal on in 449 -
+    which is when lab.overshadow_line shows, 6.2% of that scene and 0% of the other seven. BUT IN ALL 449 THE
+    QUIET SMELL IS BETWEEN 5.8 AND 17.0 Hz (median 9, against a loud 27-90), and at 9 Hz musty lights 0 Kenyon
+    cells ON ITS OWN: trained, it reads +0.00/+0.00/+0.00 in the mixture and +0.00/+0.00/+0.00 alone, while
+    fruity takes -0.62/-0.64/-0.67. So at the distances the shipped scenes produce, the quiet smell is not
+    overshadowed - it is under the Kenyon-cell threshold, with nothing to lose. The line therefore carries its
+    reason and switches on OVERSHADOW_MIN_HZ (20 Hz, where musty first has cells of its own: 0 at 10, 8 at 20,
+    23 at 30), and says in so many words when it is NOT showing the registered prediction. A player has to place
+    the two sources 3-4 cells apart to see that branch, which is what the 'overshadow' mission asks for and what
+    sim.py's self_check builds (fruity 88 Hz against musty 24).
+
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\overshadow.py      (about 6 minutes)
 """
 # Each clause: what it predicts, and what would falsify it. Measured on FastBrain(fix_smell=True,
 # wiring='il3LN6') with lab's own learning (enable_learning(ODOR_ORNS, rate=0.15)), seeds 1-3 as Poisson
@@ -194,12 +209,12 @@ print(f'\nv783 wiring this rests on: APL {len(b.groups["APL"])} cells '
       f'lab.SMELL_HZ = {SMELL_HZ} Hz, so every rate below is on the scale the game actually uses.')
 
 # ---- (d) the masking ladder, and the Kenyon-cell side of the matched-dose control
-LADDER = [(M_LOW, 0.0), (M_MID, 0.0), (M_HI, 0.0), (MATCHED, 0.0), (0.0, F_HI), (0.0, 150.0),
-          (M_LOW, F_HI), (M_LOW, 150.0), (M_MID, F_HI), (M_MID, 150.0), (M_HI, F_HI), (M_LOW, 30.0), (M_HI, 150.0)]
+LADDER = [(10.0, 0.0), (20.0, 0.0), (M_LOW, 0.0), (M_MID, 0.0), (M_HI, 0.0), (MATCHED, 0.0), (0.0, F_HI), (0.0, 150.0),
+          (M_LOW, F_HI), (M_LOW, 150.0), (M_MID, F_HI), (M_MID, 150.0), (M_HI, F_HI), (M_LOW, 30.0), (M_HI, 150.0), (10.0, F_HI), (20.0, F_HI)]
 APL_OFF = [(M_LOW, 0.0), (M_LOW, F_HI), (M_MID, 0.0), (M_MID, F_HI), (MATCHED, 0.0)]
 heard = {(m, f, True): listen(m, f) for m, f in LADDER}
 heard.update({(m, f, False): listen(m, f, silent=['APL']) for m, f in APL_OFF})
-alone = {m: heard[m, 0.0, True][0] for m in (M_LOW, M_MID, M_HI, MATCHED)}
+alone = {m: heard[m, 0.0, True][0] for m in (10.0, 20.0, M_LOW, M_MID, M_HI, MATCHED)}
 
 
 def keeps(m, f, apl=True):
@@ -382,3 +397,162 @@ print(f'\novershadow OK: musty 30 keeps {mk} of its {mn} Kenyon cells under frui
       f'dose-matched musty {MATCHED} Hz.\nTHIS IS A PREDICTION OF THIS MODEL. Overshadowing is not established in '
       'adult Drosophila, and odor_values() scores a fixed\nprobe-at-80-Hz Kenyon-cell set, not a behavioural '
       'preference.')
+
+# ---- (e) NOT REGISTERED: can the lab's line ever show? Measured in the shipped scenes BEFORE shipping it.
+# Item 28's lesson: a scene line that can only fire in conditions that never occur is worse than no line, and the
+# count of OPPORTUNITIES has to be printed next to the count of firings.
+import random
+import re
+
+import valence
+from lab import (World, SCENES, SPEEDS, TOUCH, ODOR_OF, OVERSHADOW_RATIO, OVERSHADOW_MIN_HZ,
+                 overshadow_line)
+
+WALK_S = dict(SPEEDS)['normal']                  # the lab's own walker: one step per 0.12 s
+LOOP_SEEDS = range(1, 7)
+CHUNKS = 1200                                    # 60 s of her life per seed
+# candidate (ratio, floor Hz) gates. The one lab.py ships is (OVERSHADOW_RATIO, 0): the floor picks which
+# BRANCH of overshadow_line is true, it does not gate the line, because gating on it would never fire.
+CAND = ((0.5, 0.0), (OVERSHADOW_RATIO, 0.0), (OVERSHADOW_RATIO, OVERSHADOW_MIN_HZ),
+        (OVERSHADOW_RATIO, 30.0), (0.25, 30.0))
+val = valence.load()
+hz = lambda r, t: float(r[b.groups[t]].max())
+
+
+def pair(w):
+    """The lab's OWN reader, so the counts below are the shipped line's: World.smell_pair, each smell as the
+    louder antenna's receptor rate in Hz. ratio=1.0 takes the gate off, so `gated` can sweep it."""
+    return w.smell_pair(ratio=1.0)
+
+
+def gated(p, ratio, floor):
+    return p is not None and p[3] <= ratio * p[1] and p[3] >= floor
+
+
+def reach(w):
+    """Every cell of the arena she could stand on, and what she would smell there. This is the GEOMETRIC
+    opportunity: with one odour source kind in the scene it is empty whatever she does."""
+    keep, at = w.fly, []
+    for y in range(w.h):
+        for x in range(w.w):
+            w.fly = (x, y)
+            at.append(pair(w))
+    w.fly = keep
+    return at
+
+
+def play(scene, seed, chunks):
+    """The lab's own loop (LabScreen.run_brain + after_chunk + its 0.12 s walker) on a shipped scene, every field
+    read AFTER react() exactly as explain() reads them. The brain LEARNS here, as it does in the game."""
+    w = World()
+    random.seed(seed)                            # scene layout, react(), the walker: all the global RNG
+    w.scene(scene)
+    _seed(seed)
+    b.forget()
+    b.rest()
+    rows, walked, hurt = [], 0.0, 0.0
+    for k in range(chunks):
+        while walked <= k * CHUNK_MS / 1000:
+            w.step()
+            walked += WALK_S
+        teach = w.teaching()
+        r = b.live_step(w.senses(), CHUNK_MS, *teach)
+        lvl = lambda key: r[val[key]].mean() / float(val[key + '_ref'])
+        hurt += 0.35 * (min(1.0, max(lvl('pain_bitter'), lvl('pain_threat'))) - hurt)
+        w.react(hz(r, 'MN9'), hz(r, 'DNp01'), max(hz(r, t) for t in TOUCH), hurt, b.odor_values())
+        rows.append((pair(w), teach))
+    return rows
+
+
+print(f'\n(e) NOT REGISTERED: how often could a line about this actually show? First the GEOMETRY of each shipped '
+      f'scene -\n    every cell she could stand on, seed 1 (feast is laid out at random, so it is meaned over '
+      f'{len(LOOP_SEEDS)} seeds).')
+geo, runnable = {}, []
+for name, _ in SCENES:
+    cells, kinds = [], set()
+    for s in LOOP_SEEDS:
+        w = World()
+        random.seed(s)
+        w.scene(name)
+        kinds |= {ODOR_OF[v[0]] for v in w.items.values() if v[0] in ODOR_OF}
+        cells.append(reach(w))
+        if name != 'feast':
+            break
+    n = len(cells[0])
+    geo[name] = two = np.mean([sum(p is not None for p in c) for c in cells])
+    if two:
+        runnable.append(name)
+    print(f'    {name:10s} {len(kinds)} odour kind(s) in it: {two:6.1f} of {n} cells give her two smells at once'
+          + ('' if not two else '   ' + '  '.join(
+              f'ratio<={r:.2f}' + (f',>={fl:.0f}Hz' if fl else '') + ': '
+              f'{np.mean([sum(gated(p, r, fl) for p in c) for c in cells]):5.1f}' for r, fl in CAND)))
+
+print(f'\n    then the SHIPPED LOOP on the scenes the geometry allows ({", ".join(runnable) or "none"}): '
+      f'{len(LOOP_SEEDS)} seeds x {CHUNKS} chunks of 50 ms each,\n    walking on, react() in the loop, the brain '
+      f'learning as it does in the game.')
+loop = {}
+for name in runnable:
+    rows = [r for s in LOOP_SEEDS for r in play(name, s, CHUNKS)]
+    loop[name] = rows
+    tot = len(rows)
+    print(f'    {name:10s} two smells at once in {sum(p is not None for p, _ in rows):5d} of {tot} chunks, '
+          f'with the teaching signal on in {sum(p is not None and any(t) for p, t in rows):5d}')
+    for r, fl in CAND:
+        on = [(p, t) for p, t in rows if gated(p, r, fl)]
+        print(f'        ratio <= {r:.2f}' + (f' and the quiet one >= {fl:.0f} Hz' if fl else '              ')
+              + f': {len(on):5d} chunks ({100 * len(on) / tot:5.2f}%), teaching on in {sum(any(t) for _, t in on):5d}'
+              + (f', quiet smell {min(p[3] for p, _ in on):4.1f}-{max(p[3] for p, _ in on):5.1f} Hz against a loud '
+                 f'{min(p[1] for p, _ in on):5.1f}-{max(p[1] for p, _ in on):5.1f}' if on else ''))
+b.forget()
+
+# ---- at the rates the GAME actually produces: is there anything left to mask, and anything left to learn?
+# The gate below is the one lab.py ships. The floor candidates above are printed because they LOOK sensible and
+# are not: when the ratio is lopsided in the shipped scene the quiet smell never reaches 20 Hz, so a line gated
+# on "the quiet one is at least 20 Hz" could never display at all.
+gate = [p for p, _ in loop.get('feast', []) if gated(p, OVERSHADOW_RATIO, 0.0)]
+quiet, loud = (float(round(np.median([p[k] for p in gate]))) for k in (3, 1))
+print(f'\n    the median pair behind that gate is a quiet {quiet:.0f} Hz against a loud {loud:.0f} Hz. Measured at '
+      f'those rates\n    (musty quiet, fruity loud - in the scene either can be the quiet one), same brain, same '
+      f'seeds, {TRAIN_CHUNKS} x {CHUNK_MS} ms of punish=1.0:')
+g_alone, g_mix = listen(quiet, 0.0)[0], listen(quiet, loud)[0]
+g_val, g_hit = taught(quiet, loud)
+a_val, a_hit = taught(quiet, 0.0)
+print(f'    musty {quiet:.0f} Hz alone lights {int(g_alone.sum())} Kenyon cells and keeps '
+      f'{int((g_alone & g_mix).sum())} of them under fruity {loud:.0f} Hz '
+      f'(the mixture lights {int(g_mix.sum())} in all).\n    Trained: musty alone '
+      + '/'.join(f'{v["musty"]:+.2f}' for v in a_val) + ', in the mixture '
+      + '/'.join(f'{v["musty"]:+.2f}' for v in g_val) + ', while fruity takes '
+      + '/'.join(f'{v["fruity"]:+.2f}' for v in g_val) + '. Of musty\'s fixed probe set, '
+      + '/'.join(f'{h[0]}' for h in a_hit) + ' cells spike in training alone and '
+      + '/'.join(f'{h[0]}' for h in g_hit) + ' in the mixture.')
+# the order check: listen() and taught() re-seed per arm, so running them AFTER the shipped loop must change nothing
+assert (listen(M_LOW, 0.0)[0] == alone[M_LOW]).all(), 'the arms above are order-independent'
+b.forget()
+
+# the shipped line's own count, and which of its two branches the shipped scenes can actually show
+shown = [p for p, t in loop.get('feast', []) if gated(p, OVERSHADOW_RATIO, 0.0) and any(t)]
+mask_branch = [p for p in shown if p[3] >= OVERSHADOW_MIN_HZ]
+print(f'\n    THE SHIPPED LINE (lab.overshadow_line: two smells, ratio <= {OVERSHADOW_RATIO}, a teaching signal '
+      f'on) shows in {len(shown)} of\n    {len(loop.get("feast", []))} chunks of feast '
+      f'({100 * len(shown) / max(len(loop.get("feast", [])), 1):.1f}%) and in 0 of the other seven shipped scenes, '
+      f'which cannot put two\n    smells on her at once at all. Of those {len(shown)} showings, '
+      f'{len(mask_branch)} take its MASKING branch (the quiet smell at or over\n    '
+      f'{OVERSHADOW_MIN_HZ:.0f} Hz, where it has Kenyon cells to lose) and {len(shown) - len(mask_branch)} take '
+      f'its THRESHOLD branch. A player has to place the two\n    sources 3-4 cells apart by hand to see the '
+      f'registered prediction, and the line says which of the two it is showing, every time.')
+print('    the line at the median shipped pair reads:\n      '
+      + re.sub(r'\[/?[^\]]*\]', '', overshadow_line('fruity', loud, 'musty', quiet)))
+
+assert [round(geo[n], 1) for n, _ in SCENES] == [0.0, 0.0, 0.0, 0.0, 0.0, 148.2, 0.0, 0.0], 'only feast, and learn'
+assert geo['learn'] == 0.0, "'learn' holds both odours and NOT ONE cell smells both: the piles are 25 apart"
+assert len(loop) == 1 and len(loop['feast']) == 7200 and sum(p is not None for p, _ in loop['feast']) == 1059
+assert len(shown) == 449 and mask_branch == [], 'the shipped scenes only ever show the threshold branch'
+assert (quiet, loud) == (9.0, 64.0) and int(g_alone.sum()) == 0 and int(g_mix.sum()) == 184, 'the median pair'
+assert [round(v['musty'], 2) for v in g_val] == [0.0] * 3 == [round(v['musty'], 2) for v in a_val], \
+    'at the median shipped pair the quiet smell learns nothing with the loud one OR without it'
+assert [round(v['fruity'], 2) for v in g_val] == [-0.62, -0.64, -0.67], 'while the loud one is taught'
+assert int(alone[20.0].sum()) == 8 and keeps(20.0, F_HI) == (0, 8) and int(alone[10.0].sum()) == 0, \
+    'OVERSHADOW_MIN_HZ sits where musty first has Kenyon cells of its own'
+print(f'\novershadow (e) OK: the line shows in {len(shown)} of 7,200 chunks of feast and never in the other seven '
+      f'scenes;\nin the shipped scenes the quiet smell NEVER clears {OVERSHADOW_MIN_HZ:.0f} Hz at a lopsided '
+      'ratio, so only its threshold branch is reachable without hand-placed food.')

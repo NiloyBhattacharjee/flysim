@@ -49,6 +49,14 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 # on their own; FlyWire labels ORNs by the antenna they come from, and their extra ipsilateral output
 # (Gaudry et al. 2013) is already in the wiring, so the model adds no bias of its own.
 ANTENNA = 0.075
+# OVERSHADOWING, A PREDICTION OF THIS MODEL AND NOT ESTABLISHED IN ADULT DROSOPHILA (experiments/overshadow.py).
+# When two smells reach her at once the louder one's Kenyon cells silence the quieter one's through APL feedback
+# (Lin et al. 2014's sparsening loop, which v783 has: KC->APL +116,878 synapse-equivalents, APL->KC -98,654). It
+# runs on the RATIO: musty keeps 4% of its own Kenyon cells beside fruity 90 Hz at musty 30, 50% at musty 90 and
+# 66% at musty 150, so a line only claims it below OVERSHADOW_RATIO. Below OVERSHADOW_MIN_HZ there is nothing to
+# take: musty alone lights 0 Kenyon cells at 10 Hz, 8 at 20 and 23 at 30. IN THE SHIPPED SCENES ONLY THE QUIET
+# BRANCH EVER SHOWS - see overshadow_line.
+OVERSHADOW_RATIO, OVERSHADOW_MIN_HZ, KC_CELLS = 0.35, 20.0, 5177     # KC_CELLS: v783 Kenyon cells
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
 PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg GRNs (yeast)
 # object fixation. LC10 visual projection neurons answer to a small moving object; silencing them abolishes a male's
@@ -457,6 +465,11 @@ class World:
         at = lambda ax, ay, o: max((math.exp(-math.hypot(x - ax, y - ay) / SMELL_RANGE) for x, y in self.odor_spots(o)),
                                    default=0.0)
         return {o: (at(fx + lx, fy + ly, o), at(fx - lx, fy - ly, o)) for o in self.odor_levels()}
+
+    def smell_pair(self, ratio=OVERSHADOW_RATIO):
+        """The two loudest smells at her antennae, each as the louder antenna's own receptor rate (see
+        smell_pair; None unless the quieter one is at or below `ratio` of the louder)."""
+        return smell_pair({o: max(lr) for o, lr in self.odor_sides().items()}, ratio)
 
     def odor_source(self, odor):
         fx, fy = self.fly
@@ -1034,6 +1047,16 @@ class Arena(Widget):
         return out
 
 
+def smell_pair(levels, ratio=OVERSHADOW_RATIO):
+    """The two loudest smells reaching her now, in receptor Hz: (loud, loud Hz, quiet, quiet Hz) - or None if
+    fewer than two reach her, or the quieter one is not far enough below the louder one for the masking measured
+    in experiments/overshadow.py to apply (see OVERSHADOW_RATIO, which `ratio` defaults to)."""
+    lv = sorted(levels.items(), key=lambda kv: -kv[1])
+    if len(lv) < 2 or lv[1][1] > ratio * lv[0][1]:
+        return None
+    return lv[0][0], SMELL_HZ * lv[0][1], lv[1][0], SMELL_HZ * lv[1][1]
+
+
 def spark(values, top):
     bars = ' ▁▂▃▄▅▆▇█'
     top = max(top, 1e-9)
@@ -1070,6 +1093,34 @@ SCENE_NOTE = {
              'Run the scene again: its mushroom body remembers, and it turns away from the musty smell.',
 }
 TOOLS = [('rock', 'rock'), ('glass', 'glass'), ('sugar', 'sugar'), ('bitter', 'poison'), ('erase', 'erase')]
+
+
+def overshadow_line(loud, loud_hz, quiet, quiet_hz):
+    """What the screen says when two smells reach her at once, at a lopsided ratio, while a teaching signal is on.
+
+    MEASURED BEFORE IT SHIPPED (experiments/overshadow.py, section (e)): of the eight shipped scenes only 'feast'
+    can ever put two smells on her antennae at once. 'learn' has both a musty poison and a fruity sugar in it, but
+    the two piles are 25 cells apart and SMELL_RANGE is 3.0, so NOT ONE of the 1,248 cells she could stand on
+    smells both - that scene can never show this line. In 'feast', over 6 seeds x 1200 chunks of the shipped loop,
+    two smells reach her in 1,059 chunks of 7,200, the ratio is at or below OVERSHADOW_RATIO in 499 of them, and
+    the teaching signal is on in 449 of those - which is when this line shows, 6.2% of that scene.
+
+    AND IN EVERY ONE OF THOSE 449 THE QUIET SMELL IS UNDER OVERSHADOW_MIN_HZ (5.8-17.0 Hz, median 9, against a
+    loud 27-90). At 9 Hz the quiet smell lights 0 Kenyon cells ON ITS OWN, so in the shipped scenes there is
+    nothing for the loud smell to take and the quiet branch below is the only one a player sees without placing
+    the two sources by hand 3-4 cells apart. That is why this line carries the reason and not just the claim: the
+    conclusion ("only the louder smell is learned") is the same either way, but at game distances it is her
+    Kenyon-cell threshold doing it, not APL. The masking branch is the registered prediction; the threshold branch
+    is what the shipped game shows. Both are measured, neither is dressed as the other."""
+    why = (f'and here it is NOT the overshadowing prediction doing it: at {quiet_hz:.0f} Hz the {quiet} smell is '
+           f'under her Kenyon-cell threshold, lighting none of her {KC_CELLS:,} Kenyon cells even on its own, so '
+           f'there is nothing of it to teach with or without the louder smell'
+           if quiet_hz < OVERSHADOW_MIN_HZ else
+           f'- a PREDICTION of this model, not established in real flies: at {quiet_hz:.0f} Hz the {quiet} smell '
+           f'does have Kenyon cells of its own and the louder smell takes them (musty 20 Hz keeps 0 of its 8 '
+           f'beside fruity 90 Hz, musty 30 Hz 1 of its 23)')
+    return (f'[{GREEN}]Two smells reach it at once ({loud} {loud_hz:.0f} Hz, {quiet} {quiet_hz:.0f} Hz) and only '
+            f'the louder one is being learned[/] [{DIM}]{why} (experiments/overshadow.py).[/]')
 
 
 def threat_line(eat, loom_drive):
@@ -1296,6 +1347,9 @@ class LabScreen(Screen):
         elif w.doing.startswith('following the'):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means food, so it heads toward it.[/]')
         reward, punish = self.teach
+        pair = w.smell_pair()
+        if pair and (reward or punish):     # two smells, lopsided, and the dopamine is on: see overshadow_line
+            lines.append(overshadow_line(*pair))
         if punish:
             lines.append(f'[{RED}]Punishment dopamine fires: it is learning that the smell around it means pain.[/]')
         elif reward and w.odor_levels():
@@ -1575,6 +1629,34 @@ def check():
     assert abs(w.mote_sides()[0] - w.mote_sides()[1]) < 1e-9, w.mote_sides()
     w.react(0, 0)
     assert w.mote == MOTE_SPIN * CHUNK_MS / 1000, 'the mote moves (it circles her)'
+    # overshadowing: both branches of overshadow_line, through explain() itself, and the cases it must NOT fire in.
+    # New blocks go at the END of check() so nothing above moves (its figures are quoted in the README).
+    w.reset()
+    w.hunger, w.thirst, w.asleep, w.pressure = HUNGER_START, THIRST_START, False, 0.2
+    fx, fy = w.fly
+    w.place(fx, fy, 'sugar')                                     # under her feet: fruity at the full SMELL_HZ
+    assert w.smell_pair() is None, 'one smell is not a pair'
+    scr = LabScreen.__new__(LabScreen)
+    scr.world, scr.joy, scr.hurt, scr.flash, scr.teach = w, 0.0, 0.0, '', w.teaching()
+    scr.hist, scr.scene_note = {}, SCENE_NOTE['feast']
+    assert scr.teach == (1.0, 0.0), 'her feet are on sugar, so the reward teaching signal is on'
+    w.place(fx + 4, fy, 'bitter')                                # 4 cells off: musty at 90 x exp(-4/3) = 23.7 Hz
+    loud, loud_hz, quiet, quiet_hz = w.smell_pair()
+    assert (loud, quiet) == ('fruity', 'musty') and quiet_hz / loud_hz <= OVERSHADOW_RATIO, w.smell_pair()
+    assert quiet_hz >= OVERSHADOW_MIN_HZ, (quiet_hz, 'the masking branch needs Kenyon cells to take')
+    masked = scr.explain(100.0, 0.0)
+    assert 'only the louder one is being learned' in masked and 'PREDICTION of this model' in masked, masked
+    assert 'musty 30 Hz 1 of its 23' in masked and 'Kenyon-cell threshold' not in masked, masked
+    scr.teach = (0.0, 0.0)                                       # no dopamine: nothing is being learned, so no line
+    assert 'only the louder one' not in scr.explain(100.0, 0.0), 'the line needs a teaching signal'
+    scr.teach = w.teaching()
+    w.place(fx + 4, fy, 'erase')
+    w.place(fx + 8, fy, 'bitter')                                # 8 cells off: musty 6.3 Hz, no Kenyon cells at all
+    assert w.smell_pair()[3] < OVERSHADOW_MIN_HZ, w.smell_pair()
+    thin = scr.explain(100.0, 0.0)
+    assert 'NOT the overshadowing prediction doing it' in thin and 'Kenyon-cell threshold' in thin, thin
+    assert f'none of her {KC_CELLS:,} Kenyon cells' in thin and 'PREDICTION of this model' not in thin, thin
+    assert 'of its 23' not in thin, 'the masking branch must not claim cells that are not there'
     print('lab world OK')
 
 
