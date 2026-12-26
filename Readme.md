@@ -507,8 +507,11 @@ What is added on top, and labelled as such in the game:
   learned weights for `w0`, so it is blind to learning -- the first pilot read a zero effect that way.
 - **With two smells in the air she only learns the louder one -- a PREDICTION OF THIS MODEL, not a replication,
   and you cannot see it in the shipped scenes.** Read the caveats before the numbers. **Overshadowing is not
-  established in adult *Drosophila*** -- the one larval mixture study points the other way -- so this is a
-  falsifiable prediction of this wiring plus this teaching rule, not a result about flies. **`odor_values()`
+  established in adult *Drosophila***, and the one larval mixture study points the other way: Chen, Mishra,
+  Gläss & Gerber 2017 (Frontiers in Psychology 8:1923, doi:10.3389/fpsyg.2017.01923) trained larvae on binary
+  mixtures and found the *minor* component weighted more than linearly, the opposite of a louder odour drowning
+  a quieter one. So this is a falsifiable prediction of this wiring plus this teaching rule, not a result about
+  flies. **`odor_values()`
   scores each odour against a FIXED Kenyon-cell set, measured once by `probe()` at 80 Hz**, so "musty learned
   -0.01" means *the Kenyon cells that define musty were not depressed*. That is the whole claim; it is not a
   behavioural preference, nothing here gave a fly a choice between two smells, and it is not charted as one. The
@@ -525,7 +528,8 @@ What is added on top, and labelled as such in the game:
   23**. Punished 20 x 50 ms, musty alone reaches -0.13/-0.14/-0.09 and in that mixture **-0.01/-0.01/-0.01 while
   fruity takes -0.82/-0.84/-0.84**. The bridge is countable: of musty's fixed 81-cell probe set, 20/24/18 cells
   spike during training alone and **2/2/2** in the mixture. Clause (b), the control that says there was something
-  to lose, is the tight one -- seed 3 clears its registered 0.08 bar by 0.01.
+  to lose, is the tight one -- the raw values are -0.130/-0.137/-0.086, so the tightest seed clears its
+  registered 0.08 bar by **0.006**, and that margin is the whole of it.
   **Graded, and mostly on the ratio.** Against fruity 90 Hz musty keeps 4% of its own Kenyon cells at musty 30
   (ratio 0.33), 50% at 90 (1.00) and 66% at 150 (1.67); against fruity 150, 4% at musty 30 and 31% at musty 90.
   *Mostly*, not entirely: held at ratio 1.00 the fraction still slides 65% -> 50% -> 45% as the pair goes
@@ -536,31 +540,58 @@ What is added on top, and labelled as such in the game:
   -0.22/-0.23/-0.20; 33/34/28 of musty's probe cells spike in training against 35/38/29 alone). But silencing APL
   does not hand musty back its own code, it un-sparsens everything: the mixture goes from 264 Kenyon cells on to
   **1,086**, and **vinegar and cva, which are not in the air in any arm, fall to -0.39 and -0.23** (against -0.09
-  and -0.06 with APL on). So APL is *necessary* for the masking; what comes back when you remove it is not shown
-  to be odour-specific.
+  and -0.06 with APL on). The ordering is what guts the clause: **vinegar, which is in the air in no arm, is
+  taught 1.6-2.0x more strongly than the "recovered" musty that is in the air**, and cva about as strongly. So
+  APL is *necessary* for the masking, and clause (c) cannot tell a recovery of musty's own code from global
+  disinhibition. It passes as registered and the pass is nearly empty.
   **The control the pilot did not run, and the claim survives it.** The masking has to be specific to a *mixture*
   and not to "a second loud input takes the Kenyon-cell budget". The mixture puts 209 x 30 + 290 x 90 = 32,370
   cells x Hz on the receptors; the same total delivered as **more musty** is 154.9 Hz, and at 154.9 Hz **23 of
   musty 30's 23 Kenyon cells survive**, against 1 of 23 under the fruity background -- while lighting *fewer*
-  cells overall (166 against the mixture's 264). Upstream the antennal lobe barely does it either: the mixture's
-  projection-neuron population rate is 82% and 90% of the sum of the parts, nothing like the 96% of musty's cells
-  that go. The winner is picked at the Kenyon-cell layer.
+  cells overall (166 against the mixture's 264).
+  **Where the winner is picked, measured on the channel and not on the population.** A projection-neuron
+  population *sum* survives musty's channel being crushed and fruity's boosted by as much, so it cannot locate
+  anything; each odour's **own** channel can. Of the ALPN cells musty 30 alone drives in >= 2 of 3 seeds, **32 of
+  33 are still on in the mixture (97%), carrying 89.3% of their alone rate**; musty 90, 37 of 40 (92%) at 102.2%;
+  fruity 90's own channel 50 of 53 (94%) at 102.0%. Each odour reaches the mushroom body nearly intact while 96%
+  of musty's own Kenyon cells go, so the winner is picked at the Kenyon-cell layer. The population sum is printed
+  too and **does not reproduce the registered pilot's 90-96%**: it reads 82% (musty 30 + fruity 90) and 90%
+  (90 + 90), and leaving the WEDPN auditory family in moves it by at most a point (82% / 89%), so that exclusion
+  is not the explanation -- the musty-30 arm is simply below the pilot's range, and no conclusion rests on it.
+  **The pair is chosen, and here is the control for that.** `lab.py:38` picks the musty receptors for near-zero
+  Kenyon-cell overlap with fruity, so every figure above is for one hand-picked pair -- the same caveat the Hige
+  bullet carries. Run the same masking against vinegar, which was *not* chosen for it, at 483.3 Hz on its 54
+  receptor cells (the same cells x Hz as the fruity background): musty 30 keeps **2 of its 23** Kenyon cells, so
+  the masking generalises past the pair. The learned value does not -- it reads -0.062 rather than -0.009,
+  because vinegar's own cells sit inside musty's fixed 81-cell probe set.
   **And in the shipped scenes you cannot see it.** Measured before the screen line shipped: seven of the eight
-  scenes can never put two smells on her antennae at once, and the eighth that holds both -- *Learning test*,
-  with a musty poison and a fruity sugar -- still cannot, because the piles are 25 cells apart against a
-  `SMELL_RANGE` of 3.0, so **not one of the 1,248 cells she could stand on smells both**. Only *Mixed buffet*
-  can: over 6 seeds x 1200 chunks of the shipped loop, two smells reach her in 1,059 chunks of 7,200, lopsided in
-  499, with the teaching signal on in 449 -- which is when the line shows, 6.2% of that scene. **In all 449 the
-  quiet smell is 5.8-17.0 Hz** (median 9), and at 9 Hz musty lights **0** Kenyon cells on its own and trains to
-  +0.00 whether the loud smell is there or not. At game distances the quiet smell is not overshadowed, it is
-  down at the Kenyon-cell threshold, so the line says which of the two it is showing and only claims the
-  prediction above `OVERSHADOW_MIN_HZ` (20 Hz, where musty first has cells of its own). The two odours do **not**
-  share one threshold -- fruity has 290 receptor cells to musty's 209 and lights 0 / 2 / 7 / 25 Kenyon cells
-  alone at 5 / 10 / 15 / 20 Hz against musty's 0 / 0 / 1 / 8 -- so the quiet branch says "down at her threshold"
-  with both ladders in it rather than "none", which would be false whenever fruity is the quiet one. Measured
-  both ways round at the median shipped pair (9 Hz against 64): the quiet smell trains to +0.00 either way while
-  the loud one takes -0.62 to -0.75. To see the prediction itself you have to place poison 3-4 cells from sugar
-  she is eating -- which is what the *Drowned out* mission asks for.
+  scenes can never put two smells on her antennae at once. *Learning test* is one of those seven -- it holds
+  both a musty poison and a fruity sugar and still cannot, because the piles are 25 cells apart against a
+  `SMELL_RANGE` of 3.0, so **not one of the 1,248 cells she could stand on smells both**. The eighth, *Mixed
+  buffet*, is the one that can: over 6 seeds x 1200 chunks of the shipped loop, two smells reach her in 1,059
+  chunks of 7,200, lopsided in 524, with the teaching signal on in 453 -- which is when the line shows, 6.3% of
+  that scene. **In all 453 the quiet smell is 5.8-22.9 Hz** (median 10, computed over those 453 and not over the
+  524), and at 10 Hz musty lights **0** Kenyon cells on its own and trains to +0.00 whether the loud smell is
+  there or not. At game distances the quiet smell is not overshadowed, it is down at the Kenyon-cell threshold,
+  so the line says which of the two it is showing and only claims the prediction above `OVERSHADOW_MIN_HZ`.
+  **That floor is justified by a memory, not by a cell count.** Musty 20 Hz alone lights 8 Kenyon cells, so a
+  cell ladder (0 at 10, 1 at 15, 8 at 20, 23 at 30) would have allowed a 20 Hz floor -- but trained alone at
+  20 Hz musty reaches only **-0.025/-0.023/-0.023**, under clause (b)'s own 0.08 bar in 3/3, so there is no
+  memory there to take. The shipped floor is 30 Hz, and the closest placement a player can make that clears it
+  is **poison exactly 3 cells from sugar under her feet** (musty 33.1 Hz against fruity 87.8, ratio 0.377 --
+  which is why `OVERSHADOW_RATIO` is 0.40: at 0.35 no integer placement reaches the masking branch at all, and a
+  branch that can never fire is the item-28 mistake). There musty alone trains to -0.177/-0.181/-0.165 and in
+  the mixture to -0.027/-0.024/-0.018 while fruity takes -0.81/-0.82/-0.82, keeping 3 of the 25 Kenyon cells it
+  lights alone. That placement is what the *Drowned out* mission asks for.
+  The two odours do **not** share one threshold -- fruity has 290 receptor cells to musty's 209 and lights
+  0 / 2 / 7 / 25 Kenyon cells alone at 5 / 10 / 15 / 20 Hz against musty's 0 / 0 / 1 / 8 -- so the quiet branch
+  says "down at her threshold" with both ladders in it rather than "none", which would be false whenever fruity
+  is the quiet one. Both directions are measured, because the line fires for either odour as the quiet one while
+  every `keeps()` denominator is a musty-alone set. At the median shipped pair (10 Hz against 64) the quiet
+  smell trains to +0.00 either way while the loud one takes -0.66/-0.64/-0.65 (fruity loud) or -0.76/-0.73/-0.72
+  (musty loud); **at the floor** (30 Hz quiet, 90 Hz background) musty keeps 1 of its own 23 cells and trains to
+  -0.008/-0.008/-0.012 against -0.132/-0.135/-0.086 alone, and **fruity keeps 10 of its own 82** and trains to
+  -0.053/-0.052/-0.055 against -0.222/-0.234/-0.203 alone.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
