@@ -36,17 +36,49 @@ in the mixture -0.01 while fruity takes -0.82. Upstream the mixture barely compr
 population sum reaches 90-96% of the sum of the parts - so the winner is picked at the Kenyon-cell layer, not by
 divisive normalisation in the antennal lobe (Olsen et al. 2010's normalisation is not in this model).
 
-REGISTERED BELOW, BEFORE ANY MEASUREMENT OF MY OWN. Clauses (a)-(d) are fixed in this commit; nothing is measured
-in it. Each has a falsifier that can actually happen. A fifth arm, the matched-dose control, is NOT a registered
-prediction but a control the pilot did not run and this file must: the masking has to be shown specific to a
-MIXTURE and not to "a second loud input arrives and takes the Kenyon-cell budget". The same total receptor drive
-(cells x Hz) is therefore delivered as MORE MUSTY instead of as fruity, and if a louder musty costs musty's own
-Kenyon cells just as much, then this finding is about the budget and not about two smells - and this file says so
-in those words.
+REGISTERED FIRST, in commit 0990b48, before anything below was measured. Clauses (a)-(d) are as they were fixed
+there, each with a falsifier that can actually happen. The matched-dose control is NOT a registered prediction
+but a control the pilot did not run and this file must.
 
-    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\overshadow.py
+RESULT: all four clauses PASS, and the matched-dose control says this is about TWO SMELLS, not about the
+Kenyon-cell budget. Every figure here is from one run of this file.
+
+(a) PASS. Musty 30 Hz + fruity 90 Hz, 20 x 50 ms of punish=1.0: musty -0.01/-0.01/-0.01 while fruity takes
+    -0.82/-0.84/-0.84. The bridge is countable: of musty's fixed 81-cell probe set, 20/24/18 cells spike during
+    training when musty is alone and 2/2/2 do in the mixture. Musty alone at 30 Hz lights 23 Kenyon cells; one
+    of those 23 survives the fruity background.
+(b) PASS, and it is the tight one. Musty 30 Hz alone reaches -0.13/-0.14/-0.09 against a registered bar of 0.08
+    - seed 3 clears it by 0.01. The mixture reaches 8% of that.
+(c) PASS as registered, AND THE RECOVERY IS NOT CLEAN - read the second half of this clause. With both APL cells
+    silenced the mixture gives musty -0.24/-0.24/-0.20, over half the APL-on trained-alone value in 3/3, and the
+    matched comparison is better still: the fruity background costs musty 92% of what it learns alone with APL
+    on and NOTHING with APL off (-0.24/-0.24/-0.20 against the APL-off alone -0.22/-0.23/-0.20; 33/34/28 of
+    musty's probe cells spike in training against 35/38/29 alone). BUT silencing APL does not hand musty back
+    its own code, it un-sparsens everything: the mixture goes from 264 Kenyon cells on to 1,086, 1,085-1,087 of
+    them spike while the punishment is on, and VINEGAR AND CVA, which are not in the air in any arm, fall to
+    -0.39 and -0.23 (against -0.09 and -0.06 with APL on). So (c) shows APL is NECESSARY for the masking; it
+    does NOT show that what comes back is odour-specific.
+(d) PASS. Against a fruity 90 Hz background musty keeps 4% of its own Kenyon cells at musty 30 (ratio 0.33), 50%
+    at musty 90 (1.00) and 66% at musty 150 (1.67); against fruity 150, 4% at musty 30 (0.20) and 31% at musty
+    90 (0.60). Mostly the ratio, not entirely: held at ratio 1.00 the fraction still slides 65% -> 50% -> 45%
+    as the pair goes 30+30 -> 90+90 -> 150+150 Hz, 20 points over a 5x change in level, against the 46-61
+    points the ratio moves it.
+
+MATCHED-DOSE CONTROL (not registered; the pilot did not run it). The mixture puts 209 x 30 + 290 x 90 = 32,370
+cells x Hz on the receptors; the same total delivered as MUSTY ALONE is 154.9 Hz. A LOUDER MUSTY COSTS MUSTY 30
+NONE OF ITS OWN KENYON CELLS: 23 of 23 survive at 154.9 Hz, against 1 of 23 under the fruity background - and
+musty 154.9 lights FEWER Kenyon cells in total (166) than the mixture does (264). So this is not "a second loud
+input takes the budget": the budget is bigger in the mixture and musty still loses its cells. Had it gone the
+other way, the finding would have been about the Kenyon-cell budget and not about two smells, and this file
+would say so here instead.
+
+UPSTREAM, the same reads: the mixture's ALPN population rate is 82% (musty 30 + fruity 90) and 90% (90 + 90) of
+the sum of the parts, so the antennal lobe loses 18% and 10% of the sum - nothing like the 96% of musty's own
+Kenyon cells that go. The winner is picked at the Kenyon-cell layer.
+
+    set PYTHONPATH=. && .venv\\Scripts\\python experiments\\overshadow.py      (about 50 s)
 """
-# Each clause: what it predicts, and what would falsify it. To be measured on FastBrain(fix_smell=True,
+# Each clause: what it predicts, and what would falsify it. Measured on FastBrain(fix_smell=True,
 # wiring='il3LN6') with lab's own learning (enable_learning(ODOR_ORNS, rate=0.15)), seeds 1-3 as Poisson
 # replicates of ONE brain, training = 20 chunks of 50 ms with punish=1.0, read = odor_values() per seed.
 REGISTERED = [
@@ -65,6 +97,288 @@ REGISTERED = [
      'the fraction does not rise with musty\'s share of the mixture'),
 ]
 
+import numpy as np
+
+from fastbrain import FastBrain, W_SYN, _seed
+from lab import SENSOR_TYPES, ODOR_ORNS, FRUITY, MUSTY, CVA, CHUNK_MS, SMELL_HZ
+
 for _k, _n, _c, _f in REGISTERED:
     print(f'({_k}) {_n}: {_c}\n      FALSIFIED IF {_f}')
-print('\nPREDICTION OF THIS MODEL, unverified in adult Drosophila. Registered; not yet measured.')
+print('\nPREDICTION OF THIS MODEL, unverified in adult Drosophila.')
+
+SEEDS = (1, 2, 3)                      # POISSON REPLICATES OF ONE BRAIN (see the docstring), not three flies
+MS = 1000                              # 1 s per read, as the pilot
+TRAIN_CHUNKS = 20                      # 20 x CHUNK_MS with punish=1.0: the game's own chunk and teaching rule
+F_HI, M_LOW, M_MID, M_HI = 90.0, 30.0, 90.0, 150.0      # F_HI is lab.SMELL_HZ, the rate at a source in the game
+
+b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')             # the game's brain (brainproc.py builds the same)
+b.enable_learning(ODOR_ORNS, rate=0.15)                            # the game's learning rate (sim.py, server.py)
+# ONE live set for every arm: the lab's own (LabScreen.run_brain drives SENSOR_TYPES and nothing else) plus CVA.
+# live_start zeroes the refractory period of every type in it, but a type that is never driven cannot notice.
+b.live_start(SENSOR_TYPES + CVA)
+kc = np.flatnonzero(b.is_kc)
+# ALPN here = every projection-neuron type except the WEDPN (wedge, auditory) family; its cell count is printed.
+alpn = np.concatenate([b.groups[t] for t in b.groups if 'PN' in t and not t.startswith('WEDPN')])
+pre_of = np.repeat(np.arange(b.n), np.diff(b.ptr))
+N_F, N_M = (sum(len(b.groups[t]) for t in ts) for ts in (FRUITY, MUSTY))
+N_KC = {k: int(v.sum()) for k, v in b.odor_kc.items()}     # the FIXED probe-at-80-Hz set per odour
+MATCHED = round(M_LOW + F_HI * N_F / N_M, 1)       # the same receptor drive (cells x Hz), delivered as MORE MUSTY
+
+
+def syn(pre, post):
+    """Signed synapse-equivalents from one index set onto another, and how many edges carry them."""
+    a, c = np.zeros(b.n, bool), np.zeros(b.n, bool)
+    a[pre], c[post] = True, True
+    m = a[pre_of] & c[b.post]
+    return int(round(b.w0[m].sum() / W_SYN)), int(m.sum())
+
+
+def mix(m, f):
+    return dict(**{t: m for t in MUSTY}, **{t: f for t in FRUITY})
+
+
+def listen(m, f, silent=()):
+    """1 s from rest per seed on the UNTRAINED brain - learning never touches Kenyon-cell spiking, it only moves
+    KC->MBON weights. A Kenyon cell counts ON if it fires in >= 2 of the 3 seeds (the pilot's rule). Returns that
+    mask and the projection-neuron population rate (the ALPN cells' summed rate, Hz), meaned over seeds."""
+    if silent:
+        b.silence(list(silent))
+    r = np.zeros(len(b.targets))
+    for t, hz in mix(m, f).items():
+        r[b.slices[t]] = hz
+    on, pn = [], []
+    for s in SEEDS:
+        _seed(s)
+        b.rest()
+        c = b.run(MS * 10, r)                                      # run(), not live_step(): a read cannot teach
+        on.append(c[kc] > 0)
+        pn.append(c[alpn].sum() / (MS / 1000))
+    if silent:
+        b.silence(list(silent), on=False)
+    return np.sum(on, 0) >= 2, float(np.mean(pn))
+
+
+def taught(m, f, silent=()):
+    """Train on this mixture with punish=1.0 and read odor_values() per seed. Also counts, per seed, how many of
+    each odour's FIXED probe-at-80-Hz Kenyon cells ever spiked while the teaching signal was on: those are the
+    only cells a punishment can reach, and they are the bridge from the masking to the learned value."""
+    if silent:
+        b.silence(list(silent))
+    vals, hit = [], []
+    for s in SEEDS:
+        _seed(s)
+        b.forget()
+        b.rest()
+        fired = np.zeros(b.n, bool)
+        for _ in range(TRAIN_CHUNKS):
+            fired |= b.live_step(mix(m, f), CHUNK_MS, punish=1.0) > 0
+        vals.append(b.odor_values())
+        hit.append((int((fired & b.odor_kc['musty']).sum()), int((fired & b.odor_kc['fruity']).sum()),
+                    int((fired & b.is_kc).sum())))
+    if silent:
+        b.silence(list(silent), on=False)
+    b.forget()
+    return vals, hit
+
+
+def label(m, f):
+    return (f'musty {m:5.1f} + fruity {f:5.1f} Hz' if m and f else
+            f'musty {m:5.1f} Hz alone        ' if m else f'fruity {f:5.1f} Hz alone       ')
+
+
+apl_syn, apl_edges = syn(b.groups['APL'], kc)
+print(f'\nv783 wiring this rests on: APL {len(b.groups["APL"])} cells '
+      f'({" / ".join(sorted(set(b.side[b.groups["APL"]])))}), KC->APL {syn(kc, b.groups["APL"])[0]:+,} '
+      f'synapse-equivalents,\nAPL->KC {apl_syn:+,} over {apl_edges:,} edges onto {len(kc):,} Kenyon cells. '
+      f'Receptors: fruity {N_F} cells, musty {N_M}, ALPN {len(alpn)}.\nThe game drives a source at '
+      f'lab.SMELL_HZ = {SMELL_HZ} Hz, so every rate below is on the scale the game actually uses.')
+
+# ---- (d) the masking ladder, and the Kenyon-cell side of the matched-dose control
+LADDER = [(M_LOW, 0.0), (M_MID, 0.0), (M_HI, 0.0), (MATCHED, 0.0), (0.0, F_HI), (0.0, 150.0),
+          (M_LOW, F_HI), (M_LOW, 150.0), (M_MID, F_HI), (M_MID, 150.0), (M_HI, F_HI), (M_LOW, 30.0), (M_HI, 150.0)]
+APL_OFF = [(M_LOW, 0.0), (M_LOW, F_HI), (M_MID, 0.0), (M_MID, F_HI), (MATCHED, 0.0)]
+heard = {(m, f, True): listen(m, f) for m, f in LADDER}
+heard.update({(m, f, False): listen(m, f, silent=['APL']) for m, f in APL_OFF})
+alone = {m: heard[m, 0.0, True][0] for m in (M_LOW, M_MID, M_HI, MATCHED)}
+
+
+def keeps(m, f, apl=True):
+    """Of the Kenyon cells MUSTY ALONE at m Hz lights (APL on), how many are still on in this condition."""
+    own = alone[m]
+    return int((own & heard[m, f, apl][0]).sum()), int(own.sum())
+
+
+def row(m, f, apl=True):
+    tot = int(heard[m, f, apl][0].sum())
+    k, n = keeps(m, f, apl)
+    return (f'    {label(m, f)}  {"ratio " + format(m / f, "5.2f") if m and f else "           "}  '
+            f'{tot:5d} KCs on   keeps {k:4d} of musty {m:5.1f} alone\'s {n:4d} ({100 * k / max(n, 1):5.1f}%)')
+
+
+print(f'\n(d) the masking ladder. A Kenyon cell is ON if it fires in >= 2 of 3 seeds, 1 s from rest, untrained '
+      f'brain.\n    "keeps" = of the cells musty ALONE at that rate lights, how many are still on here.')
+for m, f in LADDER:
+    print(row(m, f) if m else f'    {label(m, f)}                {int(heard[m, f, True][0].sum()):5d} KCs on')
+print('    both APL cells silenced (same seeds, same brain, nothing rebuilt). The last column uses the APL-OFF '
+      'musty-alone\n    set as its denominator, which is the pilot\'s:')
+for m, f in APL_OFF:
+    off_own = heard[m, 0.0, False][0]
+    print(row(m, f, False) + f'   | {int((off_own & heard[m, f, False][0]).sum()):4d} of {int(off_own.sum()):4d}')
+
+same = [(m, f) for m, f in LADDER if m and f and abs(m / f - 1.0) < 1e-9]
+pct = lambda m, f: 100 * keeps(m, f)[0] / max(keeps(m, f)[1], 1)
+spread = max(pct(m, f) for m, f in same) - min(pct(m, f) for m, f in same)
+print(f'    RATIO, NOT LEVEL: at ratio 1.00 the surviving fraction is '
+      + ', '.join(f'{100 * keeps(m, f)[0] / max(keeps(m, f)[1], 1):.0f}% at {m:.0f} + {f:.0f} Hz'
+                  for m, f in same)
+      + f' - {spread:.0f} points apart over a 5x change in absolute\n    level, against '
+      + ', '.join(f'{100 * keeps(M_LOW, f)[0] / max(keeps(M_LOW, f)[1], 1):.0f}% at ratio {M_LOW / f:.2f}'
+                  for f in (F_HI, 150.0))
+      + '. So the ratio does most of it, NOT all of it: at a fixed ratio of 1.00 the fraction still\n    falls '
+        'from 65% to 45% as the level goes up 5x, and clause (d) is read as "mostly the ratio".')
+
+# ---- upstream: is the mixture already compressed before the Kenyon cells?
+print('\n    upstream, the same reads: the ALPN population rate (summed Hz over all its cells).')
+for m, f in ((M_LOW, F_HI), (M_MID, F_HI)):
+    parts = heard[m, 0.0, True][1] + heard[0.0, f, True][1]
+    print(f'    {label(m, f)}: mixture {heard[m, f, True][1]:7.0f} against the sum of the parts {parts:7.0f} '
+          f'({100 * heard[m, f, True][1] / parts:.0f}%), so the antennal lobe loses '
+          f'{100 - 100 * heard[m, f, True][1] / parts:.0f}% of the\n'
+          f'    sum - nothing like the {100 - 100 * keeps(m, f)[0] / max(keeps(m, f)[1], 1):.0f}% of musty\'s own '
+          f'Kenyon cells that go. Olsen et al. 2010\'s divisive normalisation is not in this\n'
+          f'    model; the winner is picked at the Kenyon-cell layer.')
+
+# ---- (a) (b) (c): what a punishment actually teaches
+ARMS = [('musty 30 alone', M_LOW, 0.0, ()), ('musty 30 + fruity 90', M_LOW, F_HI, ()),
+        ('musty 90 alone', M_MID, 0.0, ()), ('musty 90 + fruity 90', M_MID, F_HI, ()),
+        ('fruity 90 alone', 0.0, F_HI, ()),
+        (f'musty {MATCHED:.0f} alone (matched dose)', MATCHED, 0.0, ()),
+        ('musty 30 alone, APL silent', M_LOW, 0.0, ('APL',)),
+        ('musty 30 + fruity 90, APL silent', M_LOW, F_HI, ('APL',)),
+        ('musty 90 + fruity 90, APL silent', M_MID, F_HI, ('APL',))]
+train = {}
+print(f'\n(a)(b)(c) training: {TRAIN_CHUNKS} x {CHUNK_MS} ms of the mixture with punish=1.0, then odor_values() '
+      f'per seed.\n    vinegar and cva are NOT in the air in any arm: they are the "nothing should move" control.\n'
+      f'    "taught" = how many of each odour\'s fixed {N_KC["musty"]}-cell (musty) / '
+      f'{N_KC["fruity"]}-cell (fruity) probe set ever spiked during training.')
+for name, m, f, silent in ARMS:
+    train[name] = vals, hit = taught(m, f, silent)
+    print(f'    {name:34s} musty ' + '/'.join(f'{v["musty"]:+5.2f}' for v in vals)
+          + '  fruity ' + '/'.join(f'{v["fruity"]:+5.2f}' for v in vals)
+          + '  vinegar ' + '/'.join(f'{v["vinegar"]:+5.2f}' for v in vals)
+          + '  cva ' + '/'.join(f'{v["cva"]:+5.2f}' for v in vals))
+    print(f'    {"":34s} taught: musty KCs ' + '/'.join(f'{h[0]:4d}' for h in hit)
+          + '  fruity KCs ' + '/'.join(f'{h[1]:4d}' for h in hit)
+          + '  all KCs that spiked ' + '/'.join(f'{h[2]:5d}' for h in hit))
+
+mv = lambda name: np.array([v['musty'] for v in train[name][0]])
+fv = lambda name: np.array([v['fruity'] for v in train[name][0]])
+ALONE, MIXED = 'musty 30 alone', 'musty 30 + fruity 90'
+OFF_ALONE, OFF = 'musty 30 alone, APL silent', 'musty 30 + fruity 90, APL silent'
+# The clause's own comparison is against the APL-ON trained-alone value. The MATCHED one - musty in the mixture
+# against musty alone WITHIN each APL condition - is the one that answers the question, and both are printed.
+cost_on = abs(mv(MIXED)).mean() / max(abs(mv(ALONE)).mean(), 1e-9)
+cost_off = abs(mv(OFF)).mean() / max(abs(mv(OFF_ALONE)).mean(), 1e-9)
+
+# ---- the matched-dose control: is the masking about TWO SMELLS, or about the Kenyon-cell budget?
+mk, mn = keeps(M_LOW, F_HI)
+dk = int((alone[M_LOW] & alone[MATCHED]).sum())
+print(f'\nMATCHED-DOSE CONTROL (not registered; the pilot did not run it). The mixture puts '
+      f'{N_M} x {M_LOW:.0f} + {N_F} x {F_HI:.0f} =\n{N_M * M_LOW + N_F * F_HI:,.0f} cells x Hz on the receptors. '
+      f'The same total delivered as MUSTY ALONE is {MATCHED} Hz. If a louder MUSTY costs musty 30\'s own\n'
+      f'Kenyon cells as much as a fruity background does, this finding is about the Kenyon-cell BUDGET and not '
+      f'about two smells.\n    musty 30 alone lights {mn} Kenyon cells. A fruity {F_HI:.0f} Hz background leaves '
+      f'{mk} of them ({100 * mk / max(mn, 1):.0f}%); musty at the matched {MATCHED} Hz\n    leaves {dk} of them '
+      f'({100 * dk / max(mn, 1):.0f}%), while lighting {int(alone[MATCHED].sum())} Kenyon cells of its own against '
+      f'the mixture\'s {int(heard[M_LOW, F_HI, True][0].sum())}.')
+print(f'    trained: musty {MATCHED} Hz alone reaches musty '
+      + '/'.join(f'{v:+.2f}' for v in mv(f'musty {MATCHED:.0f} alone (matched dose)'))
+      + ', the mixture ' + '/'.join(f'{v:+.2f}' for v in mv(MIXED)) + '.')
+
+# ---- the graded verdict, computed from the numbers above
+mixed_vs_alone = abs(mv(MIXED)).mean() / max(abs(mv(ALONE)).mean(), 1e-9)
+half = sum(abs(x) >= 0.5 * abs(y) for x, y in zip(mv(OFF), mv(ALONE)))
+got = {
+    'a': ((abs(mv(MIXED)) <= 0.05).all() and (fv(MIXED) <= -0.6).all(), mixed_vs_alone >= 0.75,
+          'musty 30 + fruity 90, punished: musty ' + '/'.join(f'{v:+.2f}' for v in mv(MIXED)) + ' while fruity '
+          + '/'.join(f'{v:+.2f}' for v in fv(MIXED)) + f'. Musty keeps {mk} of its own {mn} Kenyon cells in that '
+          f'mixture, and ' + '/'.join(f'{h[0]}' for h in train[MIXED][1]) + ' of its fixed '
+          f'{N_KC["musty"]}-cell probe set ever spiked while the punishment was on (against '
+          + '/'.join(f'{h[0]}' for h in train[ALONE][1]) + ' alone)'),
+    'b': ((abs(mv(ALONE)) >= 0.08).all(), not (abs(mv(ALONE)) >= 0.08).all(),
+          'musty 30 alone, punished: musty ' + '/'.join(f'{v:+.2f}' for v in mv(ALONE))
+          + f' - the mixture reaches {100 * mixed_vs_alone:.0f}% of it'),
+    'c': (half >= 2, half < 2,
+          'APL silenced, musty 30 + fruity 90: musty ' + '/'.join(f'{v:+.2f}' for v in mv(OFF))
+          + ' against the registered yardstick, the APL-ON trained-alone '
+          + '/'.join(f'{v:+.2f}' for v in mv(ALONE)) + f' - at least half in {half}/3. MATCHED WITHIN EACH APL '
+          f'CONDITION, which is the comparison that answers it: the fruity background costs musty '
+          f'{100 * cost_on:.0f}% of what it learns alone with APL on, and {100 * cost_off:.0f}% of it with '
+          f'APL off - no cost at all (alone ' + '/'.join(f'{v:+.2f}' for v in mv(OFF_ALONE)) + f'), and '
+          + '/'.join(f'{h[0]}' for h in train[OFF][1]) + ' of musty\'s probe-set Kenyon cells spike during '
+          f'training against ' + '/'.join(f'{h[0]}' for h in train[OFF_ALONE][1]) + ' alone (APL on: '
+          + '/'.join(f'{h[0]}' for h in train[MIXED][1]) + ' against '
+          + '/'.join(f'{h[0]}' for h in train[ALONE][1]) + '). BUT THE RECOVERY IS NOT CLEAN: with APL gone the '
+          f'mixture lights {int(heard[M_LOW, F_HI, False][0].sum())} Kenyon cells against '
+          f'{int(heard[M_LOW, F_HI, True][0].sum())}, '
+          + '/'.join(f'{h[2]}' for h in train[OFF][1]) + ' of them spike while the punishment is on, and vinegar '
+          f'and cva, which are NOT IN THE AIR AT ALL, go to '
+          + '/'.join(f'{v["vinegar"]:+.2f}' for v in train[OFF][0]) + ' and '
+          + '/'.join(f'{v["cva"]:+.2f}' for v in train[OFF][0]) + ' (APL on: '
+          + '/'.join(f'{v["vinegar"]:+.2f}' for v in train[MIXED][0]) + ' and '
+          + '/'.join(f'{v["cva"]:+.2f}' for v in train[MIXED][0]) + '). Silencing APL does not restore musty '
+          'alone, it un-sparsens everything, so (c) shows APL is NECESSARY for the masking and does not show the '
+          'recovery is odour-specific'),
+    'd': (keeps(M_LOW, F_HI)[0] / max(keeps(M_LOW, F_HI)[1], 1) < keeps(M_HI, F_HI)[0] / max(keeps(M_HI, F_HI)[1], 1),
+          keeps(M_LOW, F_HI)[0] / max(keeps(M_LOW, F_HI)[1], 1) >= keeps(M_HI, F_HI)[0] / max(keeps(M_HI, F_HI)[1], 1),
+          'against a fruity 90 Hz background musty keeps, of its own Kenyon cells, '
+          + ', '.join(f'{100 * keeps(m, F_HI)[0] / max(keeps(m, F_HI)[1], 1):.0f}% at musty {m:.0f} '
+                      f'(ratio {m / F_HI:.2f})' for m in (M_LOW, M_MID, M_HI))
+          + '; against fruity 150 Hz '
+          + ', '.join(f'{100 * keeps(m, 150.0)[0] / max(keeps(m, 150.0)[1], 1):.0f}% at musty {m:.0f}'
+                      for m in (M_LOW, M_MID))),
+}
+print()
+for key, name, claim, falsifier in REGISTERED:
+    ok, falsified, detail = got[key]
+    print(f'{"FALSIFIED" if falsified else "PASS" if ok else "FAIL":10s}({key}) {name}: {detail}')
+    if falsified:
+        print(f'          falsifier met: {falsifier}')
+
+
+# every figure this file publishes, pinned: these fail if the number moves, not if it merely drifts in spirit
+assert (len(b.groups['APL']), len(kc)) == (2, 5177) and syn(kc, b.groups['APL'])[0] == 116878
+assert (apl_syn, apl_edges) == (-98654, 5194) and (N_F, N_M, len(alpn)) == (290, 209, 594)
+assert (N_KC['musty'], N_KC['fruity']) == (81, 208), 'the FIXED probe-at-80-Hz sets odor_values() scores against'
+assert [int(alone[m].sum()) for m in (M_LOW, M_MID, M_HI, MATCHED)] == [23, 109, 156, 166], 'musty alone'
+assert keeps(M_LOW, F_HI) == (1, 23) and keeps(M_MID, F_HI) == (55, 109) and keeps(M_HI, F_HI) == (103, 156)
+assert keeps(M_LOW, 150.0) == (1, 23) and keeps(M_MID, 150.0) == (34, 109), 'the ladder against a louder fruity'
+assert [round(pct(m, f)) for m, f in same] == [50, 65, 45] and 19 <= spread <= 21, 'ratio 1.00 at three levels'
+assert int(heard[M_LOW, F_HI, True][0].sum()) == 264 and int(heard[M_LOW, F_HI, False][0].sum()) == 1086
+assert (int((heard[M_LOW, 0.0, False][0] & heard[M_LOW, F_HI, False][0]).sum()) == 22
+        and int(heard[M_LOW, 0.0, False][0].sum()) == 34), "APL off, the pilot's denominator"
+assert (int((heard[M_MID, 0.0, False][0] & heard[M_MID, F_HI, False][0]).sum()) == 292
+        and int(heard[M_MID, 0.0, False][0].sum()) == 294), 'APL off, musty 90'
+# THE MATCHED-DOSE CONTROL, the one that decides whether this is about two smells or about the Kenyon-cell budget
+assert (dk, mn) == (23, 23) and (mk, mn) == (1, 23), 'a louder MUSTY costs musty 30 none of its own cells'
+assert int(alone[MATCHED].sum()) == 166 < 264 == int(heard[M_LOW, F_HI, True][0].sum()), 'and lights FEWER cells'
+assert [round(x, 2) for x in mv(ALONE)] == [-0.13, -0.14, -0.09], '(b) the control that says there was a loss'
+assert [round(x, 2) for x in mv(MIXED)] == [-0.01, -0.01, -0.01], '(a) musty in the mixture'
+assert [round(x, 2) for x in fv(MIXED)] == [-0.82, -0.84, -0.84], '(a) fruity in the same mixture'
+assert [round(x, 2) for x in mv('musty 90 alone')] == [-0.87, -0.86, -0.88]
+assert [round(x, 2) for x in mv('musty 90 + fruity 90')] == [-0.39, -0.39, -0.39]
+assert [round(x, 2) for x in mv(OFF)] == [-0.24, -0.24, -0.20] and [round(x, 2) for x in mv(OFF_ALONE)] == \
+       [-0.22, -0.23, -0.20], '(c) APL silenced: the mixture costs musty nothing'
+assert [round(x, 2) for x in mv(f'musty {MATCHED:.0f} alone (matched dose)')] == [-0.94] * 3, 'the matched dose'
+assert [h[0] for h in train[ALONE][1]] == [20, 24, 18] and [h[0] for h in train[MIXED][1]] == [2, 2, 2]
+assert [h[0] for h in train[OFF_ALONE][1]] == [35, 38, 29] and [h[0] for h in train[OFF][1]] == [33, 34, 28]
+assert [round(v['vinegar'], 2) for v in train[OFF][0]] == [-0.39] * 3, 'APL off teaches vinegar, not in the air'
+assert [round(v['vinegar'], 2) for v in train[MIXED][0]] == [-0.09] * 3, 'APL on, the same spill is much smaller'
+assert 0.07 < cost_on < 0.09 and 1.0 < cost_off < 1.2, '(c) matched within each APL condition'
+for _m, _f in ((M_LOW, F_HI), (M_MID, F_HI)):
+    _r = 100 * heard[_m, _f, True][1] / (heard[_m, 0.0, True][1] + heard[0.0, _f, True][1])
+    assert 80 <= _r <= 92, ('the antennal lobe barely compresses the mixture', _m, _f, _r)
+print(f'\novershadow OK: musty 30 keeps {mk} of its {mn} Kenyon cells under fruity 90 and {dk} of {mn} under a '
+      f'dose-matched musty {MATCHED} Hz.\nTHIS IS A PREDICTION OF THIS MODEL. Overshadowing is not established in '
+      'adult Drosophila, and odor_values() scores a fixed\nprobe-at-80-Hz Kenyon-cell set, not a behavioural '
+      'preference.')
