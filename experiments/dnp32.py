@@ -50,15 +50,26 @@ this file.
     CO2 L40/41/40 R9/11/10, vinegar L14/14/15 R0/0/0, cVA 0/0/0 and geosmin 0/0/0 on both sides. The receptor
     counts are the OPPORTUNITY and they do not explain the ordering: fruity drives 290 ORNs to musty's 209 and
     gets 3 Hz out of this cell, geosmin drives 39 and gets none.
-(b) FAIL as registered, NOT falsified, AND THE CLAUSE WAS THE WRONG INSTRUMENT. Silencing all 5,177 Kenyon cells
-    moves the left cell by 3.0 Hz in its worst seed and all 96 MBONs by 3.0 Hz, against a bar of "< 3 Hz in 3/3":
-    each fails in 1 of 3 seeds, by one spike. DNp32 IS ONE CELL A SIDE READ OVER 1 s, SO 1 Hz IS 1 SPIKE, and the
-    SAME UNLESIONED CONDITION OVER 6 NOISE DRAWS SPREADS 4 Hz (72/74/75/76/73/74). A 3 Hz "change" is not
-    distinguishable from a redraw, so the bar should never have been set there; it is not moved now. The
-    falsifier (> 5 Hz) is met by neither lesion nor by both together (2.0 Hz). What the clause was about stands
-    on the WIRING rather than on the lesion: KC* -> DNp32 is +3 synapses over 3 edges and MBON* -> DNp32 +6 over
-    13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges in - 0.1% of the absolute synaptic
-    weight on this cell, from families of 5,177 and 96 cells.
+(b) FAIL as registered, NOT falsified, AND THE BAR WAS REGISTERED BELOW THE INSTRUMENT'S RESOLUTION. Silencing
+    all 5,177 Kenyon cells moves the LEFT cell by 3.0 Hz in its worst seed (>= 3 Hz in 1 of 3 seeds) and all 96
+    MBONs by 3.0 Hz (1 of 3); the right cell moves at most 1.0 Hz. The bar was "< 3 Hz in 3/3", so each fails by
+    one spike in one seed. THE COMPARISON IS PAIRED, NOT A REDRAW: run() reseeds per seed and the kernel draws
+    once per driven target per step, so the lesioned and unlesioned runs at the same seed get the same input
+    spike train. An earlier version of this file called the 3 Hz "indistinguishable from a redraw" by comparing
+    it against the spread over 6 DIFFERENT seeds; that was the wrong null for a paired measurement and is gone.
+    Two things say what the 3 Hz is. FIRST, IT DOES NOT ADD UP: KC* and MBON* silenced TOGETHER move the cell
+    LESS (2.0 Hz) than either alone, which a systematic contribution cannot do. SECOND, the paired arm with
+    enough samples, NOT REGISTERED and labelled so where it prints: over 20 seeds x 1 s the means are KC* +0.85
+    Hz (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (sd 1.93, worst 4.0, 4/20), both +0.20 (sd 1.82, worst
+    3.0, 2/20) - while THE UNLESIONED BRAIN ALONE SPANS 5.0 Hz (71-76) over those same 20 seeds, which is the
+    number the clause's own falsifier calls "more than". Over 6 seeds x 10 s the unlesioned span falls to 1.6 Hz
+    and every effect collapses with it: KC* -0.18 (sd 0.35, worst 0.7), MBON* -0.20 (sd 0.72, worst 1.5), both
+    +0.23 (sd 0.31, worst 0.5). So the clause's SUBSTANCE holds at about 0.2 Hz and its BAR did not survive its
+    own instrument. The verdict stays FAIL as registered.
+    The anatomy is consistent with that and is ANATOMY, not the functional test: KC* -> DNp32 is +3 synapses over
+    3 edges and MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges
+    in - 0.1% of the absolute synaptic weight, from families of 5,177 and 96 cells. A synapse count that small
+    CAN still matter functionally; what says it does not here is clause (c), which passed.
 (c) PASS. 20 x 50 ms of musty 150 Hz with punish=1.0 takes musty's odor_value from 0.00 to -0.93/-0.94/-0.93
     (bar: below -0.5) while DNp32 goes 72/74/75 -> 72/74/76 on the left and 36/35/35 -> 35/34/35 on the right:
     1 Hz in the worst of six readings, against a 5 Hz bar and that 4 Hz noise floor. Her memory moved; this line
@@ -66,8 +77,10 @@ this file.
 
 NOT REGISTERED, AND IT KILLS ANY DIRECTIONAL READING. Musty 150 Hz on the LEFT antenna alone gives L54/54/54
 R29/28/29; on the RIGHT antenna alone L62/61/62 R26/26/27. The left cell leads by 25 Hz for a smell on the left
-and by 35 Hz for a smell on the right - THE SAME LEFT BIAS EITHER WAY, in fact slightly stronger for the far
-antenna. Nothing in this line says which side a smell came from, and no readout may suggest it does.
+and by 35 Hz for a smell on the right: THE BIAS LEANS THE SAME WAY EITHER WAY, and is 39% LARGER for a smell on
+the FAR antenna. THE RATES THEMSELVES ARE NOT THE SAME - the busier cell reads 54 Hz one way and 62 the other, a
+change a player can make by moving the source - so the claim is only that the LEAN never reverses, and therefore
+that this line cannot say which side a smell came from. No readout may suggest it can.
 
 NOT REGISTERED: WHAT CARRIES IT, RANKED TWO WAYS, WHICH DISAGREE. By signed SYNAPSES the left cell's biggest
 input is SLPpm3_P02 (+178) with LHAV2p1 second (+139); by measured DRIVE under musty 150 the order is
@@ -86,16 +99,25 @@ can count it - single DESCENDING NEURONS, >= 20 synapses as the bar - of 1,312 D
 from LH* and 37 from MBON*, and 8 take both: 8% of the LH-reached DNs, 6% of the 124 reached by either. DNp32 is
 NOT one of the 8. Different question, different denominator; the 8% must never be printed as Dolan's 30%.
 
-THE GAME SIDE, measured before anything shipped. Of the eight shipped scenes, FIVE have no musty source at all
-('roam' has no odour; 'obstacles', 'threat', 'maze' and 'frustrate' have only fruity), so no line about this cell
-can ever show in them. The other three ('pain', 'feast', 'learn') reach 87.8 Hz of musty at their loudest cell,
-and over 3 seeds x 1,200 chunks of the shipped loop each, DNp32's left cell reaches >= 40 Hz in 148 of the 1,573
-chunks that have any musty on her antennae AND IN 0 OF THE 9,227 THAT HAVE NONE. That zero is the denominator
-that lets a line about musty be true: at a 40 Hz floor it cannot fire on anything else. The dose ladder behind it
-(1 s from rest): musty 30 Hz gives L39/33/23, 45 L47/46/46, 60 L54/50/54, 90 L59/63/60, 150 L72/74/75. In the
-loop DNp32 reaches 80 Hz, ABOVE anything that ladder gives for the 65.6 Hz of musty the scenes can deliver,
-because in the loop she is not at rest and other senses reach this cell too: THE SHIPPED LINE IS THEREFORE NOT A
-PURE MUSTY READOUT, and it says so.
+THE GAME SIDE, measured before anything shipped, ON THE BUSIER CELL - the quantity the shipped gate reads
+(b.type_rate is a max over the pair). Of the eight shipped scenes, FIVE have no musty source at all ('roam' has
+no odour; 'obstacles', 'threat', 'maze' and 'frustrate' have only fruity), so no line about this cell can ever
+show in them. The other three ('pain', 'feast', 'learn') reach 87.8 Hz of musty at their loudest cell, and over
+3 seeds x 1,200 chunks of the shipped loop each, the busier cell reaches >= 40 Hz in 148 of the 1,573 chunks
+with any musty on her antennae AND IN 0 OF THE 9,227 WITH NONE. That zero is the denominator that lets a line
+about musty be true: at a 40 Hz floor it cannot fire on anything else. (Counted on the LEFT cell alone, as an
+earlier version of this file did, the 40 Hz counts are the same 148 and 0 - the right cell never crosses 40
+without musty - but the 20 Hz count is 58 rather than 59 in 'pain', so the left cell was not the quantity that
+fires and is no longer what is counted.) The dose ladder behind it (1 s from rest): musty 30 Hz gives L39/33/23,
+45 L47/46/46, 60 L54/50/54, 90 L59/63/60, 150 L72/74/75.
+IS THE SHIPPED Hz A PURE MUSTY READOUT? NOT MEASURABLY OTHERWISE, and this file used to claim the opposite from a
+bad measurement. The loop's 80 Hz peak is NOT evidence of extra drive: a 50 ms chunk reports counts x 20, so
+80 Hz is 4 spikes and is the expected sampling peak of a cell the 1 s ladder puts in the 50s, over 1,573 chunks.
+Matched on dose instead, the 36 chunks with musty 55-66 Hz at her antennae average 51.1 Hz on the busier cell
+against the ladder's 52.7 Hz at musty 60 from rest: -1.6 Hz, i.e. NO EXCESS AT ALL (n = 36, so this is a weak
+test, but it is the one that points the other way from the old claim). What survives is anatomy, not a
+measurement: 2,653 edges reach this cell and most are not olfactory, so the Hz on screen is the busier cell under
+everything reaching it that instant. The shipped line says exactly that and claims no more.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\dnp32.py
 """
@@ -135,10 +157,14 @@ ODOURS = [('musty', MUSTY), ('CO2', CO2), ('vinegar', VINEGAR), ('fruity', FRUIT
 
 b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')             # the game's brain (brainproc.py builds the same)
 b.enable_learning(ODOR_ORNS, rate=0.15)                            # the game's learning rate (sim.py, server.py)
-b.live_start(SENSOR_TYPES + CO2 + GEOSMIN + CVA)                   # the lab's own set plus the three it never drives
+# ONE live set for every arm: the lab's own (LabScreen.run_brain drives SENSOR_TYPES and nothing else) plus the
+# three odours it never drives. live_start zeroes the refractory period of every type in the list, but a type
+# that is never driven cannot notice: the musty panel reads the same to the decimal with them in or out.
+b.live_start(SENSOR_TYPES + CO2 + GEOSMIN + CVA)
 pre_of = np.repeat(np.arange(b.n), np.diff(b.ptr))
 lab_of = np.array([str(x) for x in b.label])
 D32 = {str(b.side[i]): int(i) for i in b.groups['DNp32']}          # 2 cells, one a side: read each by name
+assert len(D32) == 2 == len(b.groups['DNp32']), 'the prose below says "one cell a side" - check it is true'
 types = lambda p: [t for t in b.groups if str(t).startswith(p)]    # every type label in a family
 cells = lambda p: int(sum(len(b.groups[t]) for t in types(p)))
 per = lambda v: '/'.join(f'{x:.0f}' for x in v)
@@ -146,7 +172,11 @@ per = lambda v: '/'.join(f'{x:.0f}' for x in v)
 
 def run(rates, silent=(), ms=MS, seeds=SEEDS):
     """Every neuron's mean rate (Hz) per seed, `ms` from rest, driven by {type: Hz}.
-    silent: type labels that cannot fire and whose synapses carry nothing."""
+    silent: type labels that cannot fire and whose synapses carry nothing.
+
+    This is live_step, the TEACHING path, with reward=punish=0. That is a no-op on the weights only while
+    b.w == b.w0 (fastbrain.learn: recovery and extinction both multiply by zero there), so every read before (c)
+    is followed by an assert that the weights have not moved."""
     if silent:
         b.silence(list(silent))
     out = []
@@ -205,7 +235,7 @@ for hz in (HI, MID):
 print(f'\n(b) musty {HI:.0f} Hz with a whole family silenced. The LH arm is NOT REGISTERED and is a NET figure: '
       f'silencing\n    every LH cell takes away LH INHIBITION onto DNp32 as well as LH excitation.')
 base = tune['musty', HI]
-les = {'nothing silenced': base}
+les = {}
 for name, pre in (('KC* (all KCs)', 'KC'), ('MBON* (all MBONs)', 'MBON'), ('KC* + MBON*', None),
                   ('LH* (all LH cells)', 'LH')):
     ts = types('KC') + types('MBON') if pre is None else types(pre)
@@ -225,7 +255,11 @@ for s, a in sides.items():
     print(f'    musty on the {s:5s} antenna only   DNp32 {both(a)}')
 bias = {s: d32(a)[0].mean() - d32(a)[1].mean() for s, a in sides.items()}
 print(f'    the left cell leads by {bias["left"]:+.0f} Hz with the smell on the LEFT and {bias["right"]:+.0f} Hz '
-      f'with it on the RIGHT: the SAME left bias either way, so this line cannot say which side a smell came from')
+      f'with it on the RIGHT - the bias LEANS THE SAME WAY either way (and is '
+      f'{100 * bias["right"] / bias["left"] - 100:.0f}% larger\n    for a smell on the FAR antenna), so this line '
+      f'cannot say which side a smell came from. The rates themselves are NOT the same:\n    the busier cell '
+      f'reads {d32(sides["left"])[0].mean():.0f} Hz one way and {d32(sides["right"])[0].mean():.0f} Hz the other, '
+      f'which a player can change by moving the source.')
 
 # ---- NOT REGISTERED: ranked by SYNAPSES and by DRIVE, which disagree (the game's inspector prints drive)
 print(f'\n    NOT REGISTERED: what carries DNp32 under musty {HI:.0f} Hz. RANKED TWO WAYS, because they disagree: '
@@ -255,11 +289,32 @@ EXTRA = (4, 5, 6)
 more = run(smell(MUSTY, HI), seeds=EXTRA)
 floor_l = np.concatenate([d32(base)[0], d32(more)[0]])
 floor_r = np.concatenate([d32(base)[1], d32(more)[1]])
-print(f'\n    NOT REGISTERED, and (b) needs it: THE NOISE FLOOR. DNp32 is ONE CELL A SIDE read over {MS} ms, so '
-      f'1 Hz is 1 spike.\n    The SAME unlesioned condition over 6 noise draws (seeds {SEEDS + EXTRA}) gives '
-      f'L{per(floor_l)} R{per(floor_r)}: a spread of {np.ptp(floor_l):.0f} Hz on the left and '
-      f'{np.ptp(floor_r):.0f} '
-      f'on the right with nothing silenced at all.')
+print(f'\n    NOT REGISTERED: how big is a 3 Hz reading? DNp32 is ONE CELL A SIDE read over {MS} ms, so 1 Hz is '
+      f'1 spike.\n    The same unlesioned condition over 6 noise draws (seeds {SEEDS + EXTRA}) gives '
+      f'L{per(floor_l)} R{per(floor_r)}: {np.ptp(floor_l):.0f} Hz of spread on the left, {np.ptp(floor_r):.0f} '
+      f'on the right, with nothing silenced.\n    THAT IS NOT THE YARDSTICK FOR THE LESION, and this file used '
+      f'to misuse it as one: run() reseeds per seed and the\n    kernel draws once per driven target per step, '
+      f'so a lesioned and an unlesioned run AT THE SAME SEED get the\n    SAME input spike train - the lesion '
+      f'comparison is PAIRED and its 3 Hz is deterministic, not a redraw. What\n    the spread does say is that '
+      f'3 seeds cannot resolve 3 Hz. The paired arm below is the one that settles it.')
+
+# ---- NOT REGISTERED: the arm that settles (b) - the same paired comparison with enough samples and a longer read
+print(f'\n    NOT REGISTERED, AND IT IS THE ARM THAT SETTLES (b): the same lesions, PAIRED BY SEED (identical '
+      f'input spike\n    trains), at 20 seeds x 1 s and at 6 seeds x 10 s. The registered clause is judged on '
+      f'its own 3 seeds x 1 s\n    and stays FAILED; this says what the effect actually is.')
+settle = {}
+SETTLE = (('20 seeds x  1 s', tuple(range(1, 21)), MS), (' 6 seeds x 10 s', (1, 2, 3, 4, 5, 6), 10 * MS))
+for label, seeds, ms in SETTLE:
+    ref = run(smell(MUSTY, HI), ms=ms, seeds=seeds)
+    settle[label, 'unlesioned'] = u = d32(ref)[0]
+    print(f'    {label}: UNLESIONED, nothing silenced, left cell {u.min():.1f}-{u.max():.1f} Hz, '
+          f'spread {np.ptp(u):.1f} Hz')
+    for name, ts in (('KC*  ', types('KC')), ('MBON*', types('MBON')), ('both ', types('KC') + types('MBON'))):
+        settle[label, name] = d = d32(run(smell(MUSTY, HI), silent=ts, ms=ms, seeds=seeds))[0] - u
+        print(f'        {name} paired, left cell: mean {d.mean():+.2f} Hz, sd {d.std(ddof=1):.2f}, worst '
+              f'{max(abs(d)):.1f} Hz, >= 3 Hz in {int((abs(d) >= 3).sum())}/{len(d)} seeds')
+
+assert np.array_equal(b.w, b.w0), 'every read above went through live_step: it must not have taught anything'
 
 # ---- (c) 20 punish pairings: her memory moves, and this line does not
 print(f'\n(c) {TRAIN_CHUNKS} x {CHUNK_MS} ms of musty {HI:.0f} Hz with punish=1.0 (lab.World.teaching hands the '
@@ -279,7 +334,8 @@ for s in SEEDS:
 b.forget()
 after = np.array(after)
 print(f'    DNp32 before L{per(d32(base)[0])} R{per(d32(base)[1])}   after L{per(d32(after)[0])} '
-      f'R{per(d32(after)[1])}   worst seed moved {max(abs(np.concatenate(d32(after)) - np.concatenate(d32(base)))):.0f} Hz')
+      f'R{per(d32(after)[1])}   worst seed moved '
+      f'{max(abs(np.concatenate(d32(after)) - np.concatenate(d32(base)))):.0f} Hz')
 print(f'    musty odor_value 0.00 -> ' + '/'.join(f'{v:.2f}' for v in value)
       + ' over the same training, read by the same brain')
 
@@ -372,29 +428,52 @@ print(f'\n    Then the SHIPPED LOOP on every scene whose geometry allows any mus
       f'reads MN9 and DNp01 off.')
 loop = {n: np.concatenate([play(n, s, CHUNKS) for s in LOOP_SEEDS]) for n in runnable}
 b.forget()
-hi = lambda a, k: int((a[:, 0] >= k).sum())
+# THE BUSIER CELL, because that is what the shipped gate reads (lab.py: b.type_rate(rates, 'DNp32') is a max
+# over the pair). Counting the left cell alone, as this file first did, measures a quantity that never fires.
+busier = lambda a: a[:, :2].max(1)
+hi = lambda a, k: int((busier(a) >= k).sum())
 for n, a in loop.items():
     on, off = a[a[:, 2] > 0], a[a[:, 2] == 0]
     print(f'    {n:10s} musty on her antennae in {len(on):5,} of {len(a):,} chunks (loudest {a[:, 2].max():5.1f} Hz)'
-          f'\n               DNp32 left with musty ON : max {on[:, 0].max() if len(on) else 0:3.0f} Hz, '
-          f'>= 20 in {hi(on, 20):4,}, >= {DNP32_HZ:.0f} in {hi(on, DNP32_HZ):4,}, >= 50 in {hi(on, 50):4,} '
+          f'\n               DNp32 busier cell, musty ON : max {busier(on).max() if len(on) else 0:3.0f} Hz, '
+          f'>= 20 in {hi(on, 20):4,}, >= {DNP32_HZ:.0f} in {hi(on, DNP32_HZ):4,}, >= 60 in {hi(on, 60):4,} '
           f'of {len(on):,}'
-          f'\n               DNp32 left with musty OFF: max {off[:, 0].max() if len(off) else 0:3.0f} Hz, '
-          f'>= 20 in {hi(off, 20):4,}, >= {DNP32_HZ:.0f} in {hi(off, DNP32_HZ):4,}, >= 50 in '
-          f'{hi(off, 50):4,} of {len(off):,}')
+          f'\n               DNp32 busier cell, musty OFF: max {busier(off).max() if len(off) else 0:3.0f} Hz, '
+          f'>= 20 in {hi(off, 20):4,}, >= {DNP32_HZ:.0f} in {hi(off, DNP32_HZ):4,}, >= 60 in '
+          f'{hi(off, 60):4,} of {len(off):,}')
 allrows = np.concatenate(list(loop.values()))
 _on, _off = allrows[allrows[:, 2] > 0], allrows[allrows[:, 2] == 0]
-print(f'    over all three scenes: {len(allrows):,} chunks, musty on her in {len(_on):,}. DNp32 left >= '
+print(f'    over all three scenes: {len(allrows):,} chunks, musty on her in {len(_on):,}. The BUSIER CELL is >= '
       f'{DNP32_HZ:.0f} Hz in {hi(_on, DNP32_HZ):,} of those\n    and in {hi(_off, DNP32_HZ):,} of the '
       f'{len(_off):,} with NO musty at all - the denominator that says whether a line about musty would be '
-      f'telling the truth.\n    THE SHIPPED LINE (lab.innate_line, gated on musty on her antennae AND DNp32 '
-      f'over lab.DNP32_HZ = {DNP32_HZ:.0f} Hz) therefore\n    shows in {hi(_on, DNP32_HZ):,} of {len(allrows):,} '
-      f'chunks of these three scenes and in none of the other five, which have no musty source at all:\n    '
-      + re.sub(r'\[/?[^\]]*\]', '', innate_line(_on[:, 0].max(), _on[:, 2].max())))
+      f'telling the truth.')
+# A 50 ms chunk can only report a multiple of 20 Hz (counts x 20), so the loop's 80 Hz peak is 4 spikes in 50 ms
+# and is the EXPECTED sampling peak of a cell the 1 s ladder puts in the 50s - it is NOT evidence of extra drive.
+# The dose-matched mean is: compare the loop's own chunks near a ladder rung against that rung.
+LO, UP = 55.0, 66.0
+band = _on[(_on[:, 2] >= LO) & (_on[:, 2] <= UP)]
+lad = d32(dose[60.0])[0].mean()
+print(f'    IS IT A PURE MUSTY READOUT? Matched on dose, not on the peak: the {len(band):,} chunks with musty '
+      f'{LO:.0f}-{UP:.0f} Hz at her\n    antennae give a mean busier-cell rate of {busier(band).mean():.1f} Hz '
+      f'against the ladder\'s {lad:.1f} Hz at musty 60 Hz from rest ({busier(band).mean() - lad:+.1f} Hz). '
+      f'The loop\'s {busier(_on).max():.0f} Hz peak says nothing here: a 50 ms chunk reports counts x 20, so '
+      f'that is 4 spikes,\n    the expected sampling peak of a cell in the 50s over {len(_on):,} chunks. What '
+      f'does hold whatever this comes to: 2,653\n    edges reach this cell and most of them are not olfactory, '
+      f'so the Hz on screen is its busier cell under EVERYTHING\n    reaching it that instant - which is why '
+      f'the shipped line says so.')
+k = int(np.argmax(busier(_on)))                     # ONE real chunk, not two maxima from different chunks
+print('    THE SHIPPED LINE (lab.innate_line, gated on musty at her antennae AND the busier DNp32 cell over '
+      f'lab.DNP32_HZ\n    = {DNP32_HZ:.0f} Hz) therefore shows in {hi(_on, DNP32_HZ):,} of {len(allrows):,} '
+      f'chunks of these three scenes and in none of the other five.\n    At its loudest real chunk it reads:'
+      '\n    ' + re.sub(r'\[/?[^\]]*\]', '', innate_line(busier(_on)[k], _on[k, 2])))
 
 # ---- the verdicts, against the bars registered in 5dc1863 and not moved since
 move = lambda a: float(max(abs(np.concatenate(d32(a)) - np.concatenate(d32(base)))))
-mv = {k: move(les[k]) for k in ('KC* (all KCs)', 'MBON* (all MBONs)', 'KC* + MBON*')}
+LES3 = ('KC* (all KCs)', 'MBON* (all MBONs)', 'KC* + MBON*')
+mv = {k: move(les[k]) for k in LES3}
+# per SIDE and per SEED, because the verdict says "the left cell, in 1 of 3 seeds" and that has to be computed
+mv_l = {k: np.abs(d32(les[k])[0] - d32(base)[0]) for k in LES3}
+mv_r = {k: np.abs(d32(les[k])[1] - d32(base)[1]) for k in LES3}
 trained = move(after)
 got = {
     'a': (d32(tune['musty', HI])[0].min() >= 60 and d32(tune['fruity', HI])[0].max() <= 10,
@@ -402,9 +481,17 @@ got = {
           f'musty {HI:.0f} Hz left {per(d32(tune["musty", HI])[0])}, fruity {HI:.0f} Hz left '
           f'{per(d32(tune["fruity", HI])[0])}'),
     'b': (max(mv.values()) < 3, max(mv.values()) > 5,
-          'the worst seed moves by ' + ', '.join(f'{k.split(" (")[0]} {v:.1f} Hz' for k, v in mv.items())
-          + f' - and the UNLESIONED condition spreads {np.ptp(floor_l):.0f} Hz over 6 noise draws, so the 3 Hz '
-            f'bar was registered under this measurement\'s own noise floor'),
+          'the LEFT cell\'s worst seed moves by '
+          + ', '.join(f'{k.split(" (")[0]} {mv_l[k].max():.1f} Hz (>= 3 Hz in {int((mv_l[k] >= 3).sum())}/'
+                      f'{len(mv_l[k])} seeds)' for k in LES3)
+          + f'; the right cell at most {max(v.max() for v in mv_r.values()):.1f} Hz. The comparison is PAIRED '
+            f'(same seed, same input spike train), so that is not a redraw - but KC* and MBON* TOGETHER move it '
+            f'LESS ({mv["KC* + MBON*"]:.1f} Hz) than either alone, which a systematic contribution cannot do. '
+            f'Paired over 20 seeds the means are '
+          + ', '.join(f'{n.strip()} {settle["20 seeds x  1 s", n].mean():+.2f}'
+                      for n in ('KC*  ', 'MBON*', 'both ')) + ' Hz, and over 6 seeds x 10 s '
+          + ', '.join(f'{n.strip()} {settle[" 6 seeds x 10 s", n].mean():+.2f}'
+                      for n in ('KC*  ', 'MBON*', 'both ')) + ' Hz'),
     'c': (trained <= 5 and max(value) < -0.5, trained > 5 or max(value) >= -0.5,
           f'DNp32 moved {trained:.0f} Hz at worst while musty\'s odor_value went 0.00 -> '
           + '/'.join(f'{v:.2f}' for v in value)),
@@ -416,6 +503,8 @@ for key, name, claim, falsifier in REGISTERED:
     if falsified:
         print(f'          falsifier met: {falsifier}')
 
+r1 = lambda x: round(float(x), 1)                 # pin a figure at the precision it is PRINTED at, not tighter
+r2 = lambda x: round(float(x), 2)
 # every figure this file publishes, pinned: these fail if the number moves, not if it merely drifts in spirit
 assert fams == {'LH*': (499, 212, 1227), 'KC*': (3, 3, 5177), 'MBON*': (6, 13, 96)}, fams
 assert len(into) == 2653 and round(w_in[w_in > 0].sum()) == 6602 and round(w_in[w_in < 0].sum()) == -3064
@@ -424,9 +513,13 @@ assert list(d32(tune['musty', HI])[0]) == [72, 74, 75] and list(d32(tune['fruity
 assert [list(d32(tune[o, HI])[s]) for o in ('cVA', 'geosmin') for s in (0, 1)] == [[0, 0, 0]] * 4, 'silent odours'
 assert list(d32(tune['CO2', HI])[0]) == [40, 41, 40] and list(d32(tune['vinegar', HI])[1]) == [0, 0, 0]
 assert mv['KC* (all KCs)'] == mv['MBON* (all MBONs)'] == 3.0 and mv['KC* + MBON*'] == 2.0, mv
-assert np.ptp(floor_l) == 4 and np.ptp(floor_r) == 2, 'the noise floor the 3 Hz bar sits under'
+assert mv_l['KC* (all KCs)'].max() == mv_l['MBON* (all MBONs)'].max() == 3.0, 'the LEFT cell, as the prose says'
+assert all(int((mv_l[k] >= 3).sum()) == (1 if k != 'KC* + MBON*' else 0) for k in LES3), 'in 1 of 3 seeds'
+assert np.ptp(floor_l) == 4 and np.ptp(floor_r) == 2, '3 seeds cannot resolve 3 Hz (NOT the lesion yardstick)'
+assert np.array_equal(dose[MID], tune['musty', MID]), 'musty 90 Hz reads the same before (c) trains and after'
 assert round(lost(les['LH* (all LH cells)'], 1)) == 94 and round(lost(les['LH* (all LH cells)'], 0)) == 11
-assert round(bias['left']) == 25 and round(bias['right']) == 35, 'the same left bias from either antenna'
+assert round(bias['left']) == 25 and round(bias['right']) == 35, 'the bias leans the same way either way'
+assert round(100 * bias['right'] / bias['left'] - 100) == 39, '39% larger for the FAR antenna'
 assert {k: round(v) for k, v in fam_both.items()} == {'LH': 17016, 'MB': -3, 'other': 17766}, fam_both
 assert onto32(D32['left'])[0][0] == 'SLPpm3_P02' and onto32(D32['left'], rates)[0][0] == 'M_adPNm3', \
     'by synapses and by drive the left cell disagrees about who leads it'
@@ -435,10 +528,20 @@ assert trained == 1 and [round(v, 2) for v in value] == [-0.93, -0.94, -0.93], '
 assert (len(dn), len(reached['LH']), len(reached['MBON']), len(shared)) == (1312, 95, 37, 8), 'DN-level, not 30%'
 assert not any(i in shared for i in D32.values()), 'DNp32 is not one of the 8'
 assert [n for n, _ in SCENES if geo[n] > 0] == ['pain', 'feast', 'learn'] and round(max(geo.values()), 1) == 87.8
-assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0 and len(_on) == 1573 and len(_off) == 9227, \
-    'the game side: reachable in the shipped loop, and specific'
+assert len(_on) == 1573 and len(_off) == 9227, 'the game side: the opportunity, and its denominator'
+assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0, 'the shipped gate: reachable, and specific'
+assert hi(_on, 20) == 273 and hi(loop['pain'][loop['pain'][:, 2] > 0], 20) == 59, 'the busier cell, not the left'
+assert r1(busier(band).mean()) == 51.1 and len(band) == 36 and r1(lad) == 52.7, 'dose-matched: no excess at all'
+assert np.all(allrows[:, :2] % 20 == 0), 'a 50 ms chunk reports counts x 20: there is no finer rate in the loop'
+# the arm that settles (b): paired by seed, and the unlesioned span over 20 seeds reaches the falsifier's own 5 Hz
+assert r1(np.ptp(settle['20 seeds x  1 s', 'unlesioned'])) == 5.0, 'the unlesioned span reaches the falsifier'
+assert r1(np.ptp(settle[' 6 seeds x 10 s', 'unlesioned'])) == 1.6, 'and a 10 s read brings it down to 1.6 Hz'
+assert all(r2(settle['20 seeds x  1 s', n].mean()) == v
+           for n, v in (('KC*  ', 0.85), ('MBON*', 0.6), ('both ', 0.2))), 'the paired arm at 1 s'
+assert all(r2(settle[' 6 seeds x 10 s', n].mean()) == v
+           for n, v in (('KC*  ', -0.18), ('MBON*', -0.2), ('both ', 0.23))), 'the effect collapses at 10 s'
 assert [list(d32(dose[x])[0]) for x in (30.0, 45.0, 60.0, MID)] == [[39, 33, 23], [47, 46, 46], [54, 50, 54],
                                                                    [59, 63, 60]], 'the dose ladder'
-assert _on[:, 0].max() == 80 > d32(tune['musty', HI])[0].max(), 'the loop is not a pure musty readout'
+
 print(f'\ndnp32 OK: the mushroom body is {100 * mb_share:.1f}% of this cell\'s input and {TRAIN_CHUNKS} punishments '
       f'moved it {trained:.0f} Hz.\n          What it does to her body is NOT in this dataset.')
