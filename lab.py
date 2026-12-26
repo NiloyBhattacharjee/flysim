@@ -1189,32 +1189,44 @@ def innate_line(dnp32, musty_hz):
     """What the screen says when a musty smell has DNp32 going: the one descending neuron measured here that the
     mushroom body does not reach.
 
-    WHAT DNp32 DOES TO THE BODY IS UNKNOWN. It has no synonym in v783 and the ventral nerve cord is not in this
-    dataset, so this line says "a line its memory cannot touch" and NEVER a behaviour - not avoidance, not a
-    turn, not escape. It carries NO DIRECTION either: musty on the left antenna gives L54/R29 and on the right
-    L62/R26, so the bias LEANS the same way whichever antenna the smell is on (and is 40% larger for a smell on
+    WHAT DNp32 DOES TO THE BODY IS UNKNOWN - and the reason is the missing ventral nerve cord, NOT a missing
+    output. Inside the brain this cell is well traced: its two cells make 1,429 output edges onto 1,374 distinct
+    cells, +2,157 excitatory synapse-equivalents, including 72 DN* and 36 AN_* target types. An earlier version
+    of this docstring said it had "no traced output", which was false. v783 simply stops at the neck, so what it
+    does to the BODY is unknown, and this line says "a line its memory cannot touch" and NEVER a behaviour - not
+    avoidance, not a turn, not escape. It carries NO DIRECTION either: musty on the left antenna gives L54/R29
+    and on the right L62/R26, so the bias LEANS the same way whichever antenna (and is 39% larger for a smell on
     the FAR antenna). The RATES are not the same - 54 Hz one way, 62 the other, a change a player can make by
     moving the source - which is why the line claims only that it cannot say which side (experiments/dnp32.py).
 
     THE REGISTERED LESION CLAUSE FAILED. "Silencing all KCs and all MBONs changes DNp32 by < 3 Hz in 3/3" came
     out at 3.0 Hz in one seed of three for each, so clause (b) of experiments/dnp32.py is a FAIL and is left as
-    one. What this line rests on is the paired arm that is not registered: over 6 seeds x 10 s the two lesions
-    move this cell -0.2 Hz and +0.2 Hz, and the functional test that did pass is clause (c) - 20 punishments
-    that take musty's odor_value to -0.93 move DNp32 by 1 Hz. The 0.1% of synaptic weight is ANATOMY, and a
+    one. What this line rests on is the paired arm that is not registered, read as an UPPER BOUND: over 6 seeds
+    x 10 s the two lesions move this cell -0.18 and -0.20 Hz, but a SHAM lesion of 77,530 optic-lobe cells with
+    no path to it moves it -0.37 Hz, so all that can be said is that the mushroom body's effect is under about
+    0.5 Hz - smaller than a lesion that cannot matter. The functional test that did pass is clause (c): 20
+    punishments that take musty's odor_value to -0.93 move DNp32 by 1 Hz, and the same 20 with reward=1.0 move
+    it as much with the opposite memory, so even that is warm-up. The 0.1% of synaptic weight is ANATOMY, and a
     tiny synapse count can still matter functionally; it is the (c) result that says this one does not.
 
     MEASURED BEFORE IT SHIPPED (experiments/dnp32.py): over 3 shipped scenes x 3 seeds x 1,200 chunks, DNp32's
     busier cell - which is what b.type_rate gives this function - reaches DNP32_HZ in 148 of the 1,573 chunks
-    with any musty on her antennae and in 0 of the 9,227 with none, so at this floor the line cannot fire on
-    anything else. The other five shipped scenes have no musty source at all and can never show it.
+    with any musty on her antennae and in 0 of the 9,227 with none. THAT SPECIFICITY IS SCOPED TO SENSOR_TYPES,
+    not to the cell: every non-musty type in that set driven at once at 150 Hz reaches 25 Hz and fruity+vinegar
+    28, but CO2 (ORN_V), which SENSOR_TYPES does not contain, reaches 40 - exactly DNP32_HZ. If CO2 is ever
+    wired into the game, this gate stops being musty-specific. The other five shipped scenes have no musty
+    source at all and can never show it.
+    THE Hz IS QUANTISED TO 20. It comes off one CHUNK_MS step, so the only values this can print are 0, 20, 40,
+    60 and 80: the gate is 2 spikes in 50 ms, and the line prints that spike count beside the rate.
     WHY THE LINE SAYS "not musty alone": that is ANATOMY, not a measured excess. 2,653 edges reach this cell and
     most are not olfactory, so the rate is whatever everything reaching it does. Dose-matched, the loop shows no
     excess at all - the 36 chunks at musty 55-66 Hz average 51.1 Hz against 52.7 Hz for musty 60 Hz alone from
     rest - and the loop's 80 Hz peak is 4 spikes in 50 ms, the expected sampling peak of a cell in the 50s, not
     evidence of extra drive. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges and
     MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto it."""
-    return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz with '
-            f'musty {musty_hz:.0f} Hz at its antennae. All {KC_CELLS:,} Kenyon cells and all 96 MBONs together '
+    return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz - '
+            f'{dnp32 * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, which is all the resolution there '
+            f'is - with musty {musty_hz:.0f} Hz at its antennae. All {KC_CELLS:,} Kenyon cells and all 96 MBONs '
             f'are 0.1% of that cell\'s input, and 20 punishments move it by 1 Hz. That Hz is its busier cell '
             f'under everything reaching it this instant, not musty alone. It leans the same way whichever '
             f'antenna the smell is on, so it cannot say which side the smell came from, and what it does to the '
@@ -1764,7 +1776,8 @@ def check():
     # the caveats have to be in the STRING a player reads, not only in innate_line's docstring
     assert 'busier cell under everything reaching it this instant, not musty alone' in innate, innate
     assert 'leans the same way' in innate and 'cannot say which side' in innate, innate
-    # the one property this whole readout hangs on: DNp32 has no traced output, so no behaviour may be implied
+    assert 'spikes in this 50 ms step' in innate, 'the shipped Hz is quantised to 20: say so, it is 2 spikes'
+    # the one property this whole readout hangs on: v783 stops at the neck, so no behaviour may be implied
     assert not any(x in innate.lower() for x in ('avoid', 'escape', 'flee', 'turn away', 'reject')), innate
     assert 'DNp32' not in scr.explain(0.0, 0.0, DNP32_HZ - 1), 'under the floor it must not show'
     w.place(fx, fy, 'erase')

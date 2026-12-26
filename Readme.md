@@ -594,8 +594,12 @@ What is added on top, and labelled as such in the game:
   -0.008/-0.008/-0.012 against -0.132/-0.135/-0.086 alone, and **fruity keeps 10 of its own 82** and trains to
   -0.053/-0.052/-0.055 against -0.222/-0.234/-0.203 alone.
 - **An innate smell line the mushroom body cannot touch (DNp32) -- and what it does to her body is UNKNOWN.**
-  Read the caveats before the numbers. **DNp32 has no traced output here**: no synonym in v783, and the ventral
-  nerve cord is not in this dataset, so everything below is about *an innate odour line* and never about
+  Read the caveats before the numbers. **What DNp32 does to the body is unknown here**: the ventral nerve cord
+  is not in v783, so nothing below the neck can be traced. An earlier version of this bullet said the cell had
+  *no traced output*, which was false -- inside the brain its two cells make **1,429 output edges onto 1,374
+  distinct cells** of 1,043 types, +2,157 excitatory synapse-equivalents, including 72 `DN*` and 36 `AN_*`
+  target types. That changes nothing about the guard rail, because 1,374 targets inside the brain still say
+  nothing about behaviour without the cord: everything below is about *an innate odour line* and never about
   avoidance, escape, a turn or any other behaviour. It also **carries no direction** -- musty on the left
   antenna gives L54/R29 and on the right L62/R26, so the bias **leans the same way either way** -- and is 39%
   larger for a smell on the *far* antenna. The rates themselves are not the same (the busier cell reads 54 Hz
@@ -616,6 +620,13 @@ What is added on top, and labelled as such in the game:
   **The tuning.** 1 s from rest, musty 150 Hz gives the left cell **72/74/75 Hz** and fruity 150 Hz **2/4/3**;
   CO2 L40/41/40, vinegar L14/14/15, cVA and geosmin 0/0/0 on both sides. The receptor counts are the
   opportunity and do not explain the order -- fruity drives 290 ORNs to musty's 209 and gets 3 Hz.
+  **"Musty" is really two glomeruli.** Each musty receptor alone at 150 Hz: ORN_VM7d **L52/51/50 R0/0/0**,
+  ORN_VM7v L33/34/33 R36/36/35, ORN_DL1 L5/5/5, and ORN_DL5 and ORN_DC1 nothing at all. Drop VM7d and VM7v and
+  musty 150 gives **L5/5/2 R0/0/0**, so (a)'s musty-vs-fruity contrast is a 2-glomerulus contrast and the "209
+  ORNs" denominator flatters it. The left/right asymmetry hangs on a handful of synapses in **one
+  reconstruction**: `VM7d_adPN` makes +26 over 4 edges onto the left cell and +6 over 2 onto the right, while
+  the *right* cell takes more excitation overall (+3,750 against +2,852) and still fires less. "One brain"
+  means one reconstruction as well as one Poisson draw.
   **(b) fails, and the bar was registered below its instrument's resolution.** Silencing all 5,177 Kenyon cells
   moves the **left** cell by **3.0 Hz** in its worst seed (>= 3 Hz in 1 of 3 seeds) and all 96 MBONs by 3.0 Hz
   (1 of 3); the right cell moves at most 1.0 Hz. Against a registered "< 3 Hz in 3/3" each fails by one spike in
@@ -627,27 +638,50 @@ What is added on top, and labelled as such in the game:
   KC* **+0.85 Hz** (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (4/20) and both +0.20 (2/20) -- while
   **the unlesioned brain alone spans 5.0 Hz (71-76)** over those same seeds, which is the number the clause's
   own falsifier calls "more than". Over **6 seeds x 10 s** the unlesioned span falls to 1.6 Hz and every effect
-  collapses with it: KC* **-0.18 Hz** (sd 0.35), MBON* -0.20, both +0.23. The clause's *substance* holds at
-  about 0.2 Hz; its *bar* did not survive its own instrument, and the verdict stays FAIL as registered. The
-  0.1% of synaptic weight above is **anatomy**, not the functional test -- a tiny synapse count can still matter
-  functionally, and what says this one does not is clause (c), which passed.
+  collapses with it: KC* **-0.18 Hz** (sd 0.35), MBON* -0.20, both +0.23.
+  **A sham lesion says to read even that as a bound, not an estimate.** Silencing **77,530 optic-lobe cells**
+  (FlyWire `super_class` "optic"), which have no path to DNp32 under a smell, moves it **+0.55 Hz** (sd 1.73)
+  over the same 20 paired seeds and **-0.37 Hz** (sd 0.92) over the 6 x 10 s ones -- as much as the mushroom
+  body at 1 s and *more* than it at 10 s. An independent reviewer ran this control on a 47,161-cell set and got
+  0.00 Hz, sd 0.00; on every cell FlyWire calls optic it is not 0.00, and what is published here is what was
+  measured here. So the whole (b) arm is an **upper bound**: whatever the mushroom body does to DNp32 is
+  smaller than what a lesion that cannot matter does, under about 0.5 Hz. The clause's *substance* survives as
+  that bound; its *bar* did not survive its own instrument, and the verdict stays FAIL as registered.
+  **And the lesion was underpowered twice over.** Under musty 150 only **172 of the 5,177 Kenyon cells fire at
+  all** (population mean 0.56 Hz, MBONs 0.89), so there was little to take away; and silencing a family removes
+  its *inhibition* onto DNp32 too, so a null can hide two cancelling effects. The machinery does work -- the
+  positive controls gut the cell as they should: the 209 musty ORNs silenced gives L0/0/0, the 17 uniglomerular
+  musty ALPNs L0/0/0, `M_adPNm3` alone L28/24/26, `LHAV2p1` alone R13/13/13. The 0.1% of synaptic weight above
+  is **anatomy**, not the functional test -- a tiny synapse count can still matter functionally, and what says
+  this one does not is clause (c), which passed.
   **Learning moves her memory and not this line.** 20 x 50 ms of musty with punish=1.0 takes musty's
   `odor_value` from 0.00 to **-0.93/-0.94/-0.93** while DNp32 goes 72/74/75 -> 72/74/76 on the left and
-  36/35/35 -> 35/34/35 on the right: **1 Hz** in the worst of six readings.
+  36/35/35 -> 35/34/35 on the right: **1 Hz** in the worst of six readings. The control the clause needed: the
+  same 20 pairings with **reward=1.0** give DNp32 left 75/73/75 while the `odor_value` goes to **+1.00** -- the
+  same small drift with the opposite memory, so what drift there is is warm-up, not learning.
   **"LH-driven" is one-sided, and net.** Silencing all 1,227 LH cells leaves L65/65/66 R0/4/2 -- the right cell
   loses **94%** of its rate and the left **11%** -- but that lesion takes away LH *inhibition* onto DNp32 along
   with LH excitation, so neither figure measures how hard the LH pushes. Ranked by measured drive under musty
   150 the two cells disagree: the right is LHAV2p1 (+9,893), the left is **M_adPNm3 (+6,655)** with LHAV2p1
   second and the musty ORNs themselves fourth; ranked by *synapses* the left cell's top input is SLPpm3_P02
   (+178), not LHAV2p1 (+139). Over both cells: **LH +17,016, mushroom body -3, everything else +17,766**.
-  **Convergence at DN level is 8 of 95, and that is not Dolan's 30%.** Of 1,312 DN cells, 95 take >= 20
-  synapses from LH* and 37 from MBON*; **8 take both** -- 8% of the LH-reached DNs, 6% of the 124 reached by
-  either -- and DNp32 is not one of the 8.
+  **Convergence at DN level is 8 of 90, and that is not Dolan's 30%.** Of the **1,299** cells whose FlyWire
+  `super_class` is "descending", 90 take >= 20 synapses from LH* and 39 from MBON*; **8 take both** -- 9% of the
+  LH-reached DNs, 7% of the 121 reached by either -- and DNp32 is not one of the 8. An earlier version of this
+  bullet said 1,312 / 95 / 37 / 8% / 6%, selecting descending neurons by a **`DN` name prefix**, which adds 25
+  cells of 8 types -- including `DN1a`, `DN1pA`, `DN1pB` and `DN1-l`, *the circadian clock cells this repo
+  models sleep with* -- and drops 12 of 5, including `MDN`, the moonwalk descending neuron this repo has a
+  mission about. On the right set the figures are the pilot's original 90 / 39 / 9%.
   **The game side ships a line, measured reachable before it shipped.** Five of the eight scenes have no musty
   source at all and can never show it. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
   3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell -- the quantity the shipped gate actually
   reads -- reaches 40 Hz (`lab.DNP32_HZ`) in **148 of the 1,573 chunks with musty on her antennae and in 0 of
-  the 9,227 with none**; that zero is what lets a line about musty be true at this floor. The line also tells
+  the 9,227 with none**; that zero is what lets a line about musty be true at this floor -- *within the sensor
+  set the game drives*. An earlier version said the floor meant it "cannot fire on anything else", which the
+  tuning table above contradicts: **CO2 at 150 Hz gives the left cell 40/41/40**, exactly on the floor.
+  `lab.SENSOR_TYPES` never drives CO2, geosmin or cVA, and inside it every non-musty type at 150 Hz *at once*
+  reaches only 25 Hz (fruity+vinegar 28). The shipped Hz is also **quantised to 20** -- it comes off one 50 ms
+  step, so the 40 Hz gate is literally *2 spikes*, and the line now prints that spike count beside the rate. The line also tells
   the player that the Hz is **its busier cell under everything reaching it that instant, not musty alone**, and
   that is in the string on screen, not only in a docstring. That caveat is **anatomy** -- 2,653 edges reach the
   cell and most are not olfactory -- and *not* a measured excess: dose-matched, the 36 chunks at musty 55-66 Hz
