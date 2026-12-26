@@ -528,7 +528,7 @@ What is added on top, and labelled as such in the game:
   23**. Punished 20 x 50 ms, musty alone reaches -0.13/-0.14/-0.09 and in that mixture **-0.01/-0.01/-0.01 while
   fruity takes -0.82/-0.84/-0.84**. The bridge is countable: of musty's fixed 81-cell probe set, 20/24/18 cells
   spike during training alone and **2/2/2** in the mixture. Clause (b), the control that says there was something
-  to lose, is the tight one -- the raw values are -0.130/-0.137/-0.086, so the tightest seed clears its
+  to lose, is the tight one -- the raw values are -0.132/-0.135/-0.086, so the tightest seed clears its
   registered 0.08 bar by **0.006**, and that margin is the whole of it.
   **Graded, and mostly on the ratio.** Against fruity 90 Hz musty keeps 4% of its own Kenyon cells at musty 30
   (ratio 0.33), 50% at 90 (1.00) and 66% at 150 (1.67); against fruity 150, 4% at musty 30 and 31% at musty 90.
