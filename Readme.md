@@ -825,37 +825,75 @@ What is added on top, and labelled as such in the game:
   and grey alone leaves LC4, LPLC2, LC16 and the five DNs silent. The looming-aware calibration (*Its eyes*) got
   Tm4 to 44% of cells but T2/Tm3 still never, and LC4 the same; reverted.
   It has one escape, the giant fiber's jump.
-- **Fear over the food: the wiring does stop a meal, but only above the drive her eyes can reach, so with the real
-  eyes there is no feeding veto at all.** The shadow itself is a LABELLED RULE: `lab.py` drives LPLC2 at
-  `STIM_HZ x level`, level = (chunks since it appeared + 1) / 8 (`World.loom`); only what follows LPLC2 is wiring.
-  On a 150 Hz sugar meal (`experiments/threat_meal.py`, seeds 1-3, 1 s from rest), LPLC2 at 0 / 40 / 60 / 100 / 150 Hz
-  leaves the feeding motor neuron MN9 at 72-78 / 64-67 / 42-47 / 6-17 / 0 Hz: it takes about 100 Hz of LPLC2 to push
-  MN9 under the game's FEED_HZ (20), and 150 to stop it. A loom seen through the eyes is nowhere near: its busiest
-  100 ms gives DNp01 20-60 Hz (median 40, `false_escape.py`), while the rule at only 40 Hz of LPLC2 already gives
-  DNp01 101-109 Hz, so the eye-seen loom sits below even that rung, where MN9 is still 64-67 Hz. The veto you can see
-  in the game is the shadow rule driven to the top of its ramp, and nothing else.
-  Where it does exist, the loom does not inhibit MN9, it unplugs it. Ranked by measured drive (each input's own rate
-  x its signed synapses), MN9's push on the meal alone is CB0553 +56,875 against DNge051 -34,491 and CB0465 -31,381;
-  under the loom the push is simply gone (the biggest left is +227). CB0553 is MN9's go-cell (+900
-  synapse-equivalents, its biggest excitatory input) and the loom takes it from 69 to 0 Hz, through CB0565
-  (-251 synapses onto CB0553), which is silent on the meal alone and fires 69 Hz under the loom. LPLC2 makes 0
-  synapses onto MN9, CB0553, CB0565 or DNg108, so none of this is a direct line. Silencing CB0565 alone brings MN9
-  back to 28-48 Hz, not the meal's 72-78, so it carries most of the veto and not all of it. It is specific: the same
-  meal plus 150 Hz of touch, CO2 (ORN_V), musty or fruity leaves MN9 at 55-78 Hz; bitter, like the loom, gives 0.
+- **Fear over the food: with her real eyes there is no feeding veto from anything the game draws.** The veto is in
+  the wiring, but it needs more of the LPLC2 population than her eyes ever recruit, and on screen the threat wins by
+  making her jump, not by shutting her mouth. Everything below is from one run of `experiments/threat_meal.py`,
+  which runs the shipped scene and the registered clauses together; seeds are Poisson replicates of ONE brain (one
+  weight set, one sign assignment), not three flies.
+  **Her eyes, because that is the headline.** The shadow is a LABELLED RULE: `lab.py` drives all 210 LPLC2 cells
+  directly at `STIM_HZ x level`, level = (chunks since it appeared + 1) / 8 (`World.loom`); only what follows LPLC2
+  is wiring. Her eyes have to reach those cells through the wiring, and barely do. The right yardstick is LPLC2
+  population recruitment, not DNp01. On her own 106 Hz meal, `vision.py`'s looming disc through `vision.Eyes` at the
+  game's gains lights up **at most 34 of the 210** LPLC2 cells, holds DNp01 at 0-40 Hz, never gets the veto cell
+  CB0565 off 0 Hz, and leaves MN9 below FEED_HZ in **1 of 78 chunks — the same 1 of 78 as no threat at all**. The
+  rule lights **112-147 cells at its lowest rung** (10 of 78) and **209-210** at its top (78 of 78, MN9 flat 0).
+  Only a full-field black-to-white strobe at maximum contrast, far past anything the game renders, reaches the
+  rule's recruitment (124 cells) and the mouth with it (20 of 78), at the same CB0565 the rule shows for that
+  recruitment. So the only feeding veto in this game is the shadow rule driven past chunk 2 of its 8-step ramp —
+  and she jumps at chunk 1.
+  **The ladder, and it depends on the meal.** On the pilot's held 150 Hz sugar meal, 1 s from rest, LPLC2 at
+  0 / 40 / 60 / 100 / 150 Hz leaves MN9 at 72-78 / 64-67 / 42-47 / 6-17 / 0 Hz. But the game feeds LB3c **106 Hz**
+  (hunger 0.7, thirst 0.3), and there the ramp's own rungs 0 / 18.8 / 37.5 / 56.2 / 93.8 Hz give 59-62 / 49-54 /
+  27-41 / 5-14 / 0-2. The mouth crosses FEED_HZ (20) at about **85 Hz** of LPLC2 on the pilot's meal and about
+  **48 Hz** on the game's — ramp chunk 2 of 8. (An earlier version of this page said "about 100 Hz". That mixed two
+  scales: it compared a DRIVE rung with the measured rate of the busiest LPLC2 cell, and it quoted the pilot's meal
+  for the game's.)
+  **The loom unplugs MN9 rather than inhibiting it.** Ranked by measured drive (each input's own rate x its signed
+  synapses), MN9's push on the meal alone is CB0553 +56,875 against DNge051 -34,491 and CB0465 -31,381; under the
+  loom the push is simply gone (the biggest left is +227) and the pull has shrunk too (DNge051 -15,414). CB0553 is
+  **not** MN9's biggest excitatory input by synapses — DNge062 (+1209) beats its +900, and the game's own
+  `inspect MN9` prints them in that order — but it is by far its biggest excitatory **drive on a meal**, because
+  DNge062 is barely firing then. The decisive test, which the registered clause never asked for: **silencing CB0553
+  with no loom anywhere** gives MN9 3/4/2 Hz, **96% of the loom's whole effect**. Silencing CB0565 under the loom
+  gives back 51% (MN9 48/37/28), CB0565 + DNg108 together 67%, DNg108 alone 0% — so **CB0565 carries about half,
+  not most**, and its larger target is not CB0553 (-251 synapses, drive -17,037) but **DNge059** (-320, -21,749):
+  restoring DNge059 and CB0824 to their meal rates with CB0565 silenced brings MN9 all the way back (94/90/79). It
+  is sufficient as well as necessary: holding CB0565 at its loom rate with no loom drops MN9 to 15/9/15. LPLC2 makes
+  0 synapses onto MN9, CB0553, CB0565 or DNg108, so none of this is a direct line. **The registered clause (b) still
+  FAILED**: it predicted silencing CB0565 would restore MN9 to >= 30 Hz in 3/3 and one seed came back at 28.
+  **Clause (c), specificity, was FALSIFIED once the doses were matched.** The arms drive very different cell counts
+  (loom 210, touch 77, CO2 67, musty 209, fruity 290, bitter 42). At the registered 150 Hz each, MN9 stays at 55-61
+  (touch), 65-71 (CO2), 69-78 (musty), 68-75 (fruity), 0 (bitter, like the loom). Matched on cells x Hz, **touch at
+  409 Hz gives MN9 17/20/19** — the registered falsifier — and it saturates there (600 Hz: 21-26), with CB0565 at
+  0.0 Hz at every touch dose, so touch stops the mouth by a different route. The fair comparison is musty, already
+  dose-matched at 150 Hz (209 cells against 210), which gives 69-78 against the loom's 0. **The mechanism is
+  loom-specific; the readout is not.**
   There is NO persistence, so Gibson et al. 2015 (Curr Biol 25:1401), where a repeated shadow disperses feeding flies
   and they are slow to come back, is not reproduced: 500 ms of loom, then the meal alone, and MN9 is 0 for exactly
-  one 50 ms chunk and back at 60-120 Hz from the next, 3/3 seeds. A fear state that outlasts the shadow would have to
-  be a second rule, and there is none.
-  In play you never see the veto. With the game's own ramp on a fly already eating, DNp01's 100 ms mean crosses
-  ESCAPE_HZ (60) at chunk 1 in 3/3 seeds, at 19-38 Hz of LPLC2, a fifth to a third of what the mouth needs, and the
-  jump clears the shadow and lands her 6-12 cells from the food. (MN9's own readout crosses FEED_HZ at chunk 1 / 2 / 3
-  — a tie with the jump in one seed: over 50 ms that readout is one spike wide, 0 or 20 or 40 Hz, so which crossed
-  first is not a stable fact of this model. Holding the meal at 150 Hz instead of the game's hunger-scaled 106 Hz
-  moves it to chunk 4-6.) Over 3 s of the *Constant threat* scene the state the old "Fear beats food: the threat
-  shuts down the urge to eat" line needed — shadow on, sugar under her, MN9 below FEED_HZ — came up in 0 of 56 chunks,
-  3/3 seeds, and still 0 when keyed on her looming cells firing instead of the world's shadow flag. That line is gone;
-  the lab says what actually wins, and the game charts CB0553 as "mouth go-cell" so you can watch the switch two steps
-  before the muscle.
+  one 50 ms chunk and from the next ranges 20-140 Hz (mean 83), 3/3 seeds. A fear state that outlasts the shadow
+  would have to be a second rule, and there is none.
+  **Clause (e), the ordering, was FALSIFIED — by the readout, not the biology.** On the game's own meal DNp01's
+  100 ms mean crosses ESCAPE_HZ (60) at chunk 1 in 3/3 seeds — over the ramp's first two rungs, 18.8 and 37.5 Hz of
+  LPLC2, well under the ~48 the mouth needs — while MN9 first falls below FEED_HZ at chunk 3 / 2 / 1: a tie in one
+  seed, which the falsifier counts. The game reads DNp01 over 100 ms and MN9 over 50, so the shipped race is not a
+  fair one. Over 12 seeds DNp01 is first in 10/12 (game meal) and 12/12 (pilot meal) as shipped, and **12/12 at
+  both meal strengths once both are read over 100 ms**. The wobble is a one-spike-wide readout on a two-cell
+  group, not an unstable fact about the model.
+  **And on screen.** Running the *Constant threat* scene exactly as it ships — walking on, `react()` in the loop,
+  the display read after `react()` — for 12 seeds x 1200 chunks, shadow-and-food-under-her comes up in 65 of 14,400
+  chunks, and **she is still eating in 57 of them**. The state the old "Fear beats food: the threat shuts down the
+  urge to eat" line needed came up in **8 of the 65** — it was reachable; an earlier version of this page said
+  "0 of 56", which was an artefact of a broken harness (the shadow fired and was spent before the measurement
+  started, and the fly could not walk). But replaying each of those 8 chunks with the same random numbers and LPLC2
+  silenced — a paired counterfactual — shows why the line was still wrong: every one of the 8 was at 18.8 Hz of
+  LPLC2 or less, where her mouth still runs at ~51 Hz; two had **no** loom drive at all (`react()` creates the
+  shadow after `senses()` has been read); 3 of the 8 were just as quiet with the shadow removed; and MN9 is 2 cells
+  read over 50 ms, so with food under her and no shadow it reads 0 in 7.2% of chunks anyway. **The line fired on
+  Poisson zeros, not on a veto** — and one press of *Scare it once* on a sated fly fires it in 3/3 seeds, because at
+  a 46 Hz sugar drive she is barely eating to begin with. It is gone; `lab.threat_line` says what actually wins, and
+  the game charts CB0553 as "mouth go-cell" so you can watch the switch two steps before the muscle. (After the jump
+  she lands 6-12 cells away in the terminal lab's bare `World()`; the 3D game's `room.world()` has surfaces, so
+  `jump()` takes its `take_off()` branch and she flies across the room instead.)
 - **Compass (a heading bump), not there.** A real fly's EPG neurons hold a bump of activity at its heading in the
   ellipsoid body (Seelig & Jayaraman 2015), kept up and moved by a loop through the PEN neurons (Green et al. 2017;
   Turner-Evans et al. 2017; a LIF model of the bridge holds one, Kakaria & de Bivort 2017). FlyWire names no EB
