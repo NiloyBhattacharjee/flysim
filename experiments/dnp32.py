@@ -305,9 +305,10 @@ print(f'    of {len(dn):,} DN cells, {len(reached["LH"])} get >= 20 synapses fro
 # ---- THE GAME SIDE, measured BEFORE anything ships: can a DNp32 readout ever show? (Items 28 and 30 both shipped
 # a line that could not fire; the count of OPPORTUNITIES goes next to the count of firings.)
 import random
+import re
 
 import valence
-from lab import World, SCENES, SPEEDS, TOUCH, ODOR_OF
+from lab import World, SCENES, SPEEDS, TOUCH, ODOR_OF, DNP32_HZ, innate_line
 
 WALK_S = dict(SPEEDS)['normal']                  # the lab's own walker: one step per 0.12 s
 LOOP_SEEDS, CHUNKS = (1, 2, 3), 1200             # 60 s of her life per seed
@@ -376,14 +377,20 @@ for n, a in loop.items():
     on, off = a[a[:, 2] > 0], a[a[:, 2] == 0]
     print(f'    {n:10s} musty on her antennae in {len(on):5,} of {len(a):,} chunks (loudest {a[:, 2].max():5.1f} Hz)'
           f'\n               DNp32 left with musty ON : max {on[:, 0].max() if len(on) else 0:3.0f} Hz, '
-          f'>= 20 in {hi(on, 20):4,}, >= 40 in {hi(on, 40):4,}, >= 50 in {hi(on, 50):4,} of {len(on):,}'
+          f'>= 20 in {hi(on, 20):4,}, >= {DNP32_HZ:.0f} in {hi(on, DNP32_HZ):4,}, >= 50 in {hi(on, 50):4,} '
+          f'of {len(on):,}'
           f'\n               DNp32 left with musty OFF: max {off[:, 0].max() if len(off) else 0:3.0f} Hz, '
-          f'>= 20 in {hi(off, 20):4,}, >= 40 in {hi(off, 40):4,}, >= 50 in {hi(off, 50):4,} of {len(off):,}')
+          f'>= 20 in {hi(off, 20):4,}, >= {DNP32_HZ:.0f} in {hi(off, DNP32_HZ):4,}, >= 50 in '
+          f'{hi(off, 50):4,} of {len(off):,}')
 allrows = np.concatenate(list(loop.values()))
 _on, _off = allrows[allrows[:, 2] > 0], allrows[allrows[:, 2] == 0]
-print(f'    over all three scenes: {len(allrows):,} chunks, musty on her in {len(_on):,}. DNp32 left >= 40 Hz in '
-      f'{hi(_on, 40):,} of those\n    and in {hi(_off, 40):,} of the {len(_off):,} with NO musty at all - the '
-      f'denominator that says whether a line about musty would be telling the truth.')
+print(f'    over all three scenes: {len(allrows):,} chunks, musty on her in {len(_on):,}. DNp32 left >= '
+      f'{DNP32_HZ:.0f} Hz in {hi(_on, DNP32_HZ):,} of those\n    and in {hi(_off, DNP32_HZ):,} of the '
+      f'{len(_off):,} with NO musty at all - the denominator that says whether a line about musty would be '
+      f'telling the truth.\n    THE SHIPPED LINE (lab.innate_line, gated on musty on her antennae AND DNp32 '
+      f'over lab.DNP32_HZ = {DNP32_HZ:.0f} Hz) therefore\n    shows in {hi(_on, DNP32_HZ):,} of {len(allrows):,} '
+      f'chunks of these three scenes and in none of the other five, which have no musty source at all:\n    '
+      + re.sub(r'\[/?[^\]]*\]', '', innate_line(_on[:, 0].max(), _on[:, 2].max())))
 
 # ---- the verdicts, against the bars registered in 5dc1863 and not moved since
 move = lambda a: float(max(abs(np.concatenate(d32(a)) - np.concatenate(d32(base)))))
@@ -428,6 +435,6 @@ assert trained == 1 and [round(v, 2) for v in value] == [-0.93, -0.94, -0.93], '
 assert (len(dn), len(reached['LH']), len(reached['MBON']), len(shared)) == (1312, 95, 37, 8), 'DN-level, not 30%'
 assert not any(i in shared for i in D32.values()), 'DNp32 is not one of the 8'
 assert [n for n, _ in SCENES if geo[n] > 0] == ['pain', 'feast', 'learn'] and round(max(geo.values()), 1) == 87.8
-assert hi(_on, 40) == 148 and hi(_off, 40) == 0 and len(_on) == 1573 and len(_off) == 9227, 'the game side'
+assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0 and len(_on) == 1573 and len(_off) == 9227, 'the game side'
 print(f'\ndnp32 OK: the mushroom body is {100 * mb_share:.1f}% of this cell\'s input and {TRAIN_CHUNKS} punishments '
       f'moved it {trained:.0f} Hz.\n          What it does to her body is NOT in this dataset.')

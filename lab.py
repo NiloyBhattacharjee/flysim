@@ -65,6 +65,7 @@ ANTENNA = 0.075
 # -0.165 alone and -0.027/-0.024/-0.018 in the mixture. IN THE SHIPPED SCENES ONLY THE QUIET BRANCH EVER SHOWS
 # - see overshadow_line.
 OVERSHADOW_RATIO, OVERSHADOW_MIN_HZ, KC_CELLS = 0.40, 30.0, 5177     # KC_CELLS: v783 Kenyon cells
+DNP32_HZ = 40.0            # the floor innate_line needs; measured reachable, and SPECIFIC, in experiments/dnp32.py
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
 PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg GRNs (yeast)
 # object fixation. LC10 visual projection neurons answer to a small moving object; silencing them abolishes a male's
@@ -1184,6 +1185,29 @@ def threat_line(eat, loom_drive):
             '37.5. What ends this meal is the jump.[/]')
 
 
+def innate_line(dnp32, musty_hz):
+    """What the screen says when a musty smell has DNp32 going: the one descending neuron measured here that the
+    mushroom body does not reach.
+
+    WHAT DNp32 DOES TO THE BODY IS UNKNOWN. It has no synonym in v783 and the ventral nerve cord is not in this
+    dataset, so this line says "a line its memory cannot touch" and NEVER a behaviour - not avoidance, not a
+    turn, not escape. It also carries NO DIRECTION: musty on the left antenna gives L54/R29 and on the right
+    L62/R26, the same left bias either way, so it cannot say where a smell came from (experiments/dnp32.py).
+
+    MEASURED BEFORE IT SHIPPED (experiments/dnp32.py): over 3 shipped scenes x 3 seeds x 1,200 chunks, DNp32's
+    busier cell reaches DNP32_HZ in 148 of the 1,573 chunks with any musty on her antennae and in 0 of the 9,227
+    with none, so at this floor the line cannot fire on anything else. The other five shipped scenes have no
+    musty source at all and can never show it. The Hz it prints is NOT a pure musty readout: in the loop this
+    cell reaches 80 Hz, above anything 1 s of musty alone gives at the rates these scenes deliver, because other
+    senses reach it too. The wiring behind the claim: KC* -> DNp32 is +3 synapses over 3 edges and MBON* -> DNp32
+    +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto this cell."""
+    return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz with '
+            f'musty {musty_hz:.0f} Hz at its antennae. All {KC_CELLS:,} Kenyon cells and all 96 MBONs together '
+            f'are 0.1% of that cell\'s input, and 20 punishments move it by 1 Hz. It reads the same whichever '
+            f'antenna the smell is on, and what it does to the body is unknown: this connectome stops at the '
+            f'neck.[/]')
+
+
 class LabScreen(Screen):
     BINDINGS = [
         Binding('up', 'move(0,-1)', 'Move fly', priority=True), Binding('down', 'move(0,1)', show=False, priority=True),
@@ -1329,7 +1353,7 @@ class LabScreen(Screen):
         if 'escape' in events:
             self.flash = f'[b {VOID}]It ran! Its escape neuron fired at {run:.0f} Hz and it jumped clear of the shadow.[/]'
         self.paint_boxes(eat, w.run_100)                 # RUN: the 100 ms mean the jump is decided on
-        self.query_one('#why', Static).update(self.explain(eat, run))
+        self.query_one('#why', Static).update(self.explain(eat, run, b.type_rate(rates, 'DNp32')))
         self.draw_signals(int((rates > 0).sum()))
         self.draw_memory()
         self.slow += 0.2 * (max(1.0, spent / (CHUNK_MS / 1000)) - self.slow)
@@ -1349,7 +1373,7 @@ class LabScreen(Screen):
         f = self.world.frustration
         box('#frus', f >= 0.2, f'{100 * f:3.0f}%', f, YELLOW, '')
 
-    def explain(self, eat, run):
+    def explain(self, eat, run, dnp32=0.0):
         w = self.world
         tastes = w.contact()
         threat = w.shadow is not None and bool({'sugar', 'salt'} & set(tastes))
@@ -1380,6 +1404,9 @@ class LabScreen(Screen):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means pain, so it turns away before touching anything.[/]')
         elif w.doing.startswith('following the'):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means food, so it heads toward it.[/]')
+        musty_hz = SMELL_HZ * max(w.odor_sides().get('musty', (0.0,))) * w.arousal()   # receptor Hz, as senses()
+        if musty_hz > 0 and dnp32 >= DNP32_HZ:        # the innate arm, beside the memory: see innate_line
+            lines.append(innate_line(dnp32, musty_hz))
         reward, punish = self.teach
         pair = w.smell_pair()
         if pair and (reward or punish):     # two smells, lopsided, and the dopamine is on: see overshadow_line
@@ -1716,6 +1743,15 @@ def check():
     assert abs(w.smell_pair()[3] - rev[3] * AROUSAL_ASLEEP) < 1e-9, (w.smell_pair(), 'asleep drives at 30%')
     assert w.smell_pair()[3] < OVERSHADOW_MIN_HZ, 'so asleep it takes the threshold branch, not the masking one'
     assert 'Kenyon-cell threshold' in scr.explain(0.0, 0.0), scr.explain(0.0, 0.0)
+    # DNp32, the innate line: it shows only with musty on her AND the cell over DNP32_HZ, and says neither
+    # a behaviour nor a side. Measured reachable (148 of 1,573 musty chunks, 0 of 9,227 without) in dnp32.py.
+    w.asleep = False
+    innate = scr.explain(0.0, 0.0, DNP32_HZ)
+    assert 'a line its memory cannot touch' in innate and 'stops at the neck' in innate, innate
+    assert 'DNp32' not in scr.explain(0.0, 0.0, DNP32_HZ - 1), 'under the floor it must not show'
+    w.place(fx, fy, 'erase')
+    w.place(fx + 3, fy, 'erase')
+    assert not w.odor_levels() and 'DNp32' not in scr.explain(0.0, 0.0, 150.0), 'no musty, no line, at any rate'
     print('lab world OK')
 
 
