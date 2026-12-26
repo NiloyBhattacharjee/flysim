@@ -68,7 +68,10 @@ jumps first, every time.
     threat at all. The rule lights 112-147 cells at its LOWEST rung (10 of 78) and 209-210 at its top (78 of 78).
     Only a full-field black-to-white strobe at maximum contrast, far beyond anything the game renders, reaches the
     rule's recruitment (124 cells) and the mouth with it (20 of 78), at the CB0565 the rule shows for that
-    recruitment (20 Hz either way). So: with the real eyes there is no feeding veto from anything the game draws.
+    recruitment (20 Hz either way). How much of the strobe's 20 of 78 is the loom route is NOT separated here: a
+    full-field strobe floods the whole optic lobe, so matching the rule on LPLC2 count and on CB0565 is consistent
+    with the loom route carrying it, not proof of it. It is an upper bound on the eyes either way, which is all the
+    conclusion needs: with the real eyes there is no feeding veto from anything the game draws.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\threat_meal.py      (about 5 minutes)
 """
@@ -102,7 +105,7 @@ import numpy as np
 
 from fastbrain import FastBrain, W_SYN, _seed, tonic_mv
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, STIM_HZ, FEED_HZ, ESCAPE_HZ, CHUNK_MS,
-                 HUNGER_START, THIRST_START, SPEEDS)
+                 HUNGER_START, THIRST_START, SPEEDS, MOUTH_STOPS_HZ)
 
 for _k, _n, _c, _f in REGISTERED:
     print(f'({_k}) {_n}: {_c}\n      FALSIFIED IF {_f}')
@@ -545,6 +548,7 @@ for key, name, claim, falsifier in REGISTERED:
 
 # every figure this file publishes, pinned: these fail if the number moves, not if it merely drifts in spirit
 assert (mn9(ladder[PILOT, PILOT]) == 0).all() and 80 <= feed_at[PILOT] <= 90 and 44 <= feed_at[GAME] <= 52
+assert abs(MOUTH_STOPS_HZ - feed_at[GAME]) <= 5, 'lab.MOUTH_STOPS_HZ is the number the lab prints: pin it here'
 assert mn9(arms['NO loom, CB0553 silent']).max() <= 5 and share('NO loom, CB0553 silent') >= 90, 'the decisive arm'
 assert 40 <= 100 - share('+ loom, CB0565 silent') <= 60, 'CB0565 carries about half'
 assert one(fear, 'DNge059', 'CB0565') < one(fear, 'CB0553', 'CB0565'), "CB0565's bigger target is DNge059"

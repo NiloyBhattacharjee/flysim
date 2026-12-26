@@ -88,7 +88,7 @@ FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating
 FEED_HZ, ESCAPE_HZ, TOUCH_HZ, PAIN_AVOID = 20, 60, 30, 0.25
 MOUTH_STOPS_HZ = 50         # LPLC2 Hz at which a loom pushes MN9 under FEED_HZ on the game's own 106 Hz meal
 # (experiments/threat_meal.py measures 48 Hz there; on the pilot's held 150 Hz meal it takes 85, which is where the
-# older "about 100 Hz" came from. The ramp passes 50 Hz at chunk 2 of 8; DNp01 is over ESCAPE_HZ at chunk 0-1.)
+# older "about 100 Hz" came from. The ramp passes 50 Hz at chunk 2 of 8; DNp01 is over ESCAPE_HZ at chunk 1, 12/12.)
 # It jumps when the escape neuron's mean over the last ESCAPE_MS (two 50 ms chunks: 6 spikes) reaches ESCAPE_HZ. A
 # readout rule picked from a pilot, not a property of the giant fiber (in real flies the timing of its spikes, not a
 # rate held for 100 ms, selects the short takeoff: von Reyn et al. 2014), and it adds 50 ms of latency. Over one chunk (3 spikes) Poisson flicker crossed it: a heat lamp beside it
@@ -1072,24 +1072,31 @@ SCENE_NOTE = {
 TOOLS = [('rock', 'rock'), ('glass', 'glass'), ('sugar', 'sugar'), ('bitter', 'poison'), ('erase', 'erase')]
 
 
-def threat_line(eat, loom_hz):
+def threat_line(eat, loom_drive):
     """What the screen says when a shadow is over her while her feet are on food - the whole of the 'threat' scene.
-    `loom_hz` is her looming cells' OWN measured rate for the chunk just scored, which is 0 whenever react() made
-    the shadow after senses() had been read.
+    `loom_drive` is the RULE's own drive on her looming cells at the shadow's current level (STIM_HZ x World.loom,
+    so 18.8 Hz at the first step of the ramp). That is the scale MOUTH_STOPS_HZ is measured on, and the two have to
+    match: the earlier version printed hist['shadow'][-1] instead, the measured max over the 210 LPLC2 cells, which
+    reads 80-100 Hz at that same first rung - so the line announced a number above its own threshold while saying
+    the mouth was still going, in 27 of 65 showings - and reads 0 whenever react() made the shadow after senses()
+    had already been read.
 
     There used to be a "Fear beats food: the threat shuts down the urge to eat" line here, and it was wrong on
     screen. Measured over 12 seeds x 1200 chunks of this scene as it ships (experiments/threat_meal.py): shadow +
     food under her comes up in 65 chunks, she is still eating in 57 of them, and of the 8 where her mouth was
     quiet, 3 were just as quiet when the same run was replayed with the shadow taken out, none saw more than 19 Hz
     of loom - where her mouth still runs at ~51 Hz - and 2 had no loom drive at all. MN9 is 2 cells read over 50 ms,
-    so one spike is 20 Hz and an empty chunk reads 0. There is a real veto in the wiring, but it needs
-    MOUTH_STOPS_HZ of LPLC2, and DNp01 is over ESCAPE_HZ at a fifth of that: she jumps first, every time."""
+    so one spike reads 20 Hz, an empty chunk reads 0, and `eat < FEED_HZ` therefore means exactly `eat == 0`: the
+    quiet branch below can only ever print 0 Hz, and it says so rather than calling it one spike. There is a real
+    veto in the wiring, but it needs MOUTH_STOPS_HZ of LPLC2 and DNp01 is over ESCAPE_HZ at 37.5, chunk 1 of the
+    8-step ramp, before the mouth gets there: she jumps first, every time."""
     head = (f'Food is winning: its mouth is still going ({eat:.0f} Hz) with the shadow over it'
             if eat >= FEED_HZ else
-            f'Its mouth is quiet for this instant ({eat:.0f} Hz), which over {CHUNK_MS} ms is one spike')
-    return (f'[{BLOOD}]{head}. Its looming cells are at {loom_hz:.0f} Hz; the mouth only stops past about '
-            f'{MOUTH_STOPS_HZ} Hz of them, and its escape neuron crosses its own threshold long before that. '
-            'What ends this meal is the jump.[/]')
+            f'Its mouth is silent for this instant ({eat:.0f} Hz): not one spike in {CHUNK_MS} ms, since one spike '
+            f'from its two MN9 cells would already read {FEED_HZ} Hz')
+    return (f'[{BLOOD}]{head}. The shadow is driving its looming cells at {loom_drive:.0f} Hz; the mouth only '
+            f'stops past about {MOUTH_STOPS_HZ} Hz of them, and its escape neuron is over its own threshold at '
+            '37.5. What ends this meal is the jump.[/]')
 
 
 class LabScreen(Screen):
@@ -1276,7 +1283,7 @@ class LabScreen(Screen):
         if 'bitter' in tastes and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
         if threat:
-            lines.append(threat_line(eat, self.hist['shadow'][-1]))
+            lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')
         if self.hurt >= 0.2:
@@ -1452,9 +1459,12 @@ def check():
     scr.world, scr.joy, scr.hurt, scr.flash, scr.teach = w, 0.0, 0.0, '', (0.0, 0.0)
     scr.hist, scr.scene_note = {'shadow': deque([0.0, 19.0])}, SCENE_NOTE['threat']
     w.scare()
+    # the 19 Hz below is not a fixture: scare() puts the shadow at level 0, so the rule's own drive is
+    # STIM_HZ x 1/8 = 18.8 Hz, the ramp's first rung and the same scale as MOUTH_STOPS_HZ.
     eating, quiet = scr.explain(100.0, 0.0), scr.explain(0.0, 0.0)
-    assert 'Food is winning' in eating and 'still going (100 Hz)' in eating and '19 Hz' in eating, eating
-    assert 'quiet for this instant (0 Hz)' in quiet and 'one spike' in quiet, quiet
+    assert STIM_HZ * w.loom() == 18.75 and 'Food is winning' in eating and 'still going (100 Hz)' in eating, eating
+    assert 'driving its looming cells at 19 Hz' in eating, eating
+    assert 'silent for this instant (0 Hz)' in quiet and 'not one spike' in quiet, quiet
     assert f'past about {MOUTH_STOPS_HZ} Hz' in eating and 'A shadow is coming at it' not in eating, eating
     w.reset()
     moved = sum(w.step() and w.doing == 'walking' for _ in range(5))

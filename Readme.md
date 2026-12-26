@@ -839,7 +839,9 @@ What is added on top, and labelled as such in the game:
   rule lights **112-147 cells at its lowest rung** (10 of 78) and **209-210** at its top (78 of 78, MN9 flat 0).
   Only a full-field black-to-white strobe at maximum contrast, far past anything the game renders, reaches the
   rule's recruitment (124 cells) and the mouth with it (20 of 78), at the same CB0565 the rule shows for that
-  recruitment. So the only feeding veto in this game is the shadow rule driven past chunk 2 of its 8-step ramp —
+  recruitment — though a strobe floods the whole optic lobe, so that match is consistent with the loom route
+  carrying it and is not proof of it. Either way it is an upper bound on what eyes can do here, which is all the
+  conclusion needs: the only feeding veto in this game is the shadow rule driven past chunk 2 of its 8-step ramp —
   and she jumps at chunk 1.
   **The ladder, and it depends on the meal.** On the pilot's held 150 Hz sugar meal, 1 s from rest, LPLC2 at
   0 / 40 / 60 / 100 / 150 Hz leaves MN9 at 72-78 / 64-67 / 42-47 / 6-17 / 0 Hz. But the game feeds LB3c **106 Hz**
