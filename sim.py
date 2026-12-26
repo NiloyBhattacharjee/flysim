@@ -19,7 +19,7 @@ from mind import Mind
 from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
-                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D)
+                 DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, OVERSHADOW_MIN_HZ)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -49,6 +49,10 @@ MISSIONS = [  # id, title, how, points
     ('sated', 'Full up', 'Feed it until it is full: its sugar neurons barely answer (an added hunger rule) and it stops eating.', 250),
     ('latch', 'Flip the feeding latch', 'In Brain mode, set the CB0216 latch with CB4149, watch it keep eating with no food, '
      'then reset it with DNg98.', 250),
+    ('overshadow', 'Drowned out', 'Put poison exactly 3 cells from sugar she is eating: two smells reach her at '
+     'once, and only the louder one is learned (a PREDICTION of this model, see experiments/overshadow.py). It is '
+     'the only distance that works, by any route: closer and the two are not lopsided enough, further off and '
+     'the quiet smell has no memory to lose in the first place.', 250),
     ('left_right', 'Left vs right', 'In Brain mode, activate left then right taste neurons, with corrected wiring on and '
      'off: on the right, il3LN6, a pair of mis-signed GABA antennal-lobe neurons, spreads activity much further.', 250),
 ]
@@ -125,7 +129,8 @@ SLEEP_DRIVE = ['ER5']                                     # R2 ring neurons: act
 MORNING = ['s-LNv_a', 's-LNv_b', 'l-LNv']                 # morning cells, most active around dawn
 EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most active around dusk
 # what its brain is telling its body: descending and motor neurons read out every step
-COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
+COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('go_cell', 'CB0553', 'mouth go-cell (CB0553)'),
+            ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
@@ -156,7 +161,13 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
+# CB0553 is the last cell before the feeding motor neuron. NOT MN9's biggest excitatory input by synapses - DNge062
+# (+1209) beats its +900, and `inspect MN9` prints them in that order - but by far its biggest excitatory DRIVE on a
+# meal: +56,875 spikes x synapses per second against DNge062's +13,602, because DNge062 is barely firing then. It is
+# where a threat stops the meal: a loom at 150 Hz on LPLC2 takes it from 69 to 0 Hz and MN9 with it, through CB0565
+# (0 -> 69 Hz, -251 synapses onto CB0553 and -320 onto its driver DNge059), with LPLC2 making 0 synapses onto any of
+# them. Charted, not a command: nothing of CB0553 descends (experiments/threat_meal.py).
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'go_cell')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -681,6 +692,11 @@ class Sim:
             'false_memory': self.values.get('musty', 0) >= 0.2,
             'moonwalk': w.motor == 'back' and self.stim['mdn'] == 'on',
             'circle': w.turns >= 8,
+            # the masking branch of lab.overshadow_line: two smells at a lopsided ratio, the quiet one still loud
+            # enough to HAVE a memory to lose, and a teaching signal on. Measured unreachable in the shipped
+            # scenes (experiments/overshadow.py section (e): 0 of 7,200 chunks of feast), so the mission names
+            # the one distance a player can make it from - poison 3 cells from sugar under her feet, any route.
+            'overshadow': any(w.teaching()) and (w.smell_pair() or (0, 0, 0, 0))[3] >= OVERSHADOW_MIN_HZ,
             'sleep': w.asleep, 'deprive': w.pressure >= 1.2,
             'serenade': 'escape' in events and self.song > 0 and w.shadow is None and self.stim['gf'] != 'on',
             'sated': self.sated_run >= 5,                         # tasted the sugar and turned it down
@@ -729,7 +745,17 @@ class Sim:
             self.note_event('memory steered it away from a bad smell')
         if 'seek_smell' in events and 'seek_smell' not in self.was.get('events', []):
             self.note_event('memory pulls it toward a good smell')
-        smell = ', '.join(w.odor_levels()) or 'no smell'
+        # two smells at once and one much quieter: only the louder one is taught, so the note must not claim
+        # both (lab.overshadow_line, experiments/overshadow.py). WHICH REASON depends on the rate, and the note
+        # carries both branches as the lab line does: above OVERSHADOW_MIN_HZ the quiet smell has a memory to
+        # lose and the louder one takes it (the registered prediction); below it, the quiet smell trains to
+        # +0.00 ALONE as well, so "beside it" would be false - it is her Kenyon-cell threshold, not masking.
+        pair = w.smell_pair()
+        smell = ((f'{pair[0]} only - at {pair[3]:.0f} Hz {pair[2]} has Kenyon cells of its own and the louder '
+                  f'smell takes them (a PREDICTION of this model)' if pair[3] >= OVERSHADOW_MIN_HZ else
+                  f'{pair[0]} only - at {pair[3]:.0f} Hz {pair[2]} is down at her Kenyon-cell threshold and '
+                  f'teaches nothing with the louder smell OR without it') if pair
+                 else ', '.join(w.odor_levels()) or 'no smell')
         if teach[0] and not self.was['teach'][0]:
             self.note_event(f'added teaching rule (reward): learning ({smell})')
         if teach[1] and not self.was['teach'][1]:
@@ -1128,7 +1154,7 @@ def self_check():
     for _ in range(15):
         st = s.step()
     assert st['latch'] and st['eat'] >= FEED_HZ, ('latch did not hold', st['eat'], st['cmds'])
-    print('latch holds with no input: MN9', st['eat'], 'Hz', st['cmds'][1])
+    print('latch holds with no input: MN9', st['eat'], 'Hz, CB0216', round(s.cmds['latch']), 'Hz')
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
     for _ in range(4):
         st = s.step()
@@ -1316,6 +1342,43 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    # LAST, after everything the README quotes: probe() rests the brain and draws, so run anywhere earlier it shifts
+    # every figure below it (it moved the complexity pair to 0.24 / 0.13 once already).
+    # A loom over the meal UNPLUGS the mouth rather than inhibiting it: CB0553, which carries nearly all of MN9's
+    # push on a meal, goes quiet and MN9 with it, through CB0565 (silent on the meal alone). In the same breath
+    # DNp01 is far over ESCAPE_HZ, which is why the game shows the race and not a "fear beats food" line: she jumps
+    # first (experiments/threat_meal.py). Ratios, not pinned levels.
+    meal, fear = s.b.probe(wake=['LB3c']), s.b.probe(wake=['LB3c', 'LPLC2'])       # one probe gives every rate
+    hz = lambda r, t: s.b.type_rate(r, t)
+    print('meal: MN9 {:.0f} Hz, go-cell CB0553 {:.0f}, CB0565 {:.0f}. + loom: MN9 {:.0f}, CB0553 {:.0f}, CB0565 '
+          '{:.0f}, DNp01 {:.0f} Hz (escape at {})'.format(*[hz(meal, t) for t in ('MN9', 'CB0553', 'CB0565')],
+          *[hz(fear, t) for t in ('MN9', 'CB0553', 'CB0565', 'DNp01')], ESCAPE_HZ))
+    assert hz(meal, 'CB0553') >= 40 and hz(meal, 'CB0565') < 1, 'on a meal the go-cell runs and its brake is silent'
+    assert hz(fear, 'MN9') < 0.1 * hz(meal, 'MN9') and hz(fear, 'CB0553') < 0.1 * hz(meal, 'CB0553'), 'loom veto'
+    assert hz(fear, 'CB0565') > hz(fear, 'CB0553') and hz(fear, 'DNp01') >= ESCAPE_HZ, 'the veto cell, and the jump'
+    # the 'overshadow' mission, LAST so nothing above it moves (no probe, no RNG): sugar under her feet and
+    # poison 3 cells off, which is the MASKING branch of lab.overshadow_line. The shipped scenes never reach that
+    # branch on their own (experiments/overshadow.py section (e): 0 of 7,200 chunks of feast), so it is checked
+    # here, with the shipped condition and not a copy of it, to prove a player who places the two can reach it.
+    # 3 cells is the ONLY integer placement that reaches it, so the mission text names that and this pins it.
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    fx, fy = s.world.fly
+    s.world.place(fx, fy, 'sugar')
+    s.world.place(fx + 3, fy, 'bitter')
+    loud, loud_hz, quiet, quiet_hz = s.world.smell_pair()
+    s.check_missions([], 0.0)
+    assert 'overshadow' in s.done, (s.world.smell_pair(), s.world.teaching())
+    assert s.world.smell_pair(ratio=0.1) is None, 'and the gate is a gate: at ratio 0.1 this pair does not qualify'
+    prev = 3
+    for d, why in ((2, 'not lopsided enough'), (4, 'no memory left to lose')):
+        s.world.place(fx + prev, fy, 'erase')
+        s.world.place(fx + d, fy, 'bitter')
+        prev = d
+        p = s.world.smell_pair()
+        assert p is None or p[3] < OVERSHADOW_MIN_HZ, (d, p, why)   # the placements either side both miss
+    print(f'overshadow mission: {loud} {loud_hz:.0f} Hz against {quiet} {quiet_hz:.0f} Hz, over OVERSHADOW_MIN_HZ '
+          f'({OVERSHADOW_MIN_HZ:.0f}), reward signal on -> the masking branch is reachable by hand, at 3 cells '
+          f'and only 3 (2 cells gives ratio 0.53, 4 cells gives 23.7 Hz)')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

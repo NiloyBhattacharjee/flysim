@@ -252,7 +252,7 @@ outweighs, or adds, up to 30% of sleep need. It's full at 0 Hz or 24 Hz. A cold 
 and keeps it asleep longer, and a warm one keeps it up. A cold spot lowers DN1a in a warm room, but at 35 C they stay above 24 Hz, where the vote is already full, so the
 fly stays just as awake. Outside the
 morning DN1a does nothing here: Alpert et al. found that their evening role is not simply "less DN1a, more sleep". In the
-game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~54 in a 35 C room and ~38 with a cold
+game (`python sim.py`), DN1a fire ~12 Hz at 25 C in the morning, 0 in a 15 C room, ~53 in a 35 C room and ~40 with a cold
 spot under the fly. At 85% sleep need a calm fly stays awake at 25 C (vote ~0) and falls asleep at 15 C (vote -0.29).
 Asleep, its senses reach the brain at 30%, so warmth lifts DN1a less and wakes it only weakly.
 
@@ -267,6 +267,8 @@ on the fly and its live brain. On the right:
 
 - **Commands to its body**: the eat, escape, backward, forward, steering, heat/humidity, moist-air, ocellus
   (DNp28 L/R), bitter DN (DNp42) and head (DNp15 L/R) command neurons, and the clock neurons DN1a, last 10 s.
+  Charted with them, though it commands nothing: the mouth go-cell CB0553, the last cell before MN9 and the one a
+  shadow switches off (*Fear over the food* below).
 - **Feelings**: pleasure, pain, frustration, hunger, thirst, protein hunger and sleep need, last 60 s.
 - **Regions firing**: the share of each brain region's cells firing right now.
 - **Senses**: its taste, touch, shadow, smell and temperature receptors, last 10 s.
@@ -503,6 +505,189 @@ What is added on top, and labelled as such in the game:
   overlap with fruity is CHOSEN (`lab.py:38` picks those receptors for exactly that), so musty is a pre-settled
   case and vinegar is the control that counts. One trap for anyone extending this: `FastBrain.probe()` swaps the
   learned weights for `w0`, so it is blind to learning -- the first pilot read a zero effect that way.
+- **With two smells in the air she only learns the louder one -- a PREDICTION OF THIS MODEL, not a replication,
+  and you cannot see it in the shipped scenes.** Read the caveats before the numbers. **Overshadowing is not
+  established in adult *Drosophila***, and the one larval mixture study points the other way: Chen, Mishra,
+  Gläss & Gerber 2017 (Frontiers in Psychology 8:1923, doi:10.3389/fpsyg.2017.01923) trained larvae on binary
+  mixtures and found the *minor* component weighted more than linearly. That reading is ours, not theirs: the
+  paper never uses the word overshadowing and frames its result as elemental rather than configural processing,
+  but a minor component that counts for more than its share is the opposite of one being drowned out. So this is
+  a falsifiable prediction of this wiring plus this teaching rule, not a result about flies. **`odor_values()`
+  scores each odour against a FIXED Kenyon-cell set, measured once by `probe()` at 80 Hz**, so "musty learned
+  -0.01" means *the Kenyon cells that define musty were not depressed*. That is the whole claim; it is not a
+  behavioural preference, nothing here gave a fly a choice between two smells, and it is not charted as one. The
+  receptor rates (`lab.SMELL_HZ`, 90 Hz at a source) and the teaching signal are **labelled rules**: no taste
+  reaches a dopamine cell in this model, so the punishment is handed straight to the plasticity. Seeds are
+  Poisson replicates of ONE brain (`enable_learning` runs once, `forget()` resets only the weights), so 3/3 means
+  "robust to the brain's noise". What *is* replicated is the mechanism: Lin, Bygrave, de Calignon, Lee &
+  Miesenboeck 2014 (Nature Neuroscience 17:559) show the giant APL neuron takes input from the whole Kenyon-cell
+  population and inhibits it back, keeping odour codes sparse and decorrelated. v783 has that loop -- APL is 2
+  cells, KC->APL +116,878 synapse-equivalents, APL->KC -98,654 over 5,194 edges onto 5,177 Kenyon cells -- and
+  what it does to a *mixture* is the new part. Four clauses were registered with falsifiers before anything was
+  measured (commit 0990b48); all four PASS. Everything below is from one run of `experiments/overshadow.py`.
+  **The result.** Musty 30 Hz alone lights **23** Kenyon cells, and a fruity 90 Hz background leaves **1 of the
+  23**. Punished 20 x 50 ms, musty alone reaches -0.13/-0.14/-0.09 and in that mixture **-0.01/-0.01/-0.01 while
+  fruity takes -0.82/-0.84/-0.84**. The bridge is countable: of musty's fixed 81-cell probe set, 20/24/18 cells
+  spike during training alone and **2/2/2** in the mixture. Clause (b), the control that says there was something
+  to lose, is the tight one -- the raw values are -0.132/-0.135/-0.086, so the tightest seed clears its
+  registered 0.08 bar by **0.006**, and that margin is the whole of it.
+  **Graded, and mostly on the ratio.** Against fruity 90 Hz musty keeps 4% of its own Kenyon cells at musty 30
+  (ratio 0.33), 50% at 90 (1.00) and 66% at 150 (1.67); against fruity 150, 4% at musty 30 and 31% at musty 90.
+  *Mostly*, not entirely: held at ratio 1.00 the fraction still slides 65% -> 50% -> 45% as the pair goes
+  30+30 -> 90+90 -> 150+150 Hz, 20 points over a 5x change in level.
+  **It is APL, and silencing APL is not a clean rescue -- that half matters.** With both APL cells silenced the
+  mixture gives musty -0.24/-0.24/-0.20, and matched within each condition the fruity background costs musty 92%
+  of what it learns alone with APL on and **nothing** with APL off (against an APL-off alone value of
+  -0.22/-0.23/-0.20; 33/34/28 of musty's probe cells spike in training against 35/38/29 alone). But silencing APL
+  does not hand musty back its own code, it un-sparsens everything: the mixture goes from 264 Kenyon cells on to
+  **1,086**, and **vinegar and cva, which are not in the air in any arm, fall to -0.39 and -0.23** (against -0.09
+  and -0.06 with APL on). The ordering is what guts the clause: **vinegar, which is in the air in no arm, is
+  taught 1.6-1.9x more strongly than the "recovered" musty that is in the air**, and cva about as strongly. So
+  APL is *necessary* for the masking, and clause (c) cannot tell a recovery of musty's own code from global
+  disinhibition. It passes as registered and the pass is nearly empty.
+  **The control the pilot did not run, and the claim survives it.** The masking has to be specific to a *mixture*
+  and not to "a second loud input takes the Kenyon-cell budget". The mixture puts 209 x 30 + 290 x 90 = 32,370
+  cells x Hz on the receptors; the same total delivered as **more musty** is 154.9 Hz, and at 154.9 Hz **23 of
+  musty 30's 23 Kenyon cells survive**, against 1 of 23 under the fruity background -- while lighting *fewer*
+  cells overall (166 against the mixture's 264).
+  **Where the winner is picked, measured on the channel and not on the population.** A projection-neuron
+  population *sum* survives musty's channel being crushed and fruity's boosted by as much, so it cannot locate
+  anything; each odour's **own** channel can. Of the ALPN cells musty 30 alone drives in >= 2 of 3 seeds, **32 of
+  33 are still on in the mixture (97%), carrying 89.3% of their alone rate**; musty 90, 37 of 40 (92%) at 102.2%;
+  fruity 90's own channel 50 of 53 (94%) at 102.0%. Each odour reaches the mushroom body nearly intact while 96%
+  of musty's own Kenyon cells go, so the winner is picked at the Kenyon-cell layer. The population sum is printed
+  too and **does not reproduce the registered pilot's 90-96%**: it reads 82% (musty 30 + fruity 90) and 90%
+  (90 + 90), and leaving the WEDPN auditory family in moves it by at most a point (82% / 89%), so that exclusion
+  is not the explanation -- the musty-30 arm is simply below the pilot's range, and no conclusion rests on it.
+  **The pair is chosen, and here is the control for that.** `lab.py:38` picks the musty receptors for near-zero
+  Kenyon-cell overlap with fruity, so every figure above is for one hand-picked pair -- the same caveat the Hige
+  bullet carries. Run the same masking against vinegar, which was *not* chosen for it, at 483.3 Hz on its 54
+  receptor cells (the same cells x Hz as the fruity background): musty 30 keeps **2 of its 23** Kenyon cells, so
+  the masking generalises past the pair. The learned value does not -- it reads -0.062 rather than -0.009,
+  because vinegar's own cells sit inside musty's fixed 81-cell probe set.
+  **And in the shipped scenes you cannot see it.** Measured before the screen line shipped: seven of the eight
+  scenes can never put two smells on her antennae at once. *Learning test* is one of those seven -- it holds
+  both a musty poison and a fruity sugar and still cannot, because the piles are 25 cells apart against a
+  `SMELL_RANGE` of 3.0, so **not one of the 1,248 cells she could stand on smells both**. The eighth, *Mixed
+  buffet*, is the one that can: over 6 seeds x 1200 chunks of the shipped loop, two smells reach her in 1,059
+  chunks of 7,200, lopsided in 524, with the teaching signal on in 453 -- which is when the line shows, 6.3% of
+  that scene. **In all 453 the quiet smell is 5.8-22.9 Hz** (median 10, computed over those 453 and not over the
+  524), and at 10 Hz musty lights **0** Kenyon cells on its own and trains to +0.00 whether the loud smell is
+  there or not. At game distances the quiet smell is not overshadowed, it is down at the Kenyon-cell threshold,
+  so the line says which of the two it is showing and only claims the prediction above `OVERSHADOW_MIN_HZ`.
+  **That floor is justified by a memory, not by a cell count.** Musty 20 Hz alone lights 8 Kenyon cells, so a
+  cell ladder (0 at 10, 1 at 15, 8 at 20, 23 at 30) would have allowed a 20 Hz floor -- but trained alone at
+  20 Hz musty reaches only **-0.025/-0.023/-0.023**, under clause (b)'s own 0.08 bar in 3/3, so there is no
+  memory there to take. The shipped floor is 30 Hz, and the closest placement a player can make that clears it
+  is **poison exactly 3 cells from sugar under her feet** (musty 33.1 Hz against fruity 87.8, ratio 0.377 --
+  which is why `OVERSHADOW_RATIO` is 0.40: at 0.35 no integer placement reaches the masking branch at all, and a
+  branch that can never fire is the item-28 mistake). There musty alone trains to -0.177/-0.181/-0.165 and in
+  the mixture to -0.027/-0.024/-0.018 while fruity takes -0.81/-0.82/-0.82, keeping 3 of the 25 Kenyon cells it
+  lights alone. That placement is what the *Drowned out* mission asks for.
+  The two odours do **not** share one threshold -- fruity has 290 receptor cells to musty's 209 and lights
+  0 / 2 / 7 / 25 Kenyon cells alone at 5 / 10 / 15 / 20 Hz against musty's 0 / 0 / 1 / 8 -- so the quiet branch
+  says "down at her threshold" with both ladders in it rather than "none", which would be false whenever fruity
+  is the quiet one. Both directions are measured, because the line fires for either odour as the quiet one while
+  every `keeps()` denominator is a musty-alone set. At the median shipped pair (10 Hz against 64) the quiet
+  smell trains to +0.00 either way while the loud one takes -0.66/-0.64/-0.65 (fruity loud) or -0.76/-0.73/-0.72
+  (musty loud); **at the floor** (30 Hz quiet, 90 Hz background) musty keeps 1 of its own 23 cells and trains to
+  -0.008/-0.008/-0.012 against -0.132/-0.135/-0.086 alone, and **fruity keeps 10 of its own 82** and trains to
+  -0.053/-0.052/-0.055 against -0.222/-0.234/-0.203 alone.
+- **An innate smell line the mushroom body cannot touch (DNp32) -- and what it does to her body is UNKNOWN.**
+  Read the caveats before the numbers. **What DNp32 does to the body is unknown here**: the ventral nerve cord
+  is not in v783, so nothing below the neck can be traced. An earlier version of this bullet said the cell had
+  *no traced output*, which was false -- inside the brain its two cells make **1,429 output edges onto 1,374
+  distinct cells** of 1,043 types, +2,157 excitatory synapse-equivalents, including 72 `DN*` and 36 `AN_*`
+  target types. That changes nothing about the guard rail, because 1,374 targets inside the brain still say
+  nothing about behaviour without the cord: everything below is about *an innate odour line* and never about
+  avoidance, escape, a turn or any other behaviour. It also **carries no direction** -- musty on the left
+  antenna gives L54/R29 and on the right L62/R26, so the bias **leans the same way either way** -- and is 39%
+  larger for a smell on the *far* antenna. The rates themselves are not the same (the busier cell reads 54 Hz
+  one way and 62 the other, a change a player can make by moving the source); what never reverses is the lean,
+  so nothing here says which side a smell came from. The receptor rates are a **labelled rule** (`lab.SMELL_HZ` and the receptor lists in
+  lab.py); the wiring is everything downstream of the ORNs. Seeds are Poisson replicates of **one brain**, so
+  3/3 means "robust to the brain's noise". And Dolan, Frechter, Bates, Dan, Huoviala, Roberts, Schlegel et al.
+  2019 (eLife 8:e43079, doi:10.7554/eLife.43079), the paper this follows for the lateral horn as the
+  innate-valence arm, reports ~30% convergence between LH projections and mushroom-body output **at the level
+  of neuropils**; what is counted below is single descending neurons, a different question with a different
+  denominator, and the two must not be read as one. Three clauses were registered with falsifiers before
+  anything was measured (commit 5dc1863); (a) and (c) pass and **(b) fails its own bar**. Everything below is
+  from one run of `experiments/dnp32.py`.
+  **The wiring.** DNp32 is 2 cells with 6,602 excitatory and -3,064 inhibitory synapse-equivalents in over
+  2,653 edges. `LH* -> DNp32` is **+499 over 212 edges**, while `KC* -> DNp32` is **+3 over 3 edges** and
+  `MBON* -> DNp32` **+6 over 13**, from families of 5,177 and 96 cells: **the whole mushroom body is 0.1% of
+  the synaptic weight on this cell**.
+  **The tuning.** 1 s from rest, musty 150 Hz gives the left cell **72/74/75 Hz** and fruity 150 Hz **2/4/3**;
+  CO2 L40/41/40, vinegar L14/14/15, cVA and geosmin 0/0/0 on both sides. The receptor counts are the
+  opportunity and do not explain the order -- fruity drives 290 ORNs to musty's 209 and gets 3 Hz.
+  **"Musty" is really two glomeruli.** Each musty receptor alone at 150 Hz: ORN_VM7d **L52/51/50 R0/0/0**,
+  ORN_VM7v L33/34/33 R36/36/35, ORN_DL1 L5/5/5, and ORN_DL5 and ORN_DC1 nothing at all. Drop VM7d and VM7v and
+  musty 150 gives **L5/5/2 R0/0/0**, so (a)'s musty-vs-fruity contrast is a 2-glomerulus contrast and the "209
+  ORNs" denominator flatters it. The left/right asymmetry hangs on a handful of synapses in **one
+  reconstruction**: `VM7d_adPN` makes +26 over 4 edges onto the left cell and +6 over 2 onto the right, while
+  the *right* cell takes more excitation overall (+3,750 against +2,852) and still fires less. "One brain"
+  means one reconstruction as well as one Poisson draw.
+  **(b) fails, and the bar was registered below its instrument's resolution.** Silencing all 5,177 Kenyon cells
+  moves the **left** cell by **3.0 Hz** in its worst seed (>= 3 Hz in 1 of 3 seeds) and all 96 MBONs by 3.0 Hz
+  (1 of 3); the right cell moves at most 1.0 Hz. Against a registered "< 3 Hz in 3/3" each fails by one spike in
+  one seed. **The comparison is paired** -- same seed, same input spike train -- so that 3 Hz is not a redraw,
+  and an earlier version of this page argued it away with the spread over six *different* seeds, which is the
+  wrong null. Two things say what it is instead. It **does not add up**: KC* and MBON* silenced *together* move
+  the cell **less** (2.0 Hz) than either alone, which a systematic contribution cannot do. And the paired arm
+  with enough samples (not registered, and labelled so in the file): over **20 seeds x 1 s** the means are
+  KC* **+0.85 Hz** (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (4/20) and both +0.20 (2/20) -- while
+  **the unlesioned brain alone spans 5.0 Hz (71-76)** over those same seeds, which is the number the clause's
+  own falsifier calls "more than". Over **6 seeds x 10 s** the unlesioned span falls to 1.6 Hz and every effect
+  collapses with it: KC* **-0.18 Hz** (sd 0.35), MBON* -0.20, both +0.23.
+  **A sham lesion says to read even that as a bound, not an estimate.** Silencing **77,530 optic-lobe cells**
+  (FlyWire `super_class` "optic"), which have no path to DNp32 under a smell, moves it **+0.55 Hz** (sd 1.73)
+  over the same 20 paired seeds and **-0.37 Hz** (sd 0.92) over the 6 x 10 s ones -- as much as the mushroom
+  body at 1 s and *more* than it at 10 s. An independent reviewer ran this control on a 47,161-cell set and got
+  0.00 Hz, sd 0.00; on every cell FlyWire calls optic it is not 0.00, and what is published here is what was
+  measured here. So the whole (b) arm is an **upper bound**: whatever the mushroom body does to DNp32 is
+  smaller than what a lesion that cannot matter does, under about 0.5 Hz. The clause's *substance* survives as
+  that bound; its *bar* did not survive its own instrument, and the verdict stays FAIL as registered.
+  **And the lesion was underpowered twice over.** Under musty 150 only **172 of the 5,177 Kenyon cells fire at
+  all** (population mean 0.56 Hz, MBONs 0.89), so there was little to take away; and silencing a family removes
+  its *inhibition* onto DNp32 too, so a null can hide two cancelling effects. The machinery does work -- the
+  positive controls gut the cell as they should: the 209 musty ORNs silenced gives L0/0/0, the 17 uniglomerular
+  musty ALPNs L0/0/0, `M_adPNm3` alone L28/24/26, `LHAV2p1` alone R13/13/13. The 0.1% of synaptic weight above
+  is **anatomy**, not the functional test -- a tiny synapse count can still matter functionally, and what says
+  this one does not is clause (c), which passed.
+  **Learning moves her memory and not this line.** 20 x 50 ms of musty with punish=1.0 takes musty's
+  `odor_value` from 0.00 to **-0.93/-0.94/-0.93** while DNp32 goes 72/74/75 -> 72/74/76 on the left and
+  36/35/35 -> 35/34/35 on the right: **1 Hz** in the worst of six readings. The control the clause needed: the
+  same 20 pairings with **reward=1.0** give DNp32 left 75/73/75 while the `odor_value` goes to **+1.00** -- the
+  same small drift with the opposite memory, so what drift there is is warm-up, not learning.
+  **"LH-driven" is one-sided, and net.** Silencing all 1,227 LH cells leaves L65/65/66 R0/4/2 -- the right cell
+  loses **94%** of its rate and the left **11%** -- but that lesion takes away LH *inhibition* onto DNp32 along
+  with LH excitation, so neither figure measures how hard the LH pushes. Ranked by measured drive under musty
+  150 the two cells disagree: the right is LHAV2p1 (+9,893), the left is **M_adPNm3 (+6,655)** with LHAV2p1
+  second and the musty ORNs themselves fourth; ranked by *synapses* the left cell's top input is SLPpm3_P02
+  (+178), not LHAV2p1 (+139). Over both cells: **LH +17,016, mushroom body -3, everything else +17,766**.
+  **Convergence at DN level is 8 of 90, and that is not Dolan's 30%.** Of the **1,299** cells whose FlyWire
+  `super_class` is "descending", 90 take >= 20 synapses from LH* and 39 from MBON*; **8 take both** -- 9% of the
+  LH-reached DNs, 7% of the 121 reached by either -- and DNp32 is not one of the 8. An earlier version of this
+  bullet said 1,312 / 95 / 37 / 8% / 6%, selecting descending neurons by a **`DN` name prefix**, which adds 25
+  cells of 8 types -- including `DN1a`, `DN1pA`, `DN1pB` and `DN1-l`, *the circadian clock cells this repo
+  models sleep with* -- and drops 12 of 5, including `MDN`, the moonwalk descending neuron this repo has a
+  mission about. On the right set the figures are the pilot's original 90 / 39 / 9%.
+  **The game side ships a line, measured reachable before it shipped.** Five of the eight scenes have no musty
+  source at all and can never show it. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
+  3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell -- the quantity the shipped gate actually
+  reads -- reaches 40 Hz (`lab.DNP32_HZ`) in **148 of the 1,573 chunks with musty on her antennae and in 0 of
+  the 9,227 with none**; that zero is what lets a line about musty be true at this floor -- *within the sensor
+  set the game drives*. An earlier version said the floor meant it "cannot fire on anything else", which the
+  tuning table above contradicts: **CO2 at 150 Hz gives the left cell 40/41/40**, exactly on the floor.
+  `lab.SENSOR_TYPES` never drives CO2, geosmin or cVA, and inside it every non-musty type at 150 Hz *at once*
+  reaches only 25 Hz (fruity+vinegar 28). The shipped Hz is also **quantised to 20** -- it comes off one 50 ms
+  step, so the 40 Hz gate is literally *2 spikes*, and the line now prints that spike count beside the rate. The line also tells
+  the player that the Hz is **its busier cell under everything reaching it that instant, not musty alone**, and
+  that is in the string on screen, not only in a docstring. That caveat is **anatomy** -- 2,653 edges reach the
+  cell and most are not olfactory -- and *not* a measured excess: dose-matched, the 36 chunks at musty 55-66 Hz
+  average **51.1 Hz against the ladder's 52.7 Hz** for musty 60 Hz alone from rest, i.e. none. An earlier
+  version of this page inferred the excess from the loop's 80 Hz peak, which is 4 spikes in a 50 ms chunk and
+  the expected sampling peak of a cell in the 50s -- that inference is withdrawn.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
@@ -823,6 +1008,77 @@ What is added on top, and labelled as such in the game:
   and grey alone leaves LC4, LPLC2, LC16 and the five DNs silent. The looming-aware calibration (*Its eyes*) got
   Tm4 to 44% of cells but T2/Tm3 still never, and LC4 the same; reverted.
   It has one escape, the giant fiber's jump.
+- **Fear over the food: with her real eyes there is no feeding veto from anything the game draws.** The veto is in
+  the wiring, but it needs more of the LPLC2 population than her eyes ever recruit, and on screen the threat wins by
+  making her jump, not by shutting her mouth. Everything below is from one run of `experiments/threat_meal.py`,
+  which runs the shipped scene and the registered clauses together; seeds are Poisson replicates of ONE brain (one
+  weight set, one sign assignment), not three flies.
+  **Her eyes, because that is the headline.** The shadow is a LABELLED RULE: `lab.py` drives all 210 LPLC2 cells
+  directly at `STIM_HZ x level`, level = (chunks since it appeared + 1) / 8 (`World.loom`); only what follows LPLC2
+  is wiring. Her eyes have to reach those cells through the wiring, and barely do. The right yardstick is LPLC2
+  population recruitment, not DNp01. On her own 106 Hz meal, `vision.py`'s looming disc through `vision.Eyes` at the
+  game's gains lights up **at most 34 of the 210** LPLC2 cells, holds DNp01 at 0-40 Hz, never gets the veto cell
+  CB0565 off 0 Hz, and leaves MN9 below FEED_HZ in **1 of 78 chunks — the same 1 of 78 as no threat at all**. The
+  rule lights **112-147 cells at its lowest rung** (10 of 78) and **209-210** at its top (78 of 78, MN9 flat 0).
+  Only a full-field black-to-white strobe at maximum contrast, far past anything the game renders, reaches the
+  rule's recruitment (124 cells) and the mouth with it (20 of 78), at the same CB0565 the rule shows for that
+  recruitment — though a strobe floods the whole optic lobe, so that match is consistent with the loom route
+  carrying it and is not proof of it. Either way it is an upper bound on what eyes can do here, which is all the
+  conclusion needs: the only feeding veto in this game is the shadow rule driven past chunk 2 of its 8-step ramp —
+  and she jumps at chunk 1.
+  **The ladder, and it depends on the meal.** On the pilot's held 150 Hz sugar meal, 1 s from rest, LPLC2 at
+  0 / 40 / 60 / 100 / 150 Hz leaves MN9 at 72-78 / 64-67 / 42-47 / 6-17 / 0 Hz. But the game feeds LB3c **106 Hz**
+  (hunger 0.7, thirst 0.3), and there the ramp's own rungs 0 / 18.8 / 37.5 / 56.2 / 93.8 Hz give 59-62 / 49-54 /
+  27-41 / 5-14 / 0-2. The mouth crosses FEED_HZ (20) at about **85 Hz** of LPLC2 on the pilot's meal and about
+  **48 Hz** on the game's — ramp chunk 2 of 8. (An earlier version of this page said "about 100 Hz". That mixed two
+  scales: it compared a DRIVE rung with the measured rate of the busiest LPLC2 cell, and it quoted the pilot's meal
+  for the game's.)
+  **The loom unplugs MN9 rather than inhibiting it.** Ranked by measured drive (each input's own rate x its signed
+  synapses), MN9's push on the meal alone is CB0553 +56,875 against DNge051 -34,491 and CB0465 -31,381; under the
+  loom the push is simply gone (the biggest left is +227) and the pull has shrunk too (DNge051 -15,414). CB0553 is
+  **not** MN9's biggest excitatory input by synapses — DNge062 (+1209) beats its +900, and the game's own
+  `inspect MN9` prints them in that order — but it is by far its biggest excitatory **drive on a meal**, because
+  DNge062 is barely firing then. The decisive test, which the registered clause never asked for: **silencing CB0553
+  with no loom anywhere** gives MN9 3/4/2 Hz, **96% of the loom's whole effect**. Silencing CB0565 under the loom
+  gives back 51% (MN9 48/37/28), CB0565 + DNg108 together 67%, DNg108 alone 0% — so **CB0565 carries about half,
+  not most**, and its larger target is not CB0553 (-251 synapses, drive -17,037) but **DNge059** (-320, -21,749):
+  restoring DNge059 and CB0824 to their meal rates with CB0565 silenced brings MN9 all the way back (94/90/79). It
+  is sufficient as well as necessary: holding CB0565 at its loom rate with no loom drops MN9 to 15/9/15. LPLC2 makes
+  0 synapses onto MN9, CB0553, CB0565 or DNg108, so none of this is a direct line. **The registered clause (b) still
+  FAILED**: it predicted silencing CB0565 would restore MN9 to >= 30 Hz in 3/3 and one seed came back at 28.
+  **Clause (c), specificity, was FALSIFIED once the doses were matched.** The arms drive very different cell counts
+  (loom 210, touch 77, CO2 67, musty 209, fruity 290, bitter 42). At the registered 150 Hz each, MN9 stays at 55-61
+  (touch), 65-71 (CO2), 69-78 (musty), 68-75 (fruity), 0 (bitter, like the loom). Matched on cells x Hz, **touch at
+  409 Hz gives MN9 17/20/19** — the registered falsifier — and it saturates there (600 Hz: 21-26), with CB0565 at
+  0.0 Hz at every touch dose, so touch stops the mouth by a different route. The fair comparison is musty, already
+  dose-matched at 150 Hz (209 cells against 210), which gives 69-78 against the loom's 0. **The mechanism is
+  loom-specific; the readout is not.**
+  There is NO persistence, so Gibson et al. 2015 (Curr Biol 25:1401), where a repeated shadow disperses feeding flies
+  and they are slow to come back, is not reproduced: 500 ms of loom, then the meal alone, and MN9 is 0 for exactly
+  one 50 ms chunk and from the next ranges 20-140 Hz (mean 83), 3/3 seeds. A fear state that outlasts the shadow
+  would have to be a second rule, and there is none.
+  **Clause (e), the ordering, was FALSIFIED — by the readout, not the biology.** On the game's own meal DNp01's
+  100 ms mean crosses ESCAPE_HZ (60) at chunk 1 in 3/3 seeds — over the ramp's first two rungs, 18.8 and 37.5 Hz of
+  LPLC2, well under the ~48 the mouth needs — while MN9 first falls below FEED_HZ at chunk 3 / 2 / 1: a tie in one
+  seed, which the falsifier counts. The game reads DNp01 over 100 ms and MN9 over 50, so the shipped race is not a
+  fair one. Over 12 seeds DNp01 is first in 10/12 (game meal) and 12/12 (pilot meal) as shipped, and **12/12 at
+  both meal strengths once both are read over 100 ms**. The wobble is a one-spike-wide readout on a two-cell
+  group, not an unstable fact about the model.
+  **And on screen.** Running the *Constant threat* scene exactly as it ships — walking on, `react()` in the loop,
+  the display read after `react()` — for 12 seeds x 1200 chunks, shadow-and-food-under-her comes up in 65 of 14,400
+  chunks, and **she is still eating in 57 of them**. The state the old "Fear beats food: the threat shuts down the
+  urge to eat" line needed came up in **8 of the 65** — it was reachable; an earlier version of this page said
+  "0 of 56", which was an artefact of a broken harness (the shadow fired and was spent before the measurement
+  started, and the fly could not walk). But replaying each of those 8 chunks with the same random numbers and LPLC2
+  silenced — a paired counterfactual — shows why the line was still wrong: every one of the 8 was at 18.8 Hz of
+  LPLC2 or less, where her mouth still runs at ~51 Hz; two had **no** loom drive at all (`react()` creates the
+  shadow after `senses()` has been read); 3 of the 8 were just as quiet with the shadow removed; and MN9 is 2 cells
+  read over 50 ms, so with food under her and no shadow it reads 0 in 7.2% of chunks anyway. **The line fired on
+  Poisson zeros, not on a veto** — and one press of *Scare it once* on a sated fly fires it in 3/3 seeds, because at
+  a 46 Hz sugar drive she is barely eating to begin with. It is gone; `lab.threat_line` says what actually wins, and
+  the game charts CB0553 as "mouth go-cell" so you can watch the switch two steps before the muscle. (After the jump
+  she lands 6-12 cells away in the terminal lab's bare `World()`; the 3D game's `room.world()` has surfaces, so
+  `jump()` takes its `take_off()` branch and she flies across the room instead.)
 - **Compass (a heading bump), not there.** A real fly's EPG neurons hold a bump of activity at its heading in the
   ellipsoid body (Seelig & Jayaraman 2015), kept up and moved by a loop through the PEN neurons (Green et al. 2017;
   Turner-Evans et al. 2017; a LIF model of the bridge holds one, Kakaria & de Bivort 2017). FlyWire names no EB
