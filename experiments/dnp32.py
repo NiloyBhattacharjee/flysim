@@ -8,10 +8,14 @@ connectome has a descending neuron on the innate arm ALONE - driven by the later
 arm, and unmoved by what the fly has learned.
 
 CAVEATS THAT COME BEFORE THE NUMBERS
-  * **WHAT DNp32 DOES TO THE BODY IS UNKNOWN.** It has no synonym in v783 and the ventral nerve cord is not in
-    this dataset, so its output is not traced anywhere. The readout is "AN INNATE ODOUR LINE" and nothing else.
-    It is NOT avoidance, NOT escape, NOT a turn, NOT any behaviour. No sentence in this file, the README or the
-    game may imply she avoids, flees or rejects anything on the strength of this cell.
+  * **WHAT DNp32 DOES TO THE BODY IS UNKNOWN - because the VENTRAL NERVE CORD IS NOT IN v783, not because the
+    cell is untraced.** THIS CAVEAT WAS REGISTERED WRONG. It said "its output is not traced anywhere", and that
+    is false: measured below, DNp32's 2 cells make 1,429 output edges onto 1,374 distinct cells of 1,043 types,
+    +2,157 excitatory synapse-equivalents and no inhibitory ones, including 72 DN* and 36 AN_* target types.
+    Inside the brain it is wired to plenty; this dataset simply stops at the neck. The guard rail is unchanged,
+    because 1,374 targets inside the brain still say nothing about behaviour without the cord: the readout is
+    "AN INNATE ODOUR LINE" and nothing else. It is NOT avoidance, NOT escape, NOT a turn, NOT any behaviour. No
+    sentence in this file, the README or the game may imply she avoids, flees or rejects anything on it.
   * The receptor rates are a LABELLED RULE, not wiring: `lab.SMELL_HZ` and the receptor lists in lab.py say which
     ORNs an odour drives and how hard. The wiring is everything downstream of the ORNs.
   * DNp32 CARRIES NO DIRECTION. The pilot reports the same left bias whichever antenna the smell is on, so this
@@ -64,16 +68,34 @@ this file.
     3.0, 2/20) - while THE UNLESIONED BRAIN ALONE SPANS 5.0 Hz (71-76) over those same 20 seeds, which is the
     number the clause's own falsifier calls "more than". Over 6 seeds x 10 s the unlesioned span falls to 1.6 Hz
     and every effect collapses with it: KC* -0.18 (sd 0.35, worst 0.7), MBON* -0.20 (sd 0.72, worst 1.5), both
-    +0.23 (sd 0.31, worst 0.5). So the clause's SUBSTANCE holds at about 0.2 Hz and its BAR did not survive its
-    own instrument. The verdict stays FAIL as registered.
-    The anatomy is consistent with that and is ANATOMY, not the functional test: KC* -> DNp32 is +3 synapses over
-    3 edges and MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges
-    in - 0.1% of the absolute synaptic weight, from families of 5,177 and 96 cells. A synapse count that small
-    CAN still matter functionally; what says it does not here is clause (c), which passed.
+    +0.23 (sd 0.31, worst 0.5).
+    AND A SHAM LESION SAYS NOT TO READ THOSE 0.2 Hz AS AN ESTIMATE EITHER. Silencing 77,530 optic-lobe cells
+    (FlyWire super_class "optic"), which have no path to DNp32 under a smell, moves it +0.55 Hz (sd 1.73) over
+    the same 20 paired seeds and -0.37 Hz (sd 0.92) over the 6 x 10 s ones: AS MUCH AS THE MUSHROOM BODY AT 1 s
+    AND MORE THAN IT AT 10 s. An independent reviewer ran this control on a 47,161-cell set and got 0.00 Hz,
+    sd 0.00, and concluded the model is not chaotic; on every cell FlyWire calls optic it is not 0.00, and what
+    is published here is what was measured here. So the honest reading of the whole (b) arm is an UPPER BOUND
+    and not an estimate: whatever the mushroom body does to DNp32 is no bigger than what a lesion with no path
+    to it does - under about 0.5 Hz - and the 3.0 Hz the registered clause tripped on is above even that. The
+    clause's SUBSTANCE survives as that bound; its BAR did not survive its own instrument, and the verdict
+    stays FAIL as registered.
+    AND THE LESION WAS UNDERPOWERED TWICE OVER, which makes this null weaker and not stronger. Under musty 150
+    the mushroom body is nearly silent to begin with - only 172 of the 5,177 Kenyon cells fire at all, population
+    mean 0.56 Hz, MBONs 0.89 Hz - so there was very little there to take away. And silencing a family removes
+    its INHIBITION onto DNp32 along with its excitation, exactly the caveat this file makes for the LH arm: a
+    null can hide two cancelling effects as easily as a small one. What the null is NOT is a broken instrument -
+    the positive controls run here gut the cell as they should: silencing the 209 musty ORNs gives L0/0/0 R0/0/0,
+    the 17 uniglomerular musty ALPNs L0/0/0 R0/0/0, M_adPNm3 alone L28/24/26, LHAV2p1 alone R13/13/13.
+    The anatomy is consistent with all that and is ANATOMY, not the functional test: KC* -> DNp32 is +3 synapses
+    over 3 edges and MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653
+    edges in - 0.1% of the absolute synaptic weight, from families of 5,177 and 96 cells. A synapse count that
+    small CAN still matter functionally; what says it does not here is clause (c), which passed.
 (c) PASS. 20 x 50 ms of musty 150 Hz with punish=1.0 takes musty's odor_value from 0.00 to -0.93/-0.94/-0.93
     (bar: below -0.5) while DNp32 goes 72/74/75 -> 72/74/76 on the left and 36/35/35 -> 35/34/35 on the right:
-    1 Hz in the worst of six readings, against a 5 Hz bar and that 4 Hz noise floor. Her memory moved; this line
-    did not.
+    1 Hz in the worst of six readings, against a 5 Hz bar. Her memory moved; this line did not. THE CONTROL THE
+    CLAUSE NEEDED, not registered and run here: the SAME 20 pairings with reward=1.0 instead of punish give
+    DNp32 left 75/73/75 while musty's odor_value goes to +1.00/+1.00/+1.00 - the same small drift with the
+    OPPOSITE memory, so what little drift there is is warm-up and not learning.
 
 NOT REGISTERED, AND IT KILLS ANY DIRECTIONAL READING. Musty 150 Hz on the LEFT antenna alone gives L54/54/54
 R29/28/29; on the RIGHT antenna alone L62/61/62 R26/26/27. The left cell leads by 25 Hz for a smell on the left
@@ -81,6 +103,14 @@ and by 35 Hz for a smell on the right: THE BIAS LEANS THE SAME WAY EITHER WAY, a
 the FAR antenna. THE RATES THEMSELVES ARE NOT THE SAME - the busier cell reads 54 Hz one way and 62 the other, a
 change a player can make by moving the source - so the claim is only that the LEAN never reverses, and therefore
 that this line cannot say which side a smell came from. No readout may suggest it can.
+
+NOT REGISTERED: "MUSTY" IS REALLY TWO GLOMERULI. Each musty receptor alone at 150 Hz: ORN_VM7d L52/51/50 R0/0/0,
+ORN_VM7v L33/34/33 R36/36/35, ORN_DL1 L5/5/5 R0/0/0, ORN_DL5 and ORN_DC1 nothing at all on either side. Drop VM7d
+and VM7v and musty 150 gives L5/5/2 R0/0/0, so the musty-vs-fruity contrast in (a) is a 2-GLOMERULUS CONTRAST and
+the "209 ORNs" denominator is generous to it. AND THE LEFT/RIGHT ASYMMETRY HANGS ON A HANDFUL OF SYNAPSES IN ONE
+RECONSTRUCTION: VM7d_adPN makes +26 over 4 edges onto the left cell and +6 over 2 onto the right, while the RIGHT
+cell takes more excitation overall (+3,750 against +2,852) and still fires less. "One brain" therefore means ONE
+RECONSTRUCTION as well as one Poisson draw, and the first of those is the caveat that matters here.
 
 NOT REGISTERED: WHAT CARRIES IT, RANKED TWO WAYS, WHICH DISAGREE. By signed SYNAPSES the left cell's biggest
 input is SLPpm3_P02 (+178) with LHAV2p1 second (+139); by measured DRIVE under musty 150 the order is
@@ -95,9 +125,16 @@ INHIBITION onto DNp32 along with LH excitation, so the left cell's 11% is not a 
 it. The ranked drive above, not the lesion, is what says the left cell is carried mostly by PNs and ORNs.
 
 NOT REGISTERED, AND NOT A REPLICATION OF DOLAN'S ~30%, which is a NEUROPIL-level figure. Counted where this model
-can count it - single DESCENDING NEURONS, >= 20 synapses as the bar - of 1,312 DN cells 95 take >= 20 synapses
-from LH* and 37 from MBON*, and 8 take both: 8% of the LH-reached DNs, 6% of the 124 reached by either. DNp32 is
-NOT one of the 8. Different question, different denominator; the 8% must never be printed as Dolan's 30%.
+can count it - single DESCENDING NEURONS, >= 20 synapses as the bar - of 1,299 cells whose FlyWire super_class is
+"descending", 90 take >= 20 synapses from LH* and 39 from MBON*, and 8 take both: 9% of the LH-reached DNs, 7% of
+the 121 reached by either. DNp32 is NOT one of the 8. Different question, different denominator; the 9% must
+never be printed as Dolan's 30%.
+THE SET WAS WRONG IN THE FIRST MEASUREMENT AND THE PUBLISHED FIGURES WERE WRONG WITH IT. This file selected DNs
+by a 'DN' NAME PREFIX, which gives 1,312 and errs both ways: it adds 25 cells of 8 types - including DN1a, DN1pA,
+DN1pB and DN1-l, THE CIRCADIAN CLOCK CELLS THIS REPO MODELS SLEEP WITH - and drops 12 of 5, including MDN, the
+moonwalk descending neuron this repo has a mission about. On the prefix set the figures read 1,312 / 95 / 37 / 8
+= 8% and 6% of 124; on the real set they are 1,299 / 90 / 39 / 8 = 9% and 7% of 121, WHICH IS THE PILOT'S
+ORIGINAL 90 / 39 / 9% - the pilot was right and the first measurement here was not.
 
 THE GAME SIDE, measured before anything shipped, ON THE BUSIER CELL - the quantity the shipped gate reads
 (b.type_rate is a max over the pair). Of the eight shipped scenes, FIVE have no musty source at all ('roam' has
@@ -105,7 +142,13 @@ no odour; 'obstacles', 'threat', 'maze' and 'frustrate' have only fruity), so no
 show in them. The other three ('pain', 'feast', 'learn') reach 87.8 Hz of musty at their loudest cell, and over
 3 seeds x 1,200 chunks of the shipped loop each, the busier cell reaches >= 40 Hz in 148 of the 1,573 chunks
 with any musty on her antennae AND IN 0 OF THE 9,227 WITH NONE. That zero is the denominator that lets a line
-about musty be true: at a 40 Hz floor it cannot fire on anything else. (Counted on the LEFT cell alone, as an
+about musty be true.
+THE FLOOR IS SPECIFIC WITHIN THE GAME'S SENSOR SET AND NOT ABOUT THE CELL. An earlier version of this file said
+"at a 40 Hz floor it cannot fire on anything else", which its own tuning table contradicts: CO2 at 150 Hz gives
+the left cell 40/41/40 Hz, exactly on the floor. What is true is scoped to lab.SENSOR_TYPES, which never drives
+CO2, geosmin or cVA: every non-musty type in that set driven AT ONCE at 150 Hz reaches L23/25/22 (max 25), and
+fruity + vinegar at 150 reaches L24/28/23. If the game ever wired CO2 in, this line would fire on it.
+(Counted on the LEFT cell alone, as an
 earlier version of this file did, the 40 Hz counts are the same 148 and 0 - the right cell never crosses 40
 without musty - but the 20 Hz count is 58 rather than 59 in 'pain', so the left cell was not the quantity that
 fires and is no longer what is counted.) The dose ladder behind it (1 s from rest): musty 30 Hz gives L39/33/23,
@@ -118,6 +161,9 @@ against the ladder's 52.7 Hz at musty 60 from rest: -1.6 Hz, i.e. NO EXCESS AT A
 test, but it is the one that points the other way from the old claim). What survives is anatomy, not a
 measurement: 2,653 edges reach this cell and most are not olfactory, so the Hz on screen is the busier cell under
 everything reaching it that instant. The shipped line says exactly that and claims no more.
+AND THE SHIPPED NUMBER IS QUANTISED TO 20 Hz. lab.py reads DNp32 off one 50 ms step, so innate_line can only ever
+print 0, 20, 40, 60 or 80: THE 40 Hz GATE IS "2 SPIKES IN 50 ms" and the 80 Hz it shows at its loudest is 4. The
+line now prints the spike count beside the Hz, because a player reading "80 Hz" should know what it rests on.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\dnp32.py
 """
@@ -139,13 +185,15 @@ REGISTERED = [
 
 for _k, _n, _c, _f in REGISTERED:
     print(f'({_k}) {_n}: {_c}\n      FALSIFIED IF {_f}')
-print('\nDNp32 has NO TRACED OUTPUT in this dataset (no v783 synonym, no ventral nerve cord): this is an innate '
-      'odour line,\nnever a behaviour. Registered; not yet measured.')
+print('\nWhat DNp32 does to the BODY is unknown here - the ventral nerve cord is not in v783 - so this is an '
+      'innate odour line,\nnever a behaviour. (The registration said "no traced output": that was FALSE, see '
+      'the output census below.)')
 
 import numpy as np
 
+from brain import annotation
 from fastbrain import FastBrain, W_SYN, _seed
-from lab import SENSOR_TYPES, ODOR_ORNS, FRUITY, MUSTY, VINEGAR, CVA, CHUNK_MS, SMELL_HZ
+from lab import SENSOR_TYPES, ODOR_ORNS, FRUITY, MUSTY, VINEGAR, CVA, CHUNK_MS, SMELL_HZ, DNP32_HZ
 
 SEEDS = (1, 2, 3)                      # POISSON REPLICATES OF ONE BRAIN (see the docstring), not three flies
 MS = 1000                              # 1 s per read from rest, as the pilot
@@ -170,7 +218,7 @@ cells = lambda p: int(sum(len(b.groups[t]) for t in types(p)))
 per = lambda v: '/'.join(f'{x:.0f}' for x in v)
 
 
-def run(rates, silent=(), ms=MS, seeds=SEEDS):
+def run(rates, silent=(), ms=MS, seeds=SEEDS, silent_idx=None):
     """Every neuron's mean rate (Hz) per seed, `ms` from rest, driven by {type: Hz}.
     silent: type labels that cannot fire and whose synapses carry nothing.
 
@@ -179,6 +227,8 @@ def run(rates, silent=(), ms=MS, seeds=SEEDS):
     is followed by an assert that the weights have not moved."""
     if silent:
         b.silence(list(silent))
+    if silent_idx is not None:
+        b.silence_idx(silent_idx)
     out = []
     for s in seeds:
         _seed(s)
@@ -186,6 +236,8 @@ def run(rates, silent=(), ms=MS, seeds=SEEDS):
         out.append(b.live_step(dict(rates), ms))
     if silent:
         b.silence(list(silent), on=False)
+    if silent_idx is not None:
+        b.silence_idx(silent_idx, on=False)
     return np.array(out)
 
 
@@ -219,6 +271,30 @@ for name, pre in (('LH*', 'LH'), ('KC*', 'KC'), ('MBON*', 'MBON')):
 mb_share = (abs(fams['KC*'][0]) + abs(fams['MBON*'][0])) / abs(w_in).sum()
 print(f'    the whole mushroom body is {100 * mb_share:.1f}% of the absolute synaptic weight onto DNp32, '
       f'the lateral horn {100 * abs(fams["LH*"][0]) / abs(w_in).sum():.1f}%')
+# ITS OUTPUT, because an earlier version of this file said DNp32 "has no traced output in this dataset" and
+# that was FALSE. What is true is narrower: the ventral nerve cord is not in v783, so its effect on the BODY
+# is untraceable here. Inside the brain it is wired to plenty.
+outs = np.concatenate([np.arange(b.ptr[i], b.ptr[i + 1]) for i in b.groups['DNp32']])
+w_out = b.w0[outs] / W_SYN
+tgt_lab = lab_of[b.post[outs]]
+fam_out = {f: len({t for t in tgt_lab if t.startswith(f)}) for f in ('DN', 'AN_')}
+print(f'    OUT: {len(outs):,} edges onto {len(set(b.post[outs].tolist())):,} distinct cells of '
+      f'{len(set(tgt_lab.tolist())):,} types, {round(w_out[w_out > 0].sum()):+,} excitatory and '
+      f'{round(w_out[w_out < 0].sum()):+,} inhibitory\n         synapse-equivalents, including '
+      f'{fam_out["DN"]} DN* and {fam_out["AN_"]} AN_* target types. IT IS NOT AN UNTRACED CELL INSIDE THE '
+      f'BRAIN;\n         what is missing is the ventral nerve cord, so what it does to the BODY is unknown.')
+
+# the asymmetry is carried by a handful of synapses in ONE reconstruction
+asym = {s: (round(sum(v for k, v in onto32(D32[s]) if k == 'VM7d_adPN')),
+            round(sum(1 for e in np.flatnonzero(b.post == D32[s]) if lab_of[pre_of[e]] == 'VM7d_adPN'))) for s in D32}
+side_w = {s: (round(sum(v for v in [float(b.w0[e] / W_SYN) for e in np.flatnonzero(b.post == D32[s])] if v > 0)),
+              round(sum(v for v in [float(b.w0[e] / W_SYN) for e in np.flatnonzero(b.post == D32[s])] if v < 0)))
+          for s in D32}
+print(f'    THE LEFT/RIGHT ASYMMETRY HANGS ON A HANDFUL OF SYNAPSES IN ONE RECONSTRUCTION: VM7d_adPN makes '
+      f'{asym["left"][0]:+} over {asym["left"][1]} edges onto the LEFT cell\n         and {asym["right"][0]:+} '
+      f'over {asym["right"][1]} onto the right, while the right cell takes MORE excitation overall '
+      f'({side_w["right"][0]:+,} against {side_w["left"][0]:+,})\n         and still fires less. One brain here '
+      f'means ONE RECONSTRUCTION as well as one Poisson draw.')
 
 # ---- (a) the tuning: six odours, at the pilot's 150 Hz and at the game's own source rate
 print(f'\n(a) six odours, 1 s from rest, seeds {SEEDS}, DNp32 per side (it is one cell a side, so this is that '
@@ -231,6 +307,26 @@ for hz in (HI, MID):
         n = sum(len(b.groups[t]) for t in ts if t in b.groups)
         print(f'    {name:8s} {hz:5.0f} Hz x {n:3d} ORNs   DNp32 {both(a)}')
 
+# ---- NOT REGISTERED: "musty" is TWO glomeruli, and what the GAME's own sensor set can do to this cell
+print(f'\n    NOT REGISTERED: which receptors "musty" really is, each alone at {HI:.0f} Hz, and what the rest '
+      f'of the game\'s\n    sensor set can do to this cell - because "at a 40 Hz floor it cannot fire on '
+      f'anything else" is only true\n    inside lab.SENSOR_TYPES, which never drives CO2, geosmin or cVA.')
+glom = {t: run(smell([t], HI)) for t in MUSTY}
+for t, a in glom.items():
+    print(f'    {t:10s} alone  DNp32 {both(a)}')
+no_vm7 = run(smell([t for t in MUSTY if 'VM7' not in t], HI))
+print(f'    musty WITHOUT VM7d+VM7v   DNp32 {both(no_vm7)} - the musty-vs-fruity contrast is a 2-glomerulus '
+      f'contrast')
+rest = [t for t in SENSOR_TYPES if t not in MUSTY]
+not_musty = run({t: HI for t in rest})
+fr_vin = run(smell(FRUITY + VINEGAR, HI))
+print(f'    every non-musty type in lab.SENSOR_TYPES ({len(rest)} types) at {HI:.0f} Hz AT ONCE   DNp32 '
+      f'{both(not_musty)}\n    fruity + vinegar at {HI:.0f} Hz                                      DNp32 '
+      f'{both(fr_vin)}\n    but CO2 (ORN_V), which lab.SENSOR_TYPES does NOT contain, reaches '
+      f'{d32(tune["CO2", HI])[0].max():.0f} Hz on the left at {HI:.0f} Hz - ON the '
+      f'{DNP32_HZ:.0f} Hz\n    floor. The floor is specific to MUSTY ONLY WITHIN THE SENSOR SET THE GAME '
+      f'DRIVES; if CO2 were ever wired in, it would reach it.')
+
 # ---- (b) the mushroom body, and (NOT REGISTERED) the lateral horn, lesioned whole under musty 150 Hz
 print(f'\n(b) musty {HI:.0f} Hz with a whole family silenced. The LH arm is NOT REGISTERED and is a NET figure: '
       f'silencing\n    every LH cell takes away LH INHIBITION onto DNp32 as well as LH excitation.')
@@ -241,11 +337,29 @@ for name, pre in (('KC* (all KCs)', 'KC'), ('MBON* (all MBONs)', 'MBON'), ('KC* 
     ts = types('KC') + types('MBON') if pre is None else types(pre)
     les[name] = a = run(smell(MUSTY, HI), silent=ts)
     n = len(set(np.concatenate([b.groups[t] for t in ts])))
+    worst = lambda k: (d32(a)[k] - d32(base)[k])[np.argmax(abs(d32(a)[k] - d32(base)[k]))]   # SIGNED
     print(f'    {name:20s} ({n:5,} cells)  DNp32 {both(a):22s} moved '
-          f'L{max(abs(d32(a)[0] - d32(base)[0])):+5.1f} R{max(abs(d32(a)[1] - d32(base)[1])):+5.1f} Hz (worst seed)')
+          f'L{worst(0):+5.1f} R{worst(1):+5.1f} Hz (worst seed, signed)')
 lost = lambda a, s: 100 * (1 - d32(a)[s].mean() / max(1e-9, d32(base)[s].mean()))
 print(f'    the LH lesion costs the RIGHT cell {lost(les["LH* (all LH cells)"], 1):.0f}% of its rate and the LEFT '
-      f'cell {lost(les["LH* (all LH cells)"], 0):.0f}% - net, not a measure of LH excitation')
+      f'cell {lost(les["LH* (all LH cells)"], 0):.0f}% - net, not a measure of LH excitation. SO IS THE KC/MBON '
+      f'ONE:\n    silencing a family removes its INHIBITION onto DNp32 too, and a null can hide two cancelling '
+      f'effects as easily as a small one.')
+kc_ix = np.concatenate([b.groups[t] for t in types('KC')])
+mb_ix = np.concatenate([b.groups[t] for t in types('MBON')])
+print(f'    AND THE MB LESION WAS UNDERPOWERED: under musty {HI:.0f} Hz only '
+      f'{int((base.mean(0)[kc_ix] > 0).sum()):,} of the {len(kc_ix):,} Kenyon cells fire at all (population '
+      f'mean\n    {base.mean(0)[kc_ix].mean():.2f} Hz, MBONs {base.mean(0)[mb_ix].mean():.2f} Hz), so there was '
+      f'little there to take away - which makes (b)\'s null weaker, not stronger.')
+
+# ---- NOT REGISTERED: positive controls. A null needs proof the lesion machinery works at all.
+print(f'\n    NOT REGISTERED: POSITIVE CONTROLS for that null - lesions that SHOULD gut this cell, same musty '
+      f'{HI:.0f} Hz.')
+alpn = [t for t in b.groups if str(t).endswith('_adPN') and any(g in str(t) for g in ('VM7d', 'VM7v', 'DL5',
+                                                                                      'DC1', 'DL1'))]
+for name, ts in (('the 209 musty ORNs', MUSTY), (f'the {sum(len(b.groups[t]) for t in alpn)} musty uni-ALPNs',
+                                                 alpn), ('M_adPNm3', ['M_adPNm3']), ('LHAV2p1', ['LHAV2p1'])):
+    print(f'    {name:24s} silenced   DNp32 {both(run(smell(MUSTY, HI), silent=ts))}')
 
 # ---- NOT REGISTERED: does this line carry the side the smell came from? (A game would wrongly read it as if so.)
 print(f'\n    NOT REGISTERED: musty {HI:.0f} Hz on ONE antenna. If DNp32 carried direction the bias would follow '
@@ -299,6 +413,7 @@ print(f'\n    NOT REGISTERED: how big is a 3 Hz reading? DNp32 is ONE CELL A SID
       f'3 seeds cannot resolve 3 Hz. The paired arm below is the one that settles it.')
 
 # ---- NOT REGISTERED: the arm that settles (b) - the same paired comparison with enough samples and a longer read
+optic = np.flatnonzero(annotation(b.ids, 'super_class') == 'optic')     # the sham lesion's cells
 print(f'\n    NOT REGISTERED, AND IT IS THE ARM THAT SETTLES (b): the same lesions, PAIRED BY SEED (identical '
       f'input spike\n    trains), at 20 seeds x 1 s and at 6 seeds x 10 s. The registered clause is judged on '
       f'its own 3 seeds x 1 s\n    and stays FAILED; this says what the effect actually is.')
@@ -313,6 +428,12 @@ for label, seeds, ms in SETTLE:
         settle[label, name] = d = d32(run(smell(MUSTY, HI), silent=ts, ms=ms, seeds=seeds))[0] - u
         print(f'        {name} paired, left cell: mean {d.mean():+.2f} Hz, sd {d.std(ddof=1):.2f}, worst '
               f'{max(abs(d)):.1f} Hz, >= 3 Hz in {int((abs(d) >= 3).sum())}/{len(d)} seeds')
+    # SHAM, at BOTH read lengths: a huge lesion with no path to DNp32 under a smell. Whatever it moves is the
+    # floor any lesion effect has to clear, and the KC/MBON numbers above are read against it, not against zero.
+    settle[label, 'sham '] = d = d32(run(smell(MUSTY, HI), ms=ms, seeds=seeds, silent_idx=optic))[0] - u
+    print(f'        sham  paired, left cell: mean {d.mean():+.2f} Hz, sd {d.std(ddof=1):.2f}, worst '
+          f'{max(abs(d)):.1f} Hz, >= 3 Hz in {int((abs(d) >= 3).sum())}/{len(d)} seeds   '
+          f'({len(optic):,} optic-lobe cells silenced, super_class "optic")')
 
 assert np.array_equal(b.w, b.w0), 'every read above went through live_step: it must not have taught anything'
 
@@ -339,11 +460,43 @@ print(f'    DNp32 before L{per(d32(base)[0])} R{per(d32(base)[1])}   after L{per
 print(f'    musty odor_value 0.00 -> ' + '/'.join(f'{v:.2f}' for v in value)
       + ' over the same training, read by the same brain')
 
+# ---- NOT REGISTERED: the control (c) needs - is the drift learning, or is it warm-up?
+rew = []
+for s in SEEDS:
+    b.forget()
+    _seed(s)
+    b.rest()
+    for _ in range(TRAIN_CHUNKS):
+        b.live_step(smell(MUSTY, HI), CHUNK_MS, reward=1.0)
+    v = b.odor_values()['musty']
+    _seed(s)
+    b.rest()
+    rew.append((float(b.live_step(smell(MUSTY, HI), MS)[D32['left']]), v))
+b.forget()
+print(f'    NOT REGISTERED, and it is the control (c) needs: the SAME {TRAIN_CHUNKS} pairings with reward=1.0 '
+      f'instead of punish.\n    DNp32 left {per([r[0] for r in rew])} (punished: {per(d32(after)[0])}, '
+      f'unpaired baseline {per(d32(base)[0])}) while musty\'s odor_value goes to '
+      + '/'.join(f'{r[1]:+.2f}' for r in rew) + ' instead of\n    '
+      + '/'.join(f'{v:.2f}' for v in value) + ' - the same small drift with the OPPOSITE memory, so the drift '
+      f'is warm-up and not learning.')
+
 # ---- NOT REGISTERED: Dolan's convergence, at the level this model can count it
 print(f'\n    NOT REGISTERED, AND NOT A REPLICATION OF DOLAN\'S ~30%: that is a NEUROPIL-level figure (LH '
       f'projection\n    neurons whose arbours meet MBON arbours in the same neuropil). This is a DN-level count, '
       f'a different question.')
-dn = [i for i in range(b.n) if lab_of[i].startswith('DN')]
+# BY FLYWIRE'S OWN super_class, NOT by a 'DN' string prefix: the prefix counts this repo's circadian clock
+# cells (DN1a, DN1pA, DN1pB, DN1-l - the morning wake vote in lab.py) as descending neurons and misses MDN,
+# the moonwalk descending neuron this repo has a mission about.
+sc = annotation(b.ids, 'super_class')
+dn = [i for i in range(b.n) if sc[i] == 'descending']
+pref = [i for i in range(b.n) if lab_of[i].startswith('DN')]
+print(f'    the set: {len(dn):,} cells with super_class "descending". A \'DN\' NAME PREFIX GIVES {len(pref):,} '
+      f'AND IS WRONG BOTH WAYS -\n    it adds {len(set(pref) - set(dn))} cells of '
+      f'{len({lab_of[i] for i in set(pref) - set(dn)})} types ('
+      + ', '.join(sorted({str(lab_of[i]) for i in set(pref) - set(dn)})[:4])
+      + f', ...) and drops {len(set(dn) - set(pref))} of '
+      + f'{len({lab_of[i] for i in set(dn) - set(pref)})} ('
+      + ', '.join(sorted({str(lab_of[i]) for i in set(dn) - set(pref)})) + ').')
 reached = {}
 for fam_name, pre in (('LH', 'LH'), ('MBON', 'MBON')):
     src = np.array([lab_of[pre_of[e]].startswith(pre) for e in range(len(b.post))])
@@ -364,7 +517,7 @@ import random
 import re
 
 import valence
-from lab import World, SCENES, SPEEDS, TOUCH, ODOR_OF, DNP32_HZ, innate_line
+from lab import World, SCENES, SPEEDS, TOUCH, ODOR_OF, innate_line
 
 WALK_S = dict(SPEEDS)['normal']                  # the lab's own walker: one step per 0.12 s
 LOOP_SEEDS, CHUNKS = (1, 2, 3), 1200             # 60 s of her life per seed
@@ -461,6 +614,10 @@ print(f'    IS IT A PURE MUSTY READOUT? Matched on dose, not on the peak: the {l
       f'does hold whatever this comes to: 2,653\n    edges reach this cell and most of them are not olfactory, '
       f'so the Hz on screen is its busier cell under EVERYTHING\n    reaching it that instant - which is why '
       f'the shipped line says so.')
+print(f'    AND THE SHIPPED NUMBER IS QUANTISED THE SAME WAY: lab.py reads DNp32 off one {CHUNK_MS} ms step, so '
+      f'innate_line can\n    only ever print a multiple of 20 - the {DNP32_HZ:.0f} Hz gate IS "2 spikes in '
+      f'{CHUNK_MS} ms" and the 80 Hz it shows at its loudest is 4.\n    Every one of the {len(allrows):,} loop '
+      f'values measured here is in {sorted(set(np.unique(allrows[:, :2]).astype(int).tolist()))}.')
 k = int(np.argmax(busier(_on)))                     # ONE real chunk, not two maxima from different chunks
 print('    THE SHIPPED LINE (lab.innate_line, gated on musty at her antennae AND the busier DNp32 cell over '
       f'lab.DNP32_HZ\n    = {DNP32_HZ:.0f} Hz) therefore shows in {hi(_on, DNP32_HZ):,} of {len(allrows):,} '
@@ -491,7 +648,11 @@ got = {
           + ', '.join(f'{n.strip()} {settle["20 seeds x  1 s", n].mean():+.2f}'
                       for n in ('KC*  ', 'MBON*', 'both ')) + ' Hz, and over 6 seeds x 10 s '
           + ', '.join(f'{n.strip()} {settle[" 6 seeds x 10 s", n].mean():+.2f}'
-                      for n in ('KC*  ', 'MBON*', 'both ')) + ' Hz'),
+                      for n in ('KC*  ', 'MBON*', 'both ')) + ' Hz - BUT A SHAM LESION OF '
+          + f'{len(optic):,} OPTIC CELLS WITH NO PATH TO IT MOVES IT '
+          + f'{settle["20 seeds x  1 s", "sham "].mean():+.2f} AND '
+          + f'{settle[" 6 seeds x 10 s", "sham "].mean():+.2f} Hz, as much at 1 s and more at 10 s, so this is '
+            'an UPPER BOUND (under ~0.5 Hz) and not an estimate'),
     'c': (trained <= 5 and max(value) < -0.5, trained > 5 or max(value) >= -0.5,
           f'DNp32 moved {trained:.0f} Hz at worst while musty\'s odor_value went 0.00 -> '
           + '/'.join(f'{v:.2f}' for v in value)),
@@ -525,7 +686,8 @@ assert onto32(D32['left'])[0][0] == 'SLPpm3_P02' and onto32(D32['left'], rates)[
     'by synapses and by drive the left cell disagrees about who leads it'
 assert onto32(D32['right'])[0][0] == onto32(D32['right'], rates)[0][0] == 'LHAV2p1', 'the right cell agrees'
 assert trained == 1 and [round(v, 2) for v in value] == [-0.93, -0.94, -0.93], 'the memory moved, the line did not'
-assert (len(dn), len(reached['LH']), len(reached['MBON']), len(shared)) == (1312, 95, 37, 8), 'DN-level, not 30%'
+assert (len(dn), len(reached['LH']), len(reached['MBON']), len(shared)) == (1299, 90, 39, 8), 'by super_class'
+assert len(pref) == 1312 and len(set(pref) - set(dn)) == 25 and len(set(dn) - set(pref)) == 12, 'the prefix bug'
 assert not any(i in shared for i in D32.values()), 'DNp32 is not one of the 8'
 assert [n for n, _ in SCENES if geo[n] > 0] == ['pain', 'feast', 'learn'] and round(max(geo.values()), 1) == 87.8
 assert len(_on) == 1573 and len(_off) == 9227, 'the game side: the opportunity, and its denominator'
@@ -540,6 +702,10 @@ assert all(r2(settle['20 seeds x  1 s', n].mean()) == v
            for n, v in (('KC*  ', 0.85), ('MBON*', 0.6), ('both ', 0.2))), 'the paired arm at 1 s'
 assert all(r2(settle[' 6 seeds x 10 s', n].mean()) == v
            for n, v in (('KC*  ', -0.18), ('MBON*', -0.2), ('both ', 0.23))), 'the effect collapses at 10 s'
+assert r2(settle['20 seeds x  1 s', 'sham '].mean()) == 0.55 and r2(settle[' 6 seeds x 10 s', 'sham '].mean()) \
+    == -0.37, 'THE SHAM IS AS BIG AS THE LESION: the (b) arm is an upper bound, not an estimate'
+assert abs(settle[' 6 seeds x 10 s', 'sham '].mean()) > abs(settle[' 6 seeds x 10 s', 'KC*  '].mean()), \
+    'at 10 s the sham moves the cell MORE than silencing every Kenyon cell does'
 assert [list(d32(dose[x])[0]) for x in (30.0, 45.0, 60.0, MID)] == [[39, 33, 23], [47, 46, 46], [54, 50, 54],
                                                                    [59, 63, 60]], 'the dose ladder'
 
