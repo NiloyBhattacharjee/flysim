@@ -114,8 +114,9 @@ GAME = STIM_HZ * (0.35 + 0.65 * HUNGER_START) * (1 - 0.4 * THIRST_START)   # 106
 MEALS = (('pilot 150', PILOT), ('game  106', GAME))
 WALK_S = dict(SPEEDS)['normal']            # the lab's walker, its own timer: one step per 0.12 s
 b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')             # the game's brain
-# ONE live set for every arm: the lab's own (LabScreen.run_brain drives SENSOR_TYPES and nothing else), plus ORN_V,
-# which only (c)'s CO2 arm drives. live_start zeroes the refractory period of every type in it, but a type that
+# ONE live set for every arm but (g), which adds her eye cells and says so: the lab's own (LabScreen.run_brain
+# drives SENSOR_TYPES and nothing else), plus ORN_V, which only (c)'s CO2 arm drives.
+# live_start zeroes the refractory period of every type in it, but a type that
 # never fires cannot notice: the meal alone gives the same MN9 and CB0553 to the decimal with ORN_V in or out of the
 # set. Her tonic SAG input is NOT here, because it is not in the lab's set either - World.senses offers it and
 # live_step drops it. The pilot run drove it, which is why its clause (e) read differently.
@@ -286,8 +287,10 @@ LEAD = 4                                   # chunks of the meal alone before the
 
 
 def ramp(seed, chunks, meal):
-    """The game's ramp (World.loom) on a fly already eating, with react() held back so both crossings are visible:
-    LEAD chunks of the meal, then the shadow at LPLC2 = STIM_HZ x (chunks + 1) / 8. (MN9, DNp01) per chunk."""
+    """The game's ramp (World.loom) on a fly already eating, with no World and no react(), so the ramp runs to the
+    end and both crossings are visible: LEAD chunks of the meal, then LPLC2 = STIM_HZ x (chunks + 1) / 8.
+    The meal is HELD at `meal` on purpose and the arm says so - the pilot's version ran a World with react() never
+    called, which froze her hunger silently and so never let the meal weaken as she ate. (f) has the real loop."""
     _seed(seed)
     b.rest()
     out = []
