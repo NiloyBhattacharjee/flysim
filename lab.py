@@ -1108,13 +1108,18 @@ def overshadow_line(loud, loud_hz, quiet, quiet_hz):
     AND IN EVERY ONE OF THOSE 449 THE QUIET SMELL IS UNDER OVERSHADOW_MIN_HZ (5.8-17.0 Hz, median 9, against a
     loud 27-90). At 9 Hz the quiet smell lights 0 Kenyon cells ON ITS OWN, so in the shipped scenes there is
     nothing for the loud smell to take and the quiet branch below is the only one a player sees without placing
-    the two sources by hand 3-4 cells apart. That is why this line carries the reason and not just the claim: the
+    the two sources by hand 3-4 cells apart. The two odours do NOT share one threshold - fruity has 290 receptor
+    cells to musty's 209 and lights 0 / 2 / 7 / 25 Kenyon cells alone at 5 / 10 / 15 / 20 Hz against musty's
+    0 / 0 / 1 / 8 - so the quiet branch says "down at her threshold" with both ladders in it, and not "none",
+    which would be false whenever fruity is the quiet one. Measured both ways round: at the median shipped pair
+    (9 Hz against 64) the quiet smell trains to +0.00 either way, while the loud one takes -0.62 to -0.75. That is why this line carries the reason and not just the claim: the
     conclusion ("only the louder smell is learned") is the same either way, but at game distances it is her
     Kenyon-cell threshold doing it, not APL. The masking branch is the registered prediction; the threshold branch
     is what the shipped game shows. Both are measured, neither is dressed as the other."""
     why = (f'and here it is NOT the overshadowing prediction doing it: at {quiet_hz:.0f} Hz the {quiet} smell is '
-           f'under her Kenyon-cell threshold, lighting none of her {KC_CELLS:,} Kenyon cells even on its own, so '
-           f'there is nothing of it to teach with or without the louder smell'
+           f'down at her Kenyon-cell threshold - alone at 10 Hz musty lights 0 of her {KC_CELLS:,} Kenyon cells '
+           f'and fruity 2, against 8 and 25 at 20 Hz - so there is next to nothing of it to teach with or '
+           f'without the louder smell'
            if quiet_hz < OVERSHADOW_MIN_HZ else
            f'- a PREDICTION of this model, not established in real flies: at {quiet_hz:.0f} Hz the {quiet} smell '
            f'does have Kenyon cells of its own and the louder smell takes them (musty 20 Hz keeps 0 of its 8 '
@@ -1655,7 +1660,7 @@ def check():
     assert w.smell_pair()[3] < OVERSHADOW_MIN_HZ, w.smell_pair()
     thin = scr.explain(100.0, 0.0)
     assert 'NOT the overshadowing prediction doing it' in thin and 'Kenyon-cell threshold' in thin, thin
-    assert f'none of her {KC_CELLS:,} Kenyon cells' in thin and 'PREDICTION of this model' not in thin, thin
+    assert f'0 of her {KC_CELLS:,} Kenyon cells and fruity 2' in thin and 'PREDICTION of this model' not in thin, thin
     assert 'of its 23' not in thin, 'the masking branch must not claim cells that are not there'
     print('lab world OK')
 

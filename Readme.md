@@ -553,10 +553,14 @@ What is added on top, and labelled as such in the game:
   499, with the teaching signal on in 449 -- which is when the line shows, 6.2% of that scene. **In all 449 the
   quiet smell is 5.8-17.0 Hz** (median 9), and at 9 Hz musty lights **0** Kenyon cells on its own and trains to
   +0.00 whether the loud smell is there or not. At game distances the quiet smell is not overshadowed, it is
-  under the Kenyon-cell threshold, so the line says which of the two it is showing and only claims the
-  prediction above `OVERSHADOW_MIN_HZ` (20 Hz, where musty first has cells of its own: 0 at 10, 8 at 20, 23 at
-  30). To see the prediction itself you have to place poison 3-4 cells from sugar she is eating -- which is what
-  the *Drowned out* mission asks for.
+  down at the Kenyon-cell threshold, so the line says which of the two it is showing and only claims the
+  prediction above `OVERSHADOW_MIN_HZ` (20 Hz, where musty first has cells of its own). The two odours do **not**
+  share one threshold -- fruity has 290 receptor cells to musty's 209 and lights 0 / 2 / 7 / 25 Kenyon cells
+  alone at 5 / 10 / 15 / 20 Hz against musty's 0 / 0 / 1 / 8 -- so the quiet branch says "down at her threshold"
+  with both ladders in it rather than "none", which would be false whenever fruity is the quiet one. Measured
+  both ways round at the median shipped pair (9 Hz against 64): the quiet smell trains to +0.00 either way while
+  the loud one takes -0.62 to -0.75. To see the prediction itself you have to place poison 3-4 cells from sugar
+  she is eating -- which is what the *Drowned out* mission asks for.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.

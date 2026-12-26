@@ -89,7 +89,11 @@ Kenyon cells that go. The winner is picked at the Kenyon-cell layer.
     reason and switches on OVERSHADOW_MIN_HZ (20 Hz, where musty first has cells of its own: 0 at 10, 8 at 20,
     23 at 30), and says in so many words when it is NOT showing the registered prediction. A player has to place
     the two sources 3-4 cells apart to see that branch, which is what the 'overshadow' mission asks for and what
-    sim.py's self_check builds (fruity 88 Hz against musty 24).
+    sim.py's self_check builds (fruity 88 Hz against musty 24). The two odours do NOT share one threshold, and
+    the line would have lied if it said they did: fruity has 290 receptor cells to musty's 209 and lights
+    0 / 2 / 7 / 25 Kenyon cells alone at 5 / 10 / 15 / 20 Hz against musty's 0 / 0 / 1 / 8. MEASURED BOTH WAYS
+    ROUND at the median shipped pair (9 Hz against 64): the quiet smell trains to +0.00 whichever it is, while
+    the loud one takes -0.62/-0.64/-0.67 (fruity loud) or -0.75/-0.75/-0.69 (musty loud).
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\overshadow.py      (about 6 minutes)
 """
@@ -529,6 +533,23 @@ print(f'    musty {quiet:.0f} Hz alone lights {int(g_alone.sum())} Kenyon cells 
 assert (listen(M_LOW, 0.0)[0] == alone[M_LOW]).all(), 'the arms above are order-independent'
 b.forget()
 
+THRESH = (5.0, 10.0, 15.0, 20.0, 25.0, 30.0)
+thresh = {(n, h): int(listen(h if n == 'musty' else 0.0, 0.0 if n == 'musty' else h)[0].sum())
+          for n in ('musty', 'fruity') for h in THRESH}
+print(f'\n    EACH ODOUR\'S OWN Kenyon-cell threshold, because the line fires for either as the quiet one and '
+      f'fruity has {N_F}\n    receptor cells against musty\'s {N_M}. Kenyon cells lit by that odour ALONE:')
+for n in ('musty', 'fruity'):
+    print(f'    {n:7s} ' + '  '.join(f'{h:.0f} Hz {thresh[n, h]:3d}' for h in THRESH))
+# the REVERSE arm: in the shipped scene either smell can be the quiet one, so measure musty loud / fruity quiet
+rev_val, rev_hit = taught(loud, quiet)
+print(f'    THE REVERSE ARM at the same median rates (musty loud {loud:.0f} Hz, fruity quiet {quiet:.0f}): fruity '
+      + '/'.join(f'{v["fruity"]:+.2f}' for v in rev_val) + ' while musty takes '
+      + '/'.join(f'{v["musty"]:+.2f}' for v in rev_val) + f'; of fruity\'s fixed {N_KC["fruity"]}-cell probe set '
+      + '/'.join(f'{h[1]}' for h in rev_hit) + f' cells spike in training. Fruity alone lights '
+      f'{thresh["fruity", 10.0]} Kenyon cells at 10 Hz\n    against musty\'s {thresh["musty", 10.0]}, so at the '
+      f'rates this scene produces the quiet smell is DOWN AT the threshold rather than flatly\n    under it - '
+      f'which is what the line says, and why it does not say "none".')
+
 # the shipped line's own count, and which of its two branches the shipped scenes can actually show
 shown = [p for p, t in loop.get('feast', []) if gated(p, OVERSHADOW_RATIO, 0.0) and any(t)]
 mask_branch = [p for p in shown if p[3] >= OVERSHADOW_MIN_HZ]
@@ -553,6 +574,10 @@ assert [round(v['musty'], 2) for v in g_val] == [0.0] * 3 == [round(v['musty'], 
 assert [round(v['fruity'], 2) for v in g_val] == [-0.62, -0.64, -0.67], 'while the loud one is taught'
 assert int(alone[20.0].sum()) == 8 and keeps(20.0, F_HI) == (0, 8) and int(alone[10.0].sum()) == 0, \
     'OVERSHADOW_MIN_HZ sits where musty first has Kenyon cells of its own'
+assert [thresh['musty', h] for h in THRESH] == [0, 0, 1, 8, 17, 23], 'musty alone, the quiet end of the ladder'
+assert [thresh['fruity', h] for h in THRESH] == [0, 2, 7, 25, 59, 82], 'fruity alone - NOT the same threshold'
+assert [round(v['fruity'], 2) for v in rev_val] == [0.0] * 3, 'the reverse arm: the quiet smell again learns 0'
+assert [round(v['musty'], 2) for v in rev_val] == [-0.75, -0.75, -0.69], 'while the loud one is taught'
 print(f'\novershadow (e) OK: the line shows in {len(shown)} of 7,200 chunks of feast and never in the other seven '
       f'scenes;\nin the shipped scenes the quiet smell NEVER clears {OVERSHADOW_MIN_HZ:.0f} Hz at a lopsided '
       'ratio, so only its threshold branch is reachable without hand-placed food.')
