@@ -86,6 +86,9 @@ FOOD = {  # kind -> (taste neuron types, icon, floor colour)
 CHUNK_MS = 50
 FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating)
 FEED_HZ, ESCAPE_HZ, TOUCH_HZ, PAIN_AVOID = 20, 60, 30, 0.25
+MOUTH_STOPS_HZ = 50         # LPLC2 Hz at which a loom pushes MN9 under FEED_HZ on the game's own 106 Hz meal
+# (experiments/threat_meal.py measures 48 Hz there; on the pilot's held 150 Hz meal it takes 85, which is where the
+# older "about 100 Hz" came from. The ramp passes 50 Hz at chunk 2 of 8; DNp01 is over ESCAPE_HZ at chunk 0-1.)
 # It jumps when the escape neuron's mean over the last ESCAPE_MS (two 50 ms chunks: 6 spikes) reaches ESCAPE_HZ. A
 # readout rule picked from a pilot, not a property of the giant fiber (in real flies the timing of its spikes, not a
 # rate held for 100 ms, selects the short takeoff: von Reyn et al. 2014), and it adds 50 ms of latency. Over one chunk (3 spikes) Poisson flicker crossed it: a heat lamp beside it
@@ -1069,6 +1072,26 @@ SCENE_NOTE = {
 TOOLS = [('rock', 'rock'), ('glass', 'glass'), ('sugar', 'sugar'), ('bitter', 'poison'), ('erase', 'erase')]
 
 
+def threat_line(eat, loom_hz):
+    """What the screen says when a shadow is over her while her feet are on food - the whole of the 'threat' scene.
+    `loom_hz` is her looming cells' OWN measured rate for the chunk just scored, which is 0 whenever react() made
+    the shadow after senses() had been read.
+
+    There used to be a "Fear beats food: the threat shuts down the urge to eat" line here, and it was wrong on
+    screen. Measured over 12 seeds x 1200 chunks of this scene as it ships (experiments/threat_meal.py): shadow +
+    food under her comes up in 65 chunks, she is still eating in 57 of them, and of the 8 where her mouth was
+    quiet, 3 were just as quiet when the same run was replayed with the shadow taken out, none saw more than 19 Hz
+    of loom - where her mouth still runs at ~51 Hz - and 2 had no loom drive at all. MN9 is 2 cells read over 50 ms,
+    so one spike is 20 Hz and an empty chunk reads 0. There is a real veto in the wiring, but it needs
+    MOUTH_STOPS_HZ of LPLC2, and DNp01 is over ESCAPE_HZ at a fifth of that: she jumps first, every time."""
+    head = (f'Food is winning: its mouth is still going ({eat:.0f} Hz) with the shadow over it'
+            if eat >= FEED_HZ else
+            f'Its mouth is quiet for this instant ({eat:.0f} Hz), which over {CHUNK_MS} ms is one spike')
+    return (f'[{BLOOD}]{head}. Its looming cells are at {loom_hz:.0f} Hz; the mouth only stops past about '
+            f'{MOUTH_STOPS_HZ} Hz of them, and its escape neuron crosses its own threshold long before that. '
+            'What ends this meal is the jump.[/]')
+
+
 class LabScreen(Screen):
     BINDINGS = [
         Binding('up', 'move(0,-1)', 'Move fly', priority=True), Binding('down', 'move(0,1)', show=False, priority=True),
@@ -1237,8 +1260,9 @@ class LabScreen(Screen):
     def explain(self, eat, run):
         w = self.world
         tastes = w.contact()
+        threat = w.shadow is not None and bool({'sugar', 'salt'} & set(tastes))
         lines = [f'[b]It is {w.doing}.[/]']
-        if w.shadow is not None:
+        if w.shadow is not None and not threat:          # threat_line says it better when there is food under her
             lines.append('A shadow is coming at it: its looming detectors fire and drive the escape neuron.')
         if tastes:
             lines.append(f'Its feet touch [b]{" and ".join(tastes)}[/].')
@@ -1251,16 +1275,8 @@ class LabScreen(Screen):
             lines.append(f'[{YELLOW}]It is frustrated ({100 * w.frustration:.0f}%): restless, and tastes matter less to it.[/]')
         if 'bitter' in tastes and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
-        if w.shadow is not None and ('sugar' in tastes or 'salt' in tastes):
-            # NOT "fear beats food". The veto is in the wiring (LPLC2 at 150 Hz leaves MN9 and its go-cell CB0553
-            # at 0 Hz, 3/3 seeds) but the mouth only drops under FEED_HZ at about 100 Hz of LPLC2, and the shadow
-            # ramp reaches ESCAPE_HZ on DNp01 at 19-38 Hz, chunk 0-1. The jump then clears the shadow and carries
-            # her 6-12 cells off the food, so the old line here ("Fear beats food: the threat shuts down the urge
-            # to eat") was displayable in 0 of 56 chunks of this scene, 3/3 seeds - keyed on the shadow or on her
-            # looming cells firing. It is gone; this says what actually wins (experiments/threat_meal.py).
-            lines.append(f'[{BLOOD}]Food or fear: the shadow has its looming cells at {self.hist["shadow"][-1]:.0f} Hz. '
-                         'Its mouth only stops at about 100 Hz of them, but its escape neuron is over threshold at '
-                         'under half that: it jumps, and the jump ends the shadow before the meal does.[/]')
+        if threat:
+            lines.append(threat_line(eat, self.hist['shadow'][-1]))
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')
         if self.hurt >= 0.2:
@@ -1429,6 +1445,17 @@ def check():
         w.react(0, 0)
         scares += (w.shadow == 0)
     assert scares >= 3, 'keep scaring: the shadow keeps coming back'
+    # what the screen says about a shadow over food - the whole of the 'threat' scene, so it is pinned here. Both
+    # branches, through explain() itself (a LabScreen needs no terminal for this: it reads the world and the hist).
+    w.scene('threat')
+    scr = LabScreen.__new__(LabScreen)
+    scr.world, scr.joy, scr.hurt, scr.flash, scr.teach = w, 0.0, 0.0, '', (0.0, 0.0)
+    scr.hist, scr.scene_note = {'shadow': deque([0.0, 19.0])}, SCENE_NOTE['threat']
+    w.scare()
+    eating, quiet = scr.explain(100.0, 0.0), scr.explain(0.0, 0.0)
+    assert 'Food is winning' in eating and 'still going (100 Hz)' in eating and '19 Hz' in eating, eating
+    assert 'quiet for this instant (0 Hz)' in quiet and 'one spike' in quiet, quiet
+    assert f'past about {MOUTH_STOPS_HZ} Hz' in eating and 'A shadow is coming at it' not in eating, eating
     w.reset()
     moved = sum(w.step() and w.doing == 'walking' for _ in range(5))
     assert moved >= 3 and len(w.trail) >= 3, 'it walks on its own and leaves a trail'
