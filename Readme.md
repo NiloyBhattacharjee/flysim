@@ -509,9 +509,10 @@ What is added on top, and labelled as such in the game:
   and you cannot see it in the shipped scenes.** Read the caveats before the numbers. **Overshadowing is not
   established in adult *Drosophila***, and the one larval mixture study points the other way: Chen, Mishra,
   Gläss & Gerber 2017 (Frontiers in Psychology 8:1923, doi:10.3389/fpsyg.2017.01923) trained larvae on binary
-  mixtures and found the *minor* component weighted more than linearly, the opposite of a louder odour drowning
-  a quieter one. So this is a falsifiable prediction of this wiring plus this teaching rule, not a result about
-  flies. **`odor_values()`
+  mixtures and found the *minor* component weighted more than linearly. That reading is ours, not theirs: the
+  paper never uses the word overshadowing and frames its result as elemental rather than configural processing,
+  but a minor component that counts for more than its share is the opposite of one being drowned out. So this is
+  a falsifiable prediction of this wiring plus this teaching rule, not a result about flies. **`odor_values()`
   scores each odour against a FIXED Kenyon-cell set, measured once by `probe()` at 80 Hz**, so "musty learned
   -0.01" means *the Kenyon cells that define musty were not depressed*. That is the whole claim; it is not a
   behavioural preference, nothing here gave a fly a choice between two smells, and it is not charted as one. The
@@ -541,7 +542,7 @@ What is added on top, and labelled as such in the game:
   does not hand musty back its own code, it un-sparsens everything: the mixture goes from 264 Kenyon cells on to
   **1,086**, and **vinegar and cva, which are not in the air in any arm, fall to -0.39 and -0.23** (against -0.09
   and -0.06 with APL on). The ordering is what guts the clause: **vinegar, which is in the air in no arm, is
-  taught 1.6-2.0x more strongly than the "recovered" musty that is in the air**, and cva about as strongly. So
+  taught 1.6-1.9x more strongly than the "recovered" musty that is in the air**, and cva about as strongly. So
   APL is *necessary* for the masking, and clause (c) cannot tell a recovery of musty's own code from global
   disinhibition. It passes as registered and the pass is nearly empty.
   **The control the pilot did not run, and the claim survives it.** The masking has to be specific to a *mixture*

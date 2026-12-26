@@ -3,8 +3,10 @@
 THIS IS A PREDICTION OF THIS MODEL, NOT A REPLICATION. Overshadowing is not established in adult Drosophila, and
 the one larval mixture study points the other way: Chen, Mishra, Glaess & Gerber 2017 (Frontiers in Psychology
 8:1923, doi:10.3389/fpsyg.2017.01923) trained larvae on binary mixtures and found the MINOR component weighted
-MORE than linearly, the opposite of a louder odour drowning a quieter one. Nothing below should be read as "flies
-do this". It is what this connectome plus this teaching rule do, and it is falsifiable at the bench.
+MORE than linearly. THAT READING IS OURS, NOT THEIRS: the paper never uses the word overshadowing and frames its
+result as elemental rather than configural processing, but a minor component that counts for more than its share
+is the opposite of one being drowned out. Nothing below should be read as "flies do this". It is what this
+connectome plus this teaching rule do, and it is falsifiable at the bench.
 
 What IS replicated is the mechanism it rests on. Lin, Bygrave, de Calignon, Lee & Miesenbock 2014 (Nature
 Neuroscience 17:559, doi:10.1038/nn.3660): the single giant APL neuron takes input from the whole Kenyon-cell
@@ -43,7 +45,8 @@ wiring='il3LN6'), seeds 1-3, 1 s per condition, a Kenyon cell counted "on" if it
 the same background leaves 55. With both APL cells silenced those become 22 of 34 and 292 of 294. Trained with
 punish=1.0, musty 90 alone reaches -0.87 and in the mixture -0.39 while fruity takes -0.69; musty 30 alone -0.13,
 in the mixture -0.01 while fruity takes -0.82. Upstream the mixture barely compresses - the projection-neuron
-population sum reaches 90-96% of the sum of the parts - so the winner is picked at the Kenyon-cell layer, not by
+population sum reaches 90-96% of the sum of the parts (THE ONE PILOT FIGURE THAT DOES NOT REPRODUCE HERE - this
+file measures 82%, and says so where it measures it) - so the winner is picked at the Kenyon-cell layer, not by
 divisive normalisation in the antennal lobe (Olsen et al. 2010's normalisation is not in this model).
 
 REGISTERED FIRST, in commit 0990b48, before anything below was measured. Clauses (a)-(d) are as they were fixed
@@ -691,13 +694,32 @@ for _d, _raw, _gp in placements:
     print(f'      {_d} cell(s): quiet {_raw[3]:5.1f} Hz, ratio {_raw[3] / _raw[1]:.3f}  -> '
           + ('no line (not lopsided)' if _gp is None else
              'MASKING branch' if _gp[3] >= OVERSHADOW_MIN_HZ else 'threshold branch'))
+# the table above is axial only, so it cannot say a placement is UNIQUE. Sweep the whole lattice (pure geometry
+# through the shipped gate, no brain run) and report the ring that actually reaches the branch.
+ring = []
+for _dx in range(-8, 9):
+    for _dy in range(-8, 9):
+        if (_dx, _dy) == (0, 0):
+            continue
+        w.place(_fx + _dx, _fy + _dy, 'bitter')
+        _g = w.smell_pair()
+        if _g is not None and _g[3] >= OVERSHADOW_MIN_HZ:
+            ring.append(((_dx, _dy), _g[3], (_dx * _dx + _dy * _dy) ** 0.5))
+        w.place(_fx + _dx, _fy + _dy, 'erase')
+print(f'    AND IT IS A RING, NOT A POINT: of the {17 * 17 - 1} offsets within 8 cells, {len(ring)} reach the '
+      f'masking branch -\n    ' + ', '.join(f'{o}' for o, _, _ in ring) + f', at {min(h for _, h, _ in ring):.1f}-'
+      f'{max(h for _, h, _ in ring):.1f} Hz and Euclidean distance '
+      f'{min(r for _, _, r in ring):.2f}-{max(r for _, _, r in ring):.2f}. So "3 cells" is the right instruction '
+      f'to a player and "the only\n    placement" would be wrong; it is the only DISTANCE.')
+assert all(2.9 < r < 3.2 for _, _, r in ring), 'the masking ring is 3 cells out, by any route'
+
 floor_d, floor_hz = next((d, g[3]) for d, _, g in placements if g is not None and g[3] >= OVERSHADOW_MIN_HZ)
 floor_loud = next(g[1] for d, _, g in placements if d == floor_d)
 fl_alone, fl_mix = listen(floor_hz, 0.0)[0], listen(floor_hz, floor_loud)[0]
 fl_a_val, _ = taught(floor_hz, 0.0)
 fl_m_val, fl_m_hit = taught(floor_hz, floor_loud)
 bar_val, _ = taught(20.0, 0.0)                        # the floor that was NOT shipped, measured as a memory
-print(f'    so {floor_d} cells is the only placement that reaches the masking branch, at musty {floor_hz:.1f} Hz '
+print(f'    so {floor_d} cells is the only distance that reaches the masking branch, at musty {floor_hz:.1f} Hz '
       f'against fruity {floor_loud:.1f}.\n    AT THAT FLOOR, measured as a MEMORY: musty alone trains to '
       + '/'.join(f'{v["musty"]:+.3f}' for v in fl_a_val) + ' and in the mixture '
       + '/'.join(f'{v["musty"]:+.3f}' for v in fl_m_val) + f', while fruity takes '
@@ -773,4 +795,4 @@ assert [round(v['fruity'], 3) for v in rf_m_val] == [-0.053, -0.052, -0.055], 'a
 print(f'\novershadow (e) OK: the line shows in {len(shown)} of 7,200 chunks of feast and never in the other seven '
       f'scenes;\nin the shipped scenes the quiet smell NEVER clears {OVERSHADOW_MIN_HZ:.0f} Hz at a lopsided '
       f'ratio, so only its threshold branch is reachable\nwithout hand-placed food - poison {floor_d} cells from '
-      'sugar under her feet, the one placement that reaches the other branch.')
+      'sugar under her feet, the one distance that reaches the other branch (a ring of 12 offsets).')

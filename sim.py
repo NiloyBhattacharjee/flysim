@@ -51,8 +51,8 @@ MISSIONS = [  # id, title, how, points
      'then reset it with DNg98.', 250),
     ('overshadow', 'Drowned out', 'Put poison exactly 3 cells from sugar she is eating: two smells reach her at '
      'once, and only the louder one is learned (a PREDICTION of this model, see experiments/overshadow.py). It is '
-     'the only placement that works: closer and the two are not lopsided enough, further off and the quiet smell '
-     'has no memory to lose in the first place.', 250),
+     'the only distance that works, by any route: closer and the two are not lopsided enough, further off and '
+     'the quiet smell has no memory to lose in the first place.', 250),
     ('left_right', 'Left vs right', 'In Brain mode, activate left then right taste neurons, with corrected wiring on and '
      'off: on the right, il3LN6, a pair of mis-signed GABA antennal-lobe neurons, spreads activity much further.', 250),
 ]
@@ -695,7 +695,7 @@ class Sim:
             # the masking branch of lab.overshadow_line: two smells at a lopsided ratio, the quiet one still loud
             # enough to HAVE a memory to lose, and a teaching signal on. Measured unreachable in the shipped
             # scenes (experiments/overshadow.py section (e): 0 of 7,200 chunks of feast), so the mission names
-            # the one placement a player can make that reaches it - poison 3 cells from sugar under her feet.
+            # the one distance a player can make it from - poison 3 cells from sugar under her feet, any route.
             'overshadow': any(w.teaching()) and (w.smell_pair() or (0, 0, 0, 0))[3] >= OVERSHADOW_MIN_HZ,
             'sleep': w.asleep, 'deprive': w.pressure >= 1.2,
             'serenade': 'escape' in events and self.song > 0 and w.shadow is None and self.stim['gf'] != 'on',

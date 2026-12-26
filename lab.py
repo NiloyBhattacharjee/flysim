@@ -1140,16 +1140,18 @@ def overshadow_line(loud, loud_hz, quiet, quiet_hz):
     registered clauses rest on is musty-alone. Beside a 90 Hz background of the other smell, musty 30 Hz keeps
     1 of its own 23 Kenyon cells and fruity 30 Hz keeps 10 of its own 82; trained alone they reach
     -0.132/-0.135/-0.086 and -0.222/-0.234/-0.203, and in that mixture -0.008/-0.008/-0.012 and
-    -0.053/-0.052/-0.055 - a quarter or less of the alone value either way."""
+    -0.053/-0.052/-0.055 - 6-14% of the alone value for musty and 22-27% for fruity, per seed, not a
+    round "quarter": seed 3 of the fruity arm is 27.1%."""
     why = (f'and here it is NOT the overshadowing prediction doing it: at {quiet_hz:.0f} Hz the {quiet} smell is '
-           f'down at her Kenyon-cell threshold - alone at 10 Hz musty lights 0 of her {KC_CELLS:,} Kenyon cells '
-           f'and fruity 2, against 8 and 25 at 20 Hz - so there is next to nothing of it to teach with or '
-           f'without the louder smell'
+           f'down at her Kenyon-cell threshold - alone, musty lights 0 of her {KC_CELLS:,} Kenyon cells at '
+           f'10 Hz, 8 at 20, 17 at 25, and fruity 2, 25, 59 - and at 20 Hz musty alone trains to only -0.02, '
+           f'under the 0.08 the prediction needed. Below {OVERSHADOW_MIN_HZ:.0f} Hz the prediction is not '
+           f'claimed, and between 20 and 30 Hz the memory it would take is not measured'
            if quiet_hz < OVERSHADOW_MIN_HZ else
            f'- a PREDICTION of this model, not established in real flies: at {quiet_hz:.0f} Hz the {quiet} smell '
            f'does have Kenyon cells of its own and the louder smell takes them. Measured both ways round at 30 Hz '
            f'beside a 90 Hz background: musty keeps 1 of its own 23 Kenyon cells and fruity 10 of its own 82, '
-           f'and each then learns a quarter or less of what it learns alone')
+           f'and each then learns a fraction of what it learns alone - musty 6-14%, fruity 22-27%')
     return (f'[{GREEN}]The two loudest smells reaching it are lopsided ({loud} {loud_hz:.0f} Hz, {quiet} '
             f'{quiet_hz:.0f} Hz) and only the louder of them is being learned[/] [{DIM}]{why} '
             f'(experiments/overshadow.py).[/]')
@@ -1692,7 +1694,11 @@ def check():
     assert w.smell_pair()[3] < OVERSHADOW_MIN_HZ, w.smell_pair()
     thin = scr.explain(100.0, 0.0)
     assert 'NOT the overshadowing prediction doing it' in thin and 'Kenyon-cell threshold' in thin, thin
-    assert f'0 of her {KC_CELLS:,} Kenyon cells and fruity 2' in thin and 'PREDICTION of this model' not in thin, thin
+    assert f'0 of her {KC_CELLS:,} Kenyon cells at 10 Hz, 8 at 20, 17 at 25' in thin, thin
+    assert 'fruity 2, 25, 59' in thin and 'PREDICTION of this model' not in thin, thin
+    # the 20-30 Hz band is reachable (nine placements) and the trained-alone value in it was never measured,
+    # so the branch must say so rather than claim there is nothing there to teach.
+    assert 'between 20 and 30 Hz the memory it would take is not measured' in thin, thin
     assert 'of its own 23' not in thin, 'the masking branch must not claim cells that are not there'
     # THE OTHER DIRECTION, musty loud and fruity quiet: the masking branch fires for either odour, so pin both.
     w.place(fx + 8, fy, 'erase')
