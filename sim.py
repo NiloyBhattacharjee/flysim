@@ -125,7 +125,8 @@ SLEEP_DRIVE = ['ER5']                                     # R2 ring neurons: act
 MORNING = ['s-LNv_a', 's-LNv_b', 'l-LNv']                 # morning cells, most active around dawn
 EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most active around dusk
 # what its brain is telling its body: descending and motor neurons read out every step
-COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
+COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('go_cell', 'CB0553', 'mouth go-cell (CB0553)'),
+            ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
@@ -156,7 +157,11 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
+# CB0553 is the last cell before the feeding motor neuron: +900 synapse-equivalents onto MN9, its biggest excitatory
+# input, and it is where a threat stops the meal - a loom at 150 Hz on LPLC2 takes it from 69 to 0 Hz and MN9 with it,
+# through CB0565 (0 -> 69 Hz, -251 synapses onto CB0553), with LPLC2 making 0 synapses onto any of the three. Charted,
+# not a command: nothing of CB0553 descends (experiments/threat_meal.py).
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'go_cell')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -1128,7 +1133,7 @@ def self_check():
     for _ in range(15):
         st = s.step()
     assert st['latch'] and st['eat'] >= FEED_HZ, ('latch did not hold', st['eat'], st['cmds'])
-    print('latch holds with no input: MN9', st['eat'], 'Hz', st['cmds'][1])
+    print('latch holds with no input: MN9', st['eat'], 'Hz, CB0216', round(s.cmds['latch']), 'Hz')
     s.command({'cmd': 'stim', 'name': 'dng98', 'mode': 'on'})
     for _ in range(4):
         st = s.step()
@@ -1171,6 +1176,18 @@ def self_check():
         print(f'{wiring} wiring: sugar MN9 {sugar:.0f} Hz, sugar+bitter MN9 {veto:.0f} Hz, looming DNp01 {loom:.0f} Hz')
         assert sugar >= 40 and veto < 0.3 * sugar and loom >= 60, wiring
     s.b.set_wiring('il3LN6')
+    # a loom over the meal unplugs the mouth rather than inhibiting it: CB0553, MN9's go-cell, goes quiet and MN9
+    # with it, through CB0565 (silent on the meal alone). And in the same breath DNp01 is far over ESCAPE_HZ, which
+    # is why the game shows the race and not a "fear beats food" line: she jumps first (experiments/threat_meal.py,
+    # where 150 Hz of LPLC2 on a 150 Hz meal gives MN9 and CB0553 0 Hz in 3/3 and DNp01 165-175 Hz).
+    meal, fear = s.b.probe(wake=['LB3c']), s.b.probe(wake=['LB3c', 'LPLC2'])       # one probe gives every rate
+    hz = lambda r, t: s.b.type_rate(r, t)
+    print('meal: MN9 {:.0f} Hz, go-cell CB0553 {:.0f}, CB0565 {:.0f}. + loom: MN9 {:.0f}, CB0553 {:.0f}, CB0565 '
+          '{:.0f}, DNp01 {:.0f} Hz (escape at {})'.format(*[hz(meal, t) for t in ('MN9', 'CB0553', 'CB0565')],
+          *[hz(fear, t) for t in ('MN9', 'CB0553', 'CB0565', 'DNp01')], ESCAPE_HZ))
+    assert hz(meal, 'MN9') >= 40 and hz(meal, 'CB0553') >= 40 and hz(meal, 'CB0565') < 1, 'the meal alone'
+    assert hz(fear, 'MN9') < 0.1 * hz(meal, 'MN9') and hz(fear, 'CB0553') < 0.1 * hz(meal, 'CB0553'), 'loom veto'
+    assert hz(fear, 'CB0565') > hz(fear, 'CB0553') and hz(fear, 'DNp01') >= ESCAPE_HZ, 'the veto cell, and the jump'
     # its mind: isoflurane lowers perturbational complexity, as anaesthesia does in animals (measured directly, so the
     # background job's timing doesn't matter)
     s.command({'cmd': 'scene', 'name': 'roam'})

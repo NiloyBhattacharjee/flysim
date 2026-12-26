@@ -1251,8 +1251,16 @@ class LabScreen(Screen):
             lines.append(f'[{YELLOW}]It is frustrated ({100 * w.frustration:.0f}%): restless, and tastes matter less to it.[/]')
         if 'bitter' in tastes and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
-        if w.shadow is not None and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
-            lines.append(f'[{BLOOD}]Fear beats food: the threat shuts down the urge to eat.[/]')
+        if w.shadow is not None and ('sugar' in tastes or 'salt' in tastes):
+            # NOT "fear beats food". The veto is in the wiring (LPLC2 at 150 Hz leaves MN9 and its go-cell CB0553
+            # at 0 Hz, 3/3 seeds) but the mouth only drops under FEED_HZ at about 100 Hz of LPLC2, and the shadow
+            # ramp reaches ESCAPE_HZ on DNp01 at 19-38 Hz, chunk 0-1. The jump then clears the shadow and carries
+            # her 6-12 cells off the food, so the old line here ("Fear beats food: the threat shuts down the urge
+            # to eat") was displayable in 0 of 56 chunks of this scene, 3/3 seeds - keyed on the shadow or on her
+            # looming cells firing. It is gone; this says what actually wins (experiments/threat_meal.py).
+            lines.append(f'[{BLOOD}]Food or fear: the shadow has its looming cells at {self.hist["shadow"][-1]:.0f} Hz. '
+                         'Its mouth only stops at about 100 Hz of them, but its escape neuron is over threshold at '
+                         'under half that: it jumps, and the jump ends the shadow before the meal does.[/]')
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')
         if self.hurt >= 0.2:
