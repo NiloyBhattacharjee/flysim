@@ -593,6 +593,52 @@ What is added on top, and labelled as such in the game:
   (musty loud); **at the floor** (30 Hz quiet, 90 Hz background) musty keeps 1 of its own 23 cells and trains to
   -0.008/-0.008/-0.012 against -0.132/-0.135/-0.086 alone, and **fruity keeps 10 of its own 82** and trains to
   -0.053/-0.052/-0.055 against -0.222/-0.234/-0.203 alone.
+- **An innate smell line the mushroom body cannot touch (DNp32) -- and what it does to her body is UNKNOWN.**
+  Read the caveats before the numbers. **DNp32 has no traced output here**: no synonym in v783, and the ventral
+  nerve cord is not in this dataset, so everything below is about *an innate odour line* and never about
+  avoidance, escape, a turn or any other behaviour. It also **carries no direction** -- musty on the left
+  antenna gives L54/R29 and on the right L62/R26, the same left bias either way -- so nothing here says which
+  side a smell came from. The receptor rates are a **labelled rule** (`lab.SMELL_HZ` and the receptor lists in
+  lab.py); the wiring is everything downstream of the ORNs. Seeds are Poisson replicates of **one brain**, so
+  3/3 means "robust to the brain's noise". And Dolan, Frechter, Bates, Dan, Huoviala, Roberts, Schlegel et al.
+  2019 (eLife 8:e43079, doi:10.7554/eLife.43079), the paper this follows for the lateral horn as the
+  innate-valence arm, reports ~30% convergence between LH projections and mushroom-body output **at the level
+  of neuropils**; what is counted below is single descending neurons, a different question with a different
+  denominator, and the two must not be read as one. Three clauses were registered with falsifiers before
+  anything was measured (commit 5dc1863); (a) and (c) pass and **(b) fails its own bar**. Everything below is
+  from one run of `experiments/dnp32.py`.
+  **The wiring.** DNp32 is 2 cells with 6,602 excitatory and -3,064 inhibitory synapse-equivalents in over
+  2,653 edges. `LH* -> DNp32` is **+499 over 212 edges**, while `KC* -> DNp32` is **+3 over 3 edges** and
+  `MBON* -> DNp32` **+6 over 13**, from families of 5,177 and 96 cells: **the whole mushroom body is 0.1% of
+  the synaptic weight on this cell**.
+  **The tuning.** 1 s from rest, musty 150 Hz gives the left cell **72/74/75 Hz** and fruity 150 Hz **2/4/3**;
+  CO2 L40/41/40, vinegar L14/14/15, cVA and geosmin 0/0/0 on both sides. The receptor counts are the
+  opportunity and do not explain the order -- fruity drives 290 ORNs to musty's 209 and gets 3 Hz.
+  **(b) fails, and the bar was the wrong instrument.** Silencing all 5,177 Kenyon cells moves the cell by
+  **3.0 Hz** in its worst seed and all 96 MBONs by 3.0 Hz, against a registered "< 3 Hz in 3/3" -- each fails
+  in 1 of 3 seeds, by one spike. DNp32 is one cell a side read over 1 s, so 1 Hz *is* one spike, and **the same
+  unlesioned condition spreads 4 Hz over 6 noise draws** (72/74/75/76/73/74). The bar was registered below the
+  noise floor of its own measurement; it is not moved now. The falsifier (> 5 Hz) is met by neither lesion nor
+  by both together (2.0 Hz), and what the clause was about stands on the wiring above instead.
+  **Learning moves her memory and not this line.** 20 x 50 ms of musty with punish=1.0 takes musty's
+  `odor_value` from 0.00 to **-0.93/-0.94/-0.93** while DNp32 goes 72/74/75 -> 72/74/76 on the left and
+  36/35/35 -> 35/34/35 on the right: **1 Hz** in the worst of six readings.
+  **"LH-driven" is one-sided, and net.** Silencing all 1,227 LH cells leaves L65/65/66 R0/4/2 -- the right cell
+  loses **94%** of its rate and the left **11%** -- but that lesion takes away LH *inhibition* onto DNp32 along
+  with LH excitation, so neither figure measures how hard the LH pushes. Ranked by measured drive under musty
+  150 the two cells disagree: the right is LHAV2p1 (+9,893), the left is **M_adPNm3 (+6,655)** with LHAV2p1
+  second and the musty ORNs themselves fourth; ranked by *synapses* the left cell's top input is SLPpm3_P02
+  (+178), not LHAV2p1 (+139). Over both cells: **LH +17,016, mushroom body -3, everything else +17,766**.
+  **Convergence at DN level is 8 of 95, and that is not Dolan's 30%.** Of 1,312 DN cells, 95 take >= 20
+  synapses from LH* and 37 from MBON*; **8 take both** -- 8% of the LH-reached DNs, 6% of the 124 reached by
+  either -- and DNp32 is not one of the 8.
+  **The game side ships a line, measured reachable before it shipped.** Five of the eight scenes have no musty
+  source at all and can never show it. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
+  3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell reaches 40 Hz (`lab.DNP32_HZ`) in **148
+  of the 1,573 chunks with musty on her antennae and in 0 of the 9,227 with none** -- that zero is what lets a
+  line about musty be true at this floor. It is **not a pure musty readout**: in the loop the cell reaches
+  80 Hz, above anything 1 s of musty alone gives at the rates these scenes deliver, because other senses reach
+  it too, and `lab.innate_line` says so on the screen.
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
