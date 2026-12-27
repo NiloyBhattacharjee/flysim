@@ -129,7 +129,9 @@ SLEEP_DRIVE = ['ER5']                                     # R2 ring neurons: act
 MORNING = ['s-LNv_a', 's-LNv_b', 'l-LNv']                 # morning cells, most active around dawn
 EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most active around dusk
 # what its brain is telling its body: descending and motor neurons read out every step
-COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('gut', 'ENS*', 'gut (ENS)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
+COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('go_cell', 'CB0553', 'mouth go-cell (CB0553)'),
+            ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
+            ('gut', 'ENS*', 'gut (ENS)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
@@ -160,11 +162,17 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('gut', 'ENS*', 'gut (ENS)'), ('latch'
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
+# CB0553 is the last cell before the feeding motor neuron. NOT MN9's biggest excitatory input by synapses - DNge062
+# (+1209) beats its +900, and `inspect MN9` prints them in that order - but by far its biggest excitatory DRIVE on a
+# meal: +56,875 spikes x synapses per second against DNge062's +13,602, because DNge062 is barely firing then. It is
+# where a threat stops the meal: a loom at 150 Hz on LPLC2 takes it from 69 to 0 Hz and MN9 with it, through CB0565
+# (0 -> 69 Hz, -251 synapses onto CB0553 and -320 onto its driver DNge059), with LPLC2 making 0 synapses onto any of
+# them. Charted, not a command: nothing of CB0553 descends (experiments/threat_meal.py).
 # the gut: lab.World.crop drives FlyWire's 79 enteric sensory cells (ENS1-5) at lab.GUT_HZ x how full the crop
 # is - a LABELLED RULE - and the wiring does the rest, 0 synapses onto MN9 and three hops through CB0219/CB0022
 # onto its go-cell CB0553. Charted, not a command: they are sensory cells, nothing of them descends
 # (experiments/gut.py).
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'gut')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'go_cell', 'gut')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
