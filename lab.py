@@ -169,6 +169,23 @@ THIRST_START, THIRST_RISE, THIRST_PER_SIP = 0.3, HUNGER_RISE / 3, 0.01
 # protein hunger (a rule, like hunger): it scales only the taste pegs, 40 Hz sated to 80 Hz deprived (kept <= 80:
 # past that the pegs alone drive MN9 less, experiments/yeast.py). Rises over ~8 minutes, falls per yeast bite.
 PROTEIN_START, PROTEIN_RISE, PROTEIN_PER_BITE = 0.5, HUNGER_RISE / 4, 0.01
+# the gut. Olds & Xu 2014 (eLife 3:e04402) move a fly's food intake about sixfold by changing the activity of its
+# posterior enteric neurons. ENS1-5 are FlyWire's 79 enteric sensory cells on the pharyngeal nerve; MATCHING THEM TO
+# OLDS & XU'S PENs IS BY ANATOMY AND NOT SHOWN (the paper's are a subset defined by a driver line). The crop is A
+# LABELLED RULE like hunger: it fills a bite at a time and empties over CROP_EMPTY, and a full crop drives all 79 at
+# GUT_HZ. Everything after that is wiring - ENS makes 0 synapses onto MN9 and reaches it in three hops, through
+# CB0219/CB0022 onto MN9's go-cell CB0553 - and it is what stops the meal: at the game's 106 Hz sugar MN9 goes
+# 68/62/59 Hz with the gut off to 0/0/0 at 150 Hz of it, crossing FEED_HZ around 45 (experiments/gut.py).
+# THE SIGN IS A PREDICTION. No ENS cell has a known_nt; 73 of the 79 are excitatory on a low-confidence monoamine
+# call (mean 0.56). Made inhibitory instead, the brake is GONE (MN9 64/64/66 at 150 Hz), so this whole rule rests on
+# an unmeasured sign and gut_line says so to the player.
+ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
+# CROP_BITES and CROP_EMPTY are the calibration knob, and they are set by how a meal should feel, not by biology:
+# they fix how long solid eating lasts before the gut crosses FEED_HZ (crop ~0.29, about 90 chunks = 4.5 s) and how
+# fast she can keep eating once full (CROP_EMPTY x CROP_BITES = 0.5 bites a chunk). Both were measured, with the
+# shipped loop, in experiments/gut.py.
+GUT_HZ, CROP_BITES, CROP_EMPTY = STIM_HZ, 2 * FOOD_UNITS, 1 / 800
+SENSOR_TYPES += ENS                     # the gut is a sense: live_start has to wire it like any other receptor
 # LB3c 30 (not 60): alone it gives MN9 0-3 Hz, so the pegs decide; with pegs 40 it hovers at FEED_HZ (13-20), with
 # pegs 80 it eats (32-45). At LB3c 60 the fly ate yeast as hard sated as starved (35-47 vs 41-52).
 YEAST_HZ = {'LB3c': 30, 'claw_tpGRN': 40, 'dorsal_tpGRN': 40}
@@ -237,6 +254,7 @@ class World:
         self.escaped = 0
         self.run_prev = self.run_100 = 0.0   # escape neuron: last chunk's rate, and its mean over ESCAPE_MS (the meters)
         self.eaten = 0
+        self.crop = 0.0            # how full its crop is, 0..1: a bite fills 1/CROP_BITES of it (see ENS)
         self.probing = False
         self.motor = None          # 'back' (MDN) or 'fwd' (DNp09) while a walking command neuron fires
         self.turning = None        # 'left' / 'right' while one DNa02 outfires the other
@@ -384,11 +402,19 @@ class World:
                 rates[t] = SMELL_HZ * math.exp(-d / SMELL_RANGE)
         sleepy = AROUSAL_ASLEEP if self.asleep else 1 - 0.4 * min(1.0, max(0.0, self.pressure - 1.0))
         out = {t: hz * sleepy for t, hz in rates.items()}
+        if self.crop:                             # a full crop is tonic too, and it is still full while she sleeps
+            for t in ENS:
+                out[t] = self.gut_hz()
         if not self.mated:                        # mating status is tonic, not a sense: arousal doesn't scale it
             out[SAG] = SAG_HZ
         if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
             out[PC1D] = PC1D_HZ * self.anger
         return out
+
+    def gut_hz(self):
+        """How hard a crop this full drives the 79 ENS cells (a LABELLED RULE: see ENS). Squared, because what a
+        stretch receptor reports is distension and a crop with a little in it is not distended."""
+        return GUT_HZ * self.crop ** 2
 
     def mote_sides(self):
         """How hard the mote drives each eye's LC10d (left, right), 0..1, from its bearing alone (see MOTE_TYPE: a
@@ -524,6 +550,7 @@ class World:
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
         self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
+        self.crop = max(0.0, self.crop - CROP_EMPTY)     # the crop empties while she walks (a rule, like hunger)
         self.anger = max(0.0, self.anger - CHUNK_MS / 1000 / ANGER_SECONDS)
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
@@ -632,6 +659,7 @@ class World:
                 self.thirst = max(0.0, self.thirst - THIRST_PER_SIP)
             else:
                 self.eaten += 1                          # bites only: sips don't count toward "Feed the fly"
+                self.crop = min(1.0, self.crop + 1 / CROP_BITES)     # and the bite goes into its crop (see ENS)
                 if self.items[p][0] == 'yeast':
                     self.protein_hunger = max(0.0, self.protein_hunger - PROTEIN_PER_BITE)
                 else:
@@ -1069,6 +1097,23 @@ SCENE_NOTE = {
 TOOLS = [('rock', 'rock'), ('glass', 'glass'), ('sugar', 'sugar'), ('bitter', 'poison'), ('erase', 'erase')]
 
 
+def gut_line(crop, gut_hz, eat):
+    """What the screen says when food is under her and her gut has taken her mouth below FEED_HZ.
+
+    THE CAVEATS COME FIRST AND THEY SHIP IN THIS STRING. Crop fullness -> an ENS rate is a LABELLED RULE this
+    project invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014
+    recorded from is BY ANATOMY AND NOT SHOWN; and no ENS cell has a measured transmitter, so the sign that
+    makes this work at all is a prediction - made inhibitory instead, the brake disappears. What is wiring is
+    everything after the ENS cells: 0 synapses onto MN9, three hops through CB0219/CB0022 onto CB0553.
+    MEASURED REACHABLE BEFORE IT SHIPPED (experiments/gut.py, the game-side arm): counted over the real loop."""
+    return (f'[{AMBER}]Its crop is {100 * crop:.0f}% full and its gut is telling its brain so: '
+            f'{gut_hz:.0f} Hz on 79 enteric sensory cells, and its feeding motor neuron is down to '
+            f'{eat:.0f} Hz, under the {FEED_HZ:.0f} it needs to bite. It stops because the wiring says stop - '
+            f'those cells make no synapse onto the mouth and reach it three hops away. How full the crop is is '
+            f'a rule this game invents; so is calling them a gut, and their sign is a guess the connectome '
+            f'has not measured.[/]')
+
+
 class LabScreen(Screen):
     BINDINGS = [
         Binding('up', 'move(0,-1)', 'Move fly', priority=True), Binding('down', 'move(0,1)', show=False, priority=True),
@@ -1251,6 +1296,8 @@ class LabScreen(Screen):
             lines.append(f'[{YELLOW}]It is frustrated ({100 * w.frustration:.0f}%): restless, and tastes matter less to it.[/]')
         if 'bitter' in tastes and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
+        if w.crop and 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ:
+            lines.append(gut_line(w.crop, w.gut_hz(), eat))   # the gut, not a counter, shut the mouth: see gut_line
         if w.shadow is not None and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
             lines.append(f'[{BLOOD}]Fear beats food: the threat shuts down the urge to eat.[/]')
         if self.joy >= 0.2:

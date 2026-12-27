@@ -107,14 +107,14 @@ import numpy as np
 
 from brain import annotation
 from fastbrain import FastBrain, W_SYN, _seed
-from lab import World, SENSOR_TYPES, BITTER, FEED_HZ, STIM_HZ
+from lab import (World, SENSOR_TYPES, BITTER, FEED_HZ, STIM_HZ, ENS, GUT_HZ, CROP_EMPTY, CHUNK_MS,
+                 FOOD_UNITS, CROP_BITES, SCENES, SPEEDS, TOUCH, ODOR_ORNS, gut_line)
 
 SEEDS = (7, 8, 9)                       # HELD OUT: the pilot used 4-6. Poisson replicates of ONE brain.
 MORE = tuple(range(10, 20))             # 10 more draws, for the noise-floor arms the two FAILs need
 MS = 1000                               # 1 s per read from rest, as the pilot
 HI = 150.0                              # the gut's full rate, and the rate every control is driven at
 SWEEP = (0.0, 15.0, 30.0, 45.0, 60.0, 90.0, HI)
-ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
 CONTROLS = ['aPhM1', 'BM_Vib', 'ORN_DM1', 'JO-FV']      # clause (c): other sensory families, 25 to ~170 cells
 BRAKE = ['CB0219', 'CB0022']                            # the pilot's two inhibitory cells onto CB0553
 
@@ -354,3 +354,104 @@ print(f'\n    THE GUT ALSO DRIVES DNp65 AND DNpe036 to about {hz(sweep[HI], "DNp
       f'{hz(sweep[HI], "DNpe036").mean():.0f} Hz (the sweep table). NEITHER HAS A PUBLISHED\n    FUNCTION and '
       f'the ventral nerve cord is not in v783, so they are READOUTS. Nothing in this file, the README or the '
       f'game\n    may say what they do.')
+
+
+# ---- THE GAME SIDE, measured BEFORE the player-facing line is believed. The house rule from items 28-30: count
+# the chunks of the REAL shipped loop in which the line would fire, and the chunks in which it must not.
+import random
+
+import valence
+
+WALK_S = dict(SPEEDS)['normal']                 # the lab's own walker: one step per 0.12 s
+LOOP_SEEDS, CHUNKS = (7, 8, 9), 1200            # 60 s of her life per seed, on the held-out seeds
+val = valence.load()
+b.enable_learning(ODOR_ORNS, rate=0.15)         # the shipped loop learns; this arm runs last, after the sign arm
+
+print(f'\n    THE GAME SIDE. First THE DOSE IN THE GAME\'S OWN UNITS: lab.World.crop is 0..1, one bite fills '
+      f'1/{CROP_BITES} of it\n    ({CROP_BITES} bites = {CROP_BITES // FOOD_UNITS} food piles), it empties at '
+      f'{CROP_EMPTY:.5f} a chunk, and it drives all 79 ENS cells at {GUT_HZ:.0f} Hz x crop SQUARED - a stretch\n'
+      f'    receptor reports distension, and a crop with a little in it is not distended. Sugar at the game\'s '
+      f'{SUGAR_HZ:.0f} Hz, 1 s from rest:')
+ladder = {}
+for bites in (0, 20, 40, 60, 80, 100, 120, CROP_BITES):
+    crop = min(1.0, bites / CROP_BITES)
+    ladder[bites] = a = hz(run({**SUGAR, **gut(GUT_HZ * crop ** 2)}), 'MN9')
+    print(f'    {bites:3d} bites  crop {100 * crop:3.0f}%  ENS {GUT_HZ * crop ** 2:5.1f} Hz   MN9 {per(a):11s}  '
+          f'{"EATS" if a.mean() >= FEED_HZ else "STOPS"}')
+
+
+def play(scene, seed, chunks, endless=False, no_gut=False):
+    """The lab's own loop (LabScreen.run_brain + after_chunk + its 0.12 s walker) on a shipped scene, every
+    field read AFTER react() exactly as LabScreen.explain reads them. The brain learns here, as in the game."""
+    w = World()
+    random.seed(seed)                           # scene layout, react(), the walker: all the global RNG
+    w.scene(scene)
+    _seed(seed)
+    b.forget()
+    b.rest()
+    rows, walked, hurt = [], 0.0, 0.0
+    for k in range(chunks):
+        while walked <= k * CHUNK_MS / 1000:
+            w.step()
+            walked += WALK_S
+        if endless:
+            w.items[w.fly] = ['sugar', FOOD_UNITS]
+        if no_gut:
+            w.crop = 0.0
+        r = b.live_step(w.senses(), CHUNK_MS, *w.teaching())
+        lvl = lambda key: r[val[key]].mean() / float(val[key + '_ref'])
+        hurt += 0.35 * (min(1.0, max(lvl('pain_bitter'), lvl('pain_threat'))) - hurt)
+        eat = float(r[b.groups['MN9']].max())
+        w.react(eat, float(r[b.groups['DNp01']].max()), max(float(r[b.groups[t]].max()) for t in TOUCH), hurt,
+                b.odor_values())
+        tastes = set(w.contact())
+        rows.append((eat, w.crop, w.hunger, w.eaten,
+                     float(bool(tastes - {'water', 'bitter'}) and 'bitter' not in tastes)))
+    return np.array(rows)
+
+
+print(f'\n    THEN THE SHIPPED LOOP: every scene, {len(LOOP_SEEDS)} seeds x {CHUNKS:,} chunks of {CHUNK_MS} ms '
+      f'({CHUNKS * CHUNK_MS / 1000:.0f} s of her life each).\n    "line" = the exact gate '
+      f'LabScreen.explain uses: food under her that is not poison or water, MN9 under FEED_HZ, and a crop with\n'
+      f'    anything in it. "mouth shut, empty crop" is the same thing with crop 0 - the chunks where the line '
+      f'must NOT show.')
+tot = {'line': 0, 'food': 0, 'shut0': 0, 'chunks': 0}
+for name, _ in SCENES:
+    fire = food = shut0 = bites = 0
+    for sd in LOOP_SEEDS:
+        a = play(name, sd, CHUNKS)
+        on_food = a[:, 4] > 0
+        fire += int((on_food & (a[:, 0] < FEED_HZ) & (a[:, 1] > 0)).sum())
+        shut0 += int((on_food & (a[:, 0] < FEED_HZ) & (a[:, 1] == 0)).sum())
+        food += int(on_food.sum())
+        bites += int(a[-1, 3])
+    tot['line'] += fire
+    tot['food'] += food
+    tot['shut0'] += shut0
+    tot['chunks'] += CHUNKS * len(LOOP_SEEDS)
+    print(f'    {name:10s} line fires in {fire:5,} chunks of the {CHUNKS * len(LOOP_SEEDS):,}; '
+          f'{food:5,} had food under her, {shut0:5,} of those had her mouth shut on an EMPTY crop '
+          f'(no line); {bites:4,} bites over {len(LOOP_SEEDS)} seeds')
+print(f'    ALL SCENES: the line fires in {tot["line"]:,} of {tot["chunks"]:,} chunks, which is '
+      f'{100 * tot["line"] / max(1, tot["food"]):.0f}% of the {tot["food"]:,} with food under her;\n    '
+      f'{tot["shut0"]:,} chunks have the mouth shut on food with an empty crop and correctly show nothing. '
+      f'The line {"IS" if tot["line"] else "IS NOT"} REACHABLE.')
+import re
+print('    THE SENTENCE ITSELF, printed from lab.gut_line so the file and the game cannot drift apart, at a '
+      f'crop of {100 * 100 / CROP_BITES:.0f}% - 100 bites, the ladder row above:\n    '
+      + re.sub(r'\[[^\]]*\]', '', gut_line(100 / CROP_BITES, GUT_HZ * (100 / CROP_BITES) ** 2,
+                                            ladder[100].mean())))
+
+# ---- the regression the crop rule could cause: can she still eat herself full?
+print(f'\n    DOES SHE STILL EAT HERSELF FULL? The "Full up" mission needs hunger under 0.25 with her mouth '
+      f'shut on sugar.\n    An endless sugar pile under her, {CHUNKS:,} chunks, with the gut and with the crop '
+      f'held at 0:')
+for label, no_gut in (('with the gut', False), ('crop held at 0', True)):
+    out = []
+    for sd in LOOP_SEEDS:
+        a = play('roam', sd, CHUNKS, endless=True, no_gut=no_gut)
+        к = np.flatnonzero(a[:, 2] < 0.25)
+        out.append((int(a[-1, 3]), float(a[:, 2].min()), int(к[0]) if len(к) else -1))
+    print(f'    {label:15s} bites {"/".join(str(x[0]) for x in out)}, lowest hunger '
+          f'{"/".join(f"{x[1]:.2f}" for x in out)}, first chunk under 0.25 '
+          f'{"/".join(str(x[2]) if x[2] >= 0 else "never" for x in out)}')
