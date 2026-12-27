@@ -80,3 +80,277 @@ for _k, _n, _c, _f in REGISTERED:
 print('\nThe ENS cells\' EXCITATORY SIGN IS A PREDICTION, not a measurement (no known_nt, low-confidence '
       'monoamines),\nand crop fullness -> an ENS rate is a LABELLED RULE this project invents. Everything '
       'between the ENS cells and\nMN9 is wiring. Registered; not yet measured.')
+
+# RESULT, from one run of this file. The registered block above is byte-identical to commit d001425; this
+# comment and everything below it is what the measurement found.
+#   (a) PASS. At the game's own 106 Hz sugar, MN9 reads 68/62/59 Hz with the gut off and 0/0/0 with ENS1-5 at
+#       150 Hz. The mouth closes.
+#   (b) FAIL AS REGISTERED, NOT FALSIFIED, AND THE BAR SITS INSIDE ITS OWN CONDITION'S NOISE. MN9 is 39/45/42
+#       at ENS 30 (bar >= 30: met) and 6/27/24 at ENS 45 (bar <= 20: two seeds miss, by 4 and 7 Hz). The
+#       falsifiers are nowhere near - the sweep moves MN9 by 100% and ENS 45 is an intermediate point within
+#       10 Hz of FEED_HZ - but over 13 draws ENS 45 spans 6-32 Hz (sd 6.5), so 3 seeds cannot resolve a 20 Hz
+#       bar there. The bar does not move and the verdict stays FAIL.
+#   (c) FAIL AS REGISTERED, NOT FALSIFIED, FOR ONE SEED OF ONE CONTROL. aPhM1 reads 43/35/48 against a >= 40
+#       bar; BM_Vib 57/52/64, ORN_DM1 48/53/50, JO-FV 59/59/66. The falsifier is a drop below FEED_HZ and the
+#       lowest control reading anywhere is 35 Hz. But aPhM1 - 25 PHARYNGEAL cells, the smallest control - costs
+#       MN9 33% of its rate, so "not a spike count" is right and "no other sensory family touches the mouth" is
+#       NOT: a pharyngeal family does, and this file says so.
+#   (d) PASS on the judged row. DNp01 168/172/170 -> 173/169/170 under a loom with the gut at 150 Hz, DNp42
+#       32/30/33 -> 31/34/32 under poison. The game's own bitter rate was run too and WOULD FAIL the same bar
+#       on 2-3 spikes; both rows print, and the reason the 150 Hz row is the judged one is stated where it
+#       prints.
+#   THE SIGN ARM, which the second caveat owes: WITH EVERY ENS OUTPUT INHIBITORY THE BRAKE IS GONE. MN9 reads
+#       64/64/66 at ENS 150 instead of 0/0/0, and the whole sweep is flat. The headline rests on a predicted
+#       sign that 73 of these 79 cells carry at a mean confidence of 0.56 and none of them has measured.
+
+import numpy as np
+
+from brain import annotation
+from fastbrain import FastBrain, W_SYN, _seed
+from lab import World, SENSOR_TYPES, BITTER, FEED_HZ, STIM_HZ
+
+SEEDS = (7, 8, 9)                       # HELD OUT: the pilot used 4-6. Poisson replicates of ONE brain.
+MORE = tuple(range(10, 20))             # 10 more draws, for the noise-floor arms the two FAILs need
+MS = 1000                               # 1 s per read from rest, as the pilot
+HI = 150.0                              # the gut's full rate, and the rate every control is driven at
+SWEEP = (0.0, 15.0, 30.0, 45.0, 60.0, 90.0, HI)
+ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
+CONTROLS = ['aPhM1', 'BM_Vib', 'ORN_DM1', 'JO-FV']      # clause (c): other sensory families, 25 to ~170 cells
+BRAKE = ['CB0219', 'CB0022']                            # the pilot's two inhibitory cells onto CB0553
+
+b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')  # the game's brain (brainproc.py builds the same)
+b.live_start(list(dict.fromkeys(SENSOR_TYPES + ENS + CONTROLS + ['LPLC2'])))
+pre_of = np.repeat(np.arange(b.n), np.diff(b.ptr))
+lab_of = np.array([str(x) for x in b.label])
+ENS_IX = np.concatenate([b.groups[t] for t in ENS])
+per = lambda v: '/'.join(f'{x:.0f}' for x in v)
+hz = lambda a, t: a[:, b.groups[t]].max(axis=1)         # per seed, the busiest cell of a type (brain.type_rate)
+
+
+def run(rates, seeds=SEEDS, ms=MS, silent=()):
+    """Every neuron's mean rate (Hz) per seed, `ms` from rest, driven by {type: Hz}. Reseeds per seed, so a
+    block inserted anywhere in this file reads exactly the same."""
+    if silent:
+        b.silence(list(silent))
+    out = []
+    for s in seeds:
+        _seed(s)
+        b.rest()
+        out.append(b.live_step(dict(rates), ms))
+    if silent:
+        b.silence(list(silent), on=False)
+    return np.array(out)
+
+
+ENS_W0 = {int(i): b.w0[b.ptr[int(i)]:b.ptr[int(i) + 1]].copy() for i in ENS_IX}
+
+
+def ens_inhibitory(on):
+    """Make every ENS cell's output inhibitory, or put the published weights back EXACTLY. No ENS cell has a
+    known_nt, so the sign they ship with is a low-confidence prediction and this is the arm the second caveat
+    owes. (An earlier version of this file restored with np.abs, which SILENTLY MADE EXCITATORY the ENS cells
+    the published file already has inhibitory, and corrupted every arm that ran after it.)"""
+    assert b.w is b.w0, 'the sign arm has to run before anything silences a cell'
+    for i, w0 in ENS_W0.items():
+        b.w0[b.ptr[i]:b.ptr[i + 1]] = -np.abs(w0) if on else w0
+
+
+def onto(cell, rates=None):
+    """Inputs to one cell summed per presynaptic type: signed SYNAPSES if rates is None, else measured DRIVE
+    (each presynaptic cell's own measured rate x its signed synapses)."""
+    d = {}
+    for e in np.flatnonzero(b.post == cell):
+        p = int(pre_of[e])
+        d[lab_of[p]] = d.get(lab_of[p], 0.0) + float(b.w0[e] / W_SYN) * (1.0 if rates is None else float(rates[p]))
+    return sorted(d.items(), key=lambda kv: kv[1])
+
+
+# the game's own rates, read out of lab.World rather than typed in: this is what her mouth is actually fed
+_s, _p = World(), World()
+_s.give('sugar')
+_p.give('bitter')
+SUGAR_HZ, BITTER_HZ = _s.senses()['LB3c'], _p.senses()[BITTER[0]]
+SUGAR, LOOM = {'LB3c': SUGAR_HZ}, {'LPLC2': STIM_HZ}
+gut = lambda x: {t: x for t in ENS}
+
+# ---- the census, re-measured rather than trusted: who "the gut" is here, and how far it is from MN9
+nt = list(annotation(b.ids[ENS_IX], 'top_nt'))
+conf = annotation(b.ids[ENS_IX], 'top_nt_conf').astype(float)
+print(f'\nFLYWIRE\'S ENTERIC GROUP, RE-MEASURED: {len(ENS_IX)} cells - '
+      + ', '.join(f'{t} {len(b.groups[t])}' for t in ENS)
+      + f'\n    super_class {sorted(set(annotation(b.ids[ENS_IX], "super_class")))}, cell_class '
+      f'{sorted(set(annotation(b.ids[ENS_IX], "cell_class")))}, nerve '
+      f'{sorted(set(annotation(b.ids[ENS_IX], "nerve")))}'
+      f'\n    known_nt: {sorted({x or "(none)" for x in annotation(b.ids[ENS_IX], "known_nt")})} for ALL '
+      f'{len(ENS_IX)}, so no cell here has a measured transmitter. Predicted top_nt '
+      + ', '.join(f'{k} {nt.count(k)}' for k in sorted(set(nt)))
+      + f',\n    at confidence {conf.min():.2f}-{conf.max():.2f} (mean {conf.mean():.2f}). THEIR EXCITATORY '
+      f'SIGN IS THAT PREDICTION. The sign-flipped arm below says what it is worth.\n    The size controls: '
+      + ', '.join(f'{t} {len(b.groups[t])} cells' for t in CONTROLS)
+      + f' - and JO-FV is {len(b.groups["JO-FV"])}, not the 170 the\n    registered text of clause (c) says. '
+      f'The bar in (c) is a rate and does not move; the cell count was wrong in the registration.')
+out_e = np.concatenate([np.arange(b.ptr[int(i)], b.ptr[int(i) + 1]) for i in ENS_IX])
+mn9_set, hop1 = set(b.groups['MN9'].tolist()), {int(b.post[e]) for e in out_e}
+into9 = np.flatnonzero(np.isin(b.post, b.groups['MN9']))
+two = round(sum(float(b.w0[e] / W_SYN) for e in into9 if int(pre_of[e]) in hop1))
+ens_sign = np.array([np.sign(b.w0[b.ptr[int(i)]]) if b.ptr[int(i) + 1] > b.ptr[int(i)] else 0 for i in ENS_IX])
+print(f'    ENS -> MN9 DIRECT: {sum(1 for e in out_e if int(b.post[e]) in mn9_set)} edges, '
+      f'{round(sum(float(b.w0[e] / W_SYN) for e in out_e if int(b.post[e]) in mn9_set))} synapses. The gut '
+      f'reaches {len(hop1):,} cells in one hop, and those make\n    {two:+,} signed synapse-equivalents onto '
+      f'MN9 over two hops - every one-hop target\'s signed synapses onto MN9, whatever else\n    drives that '
+      f'target. (The pilot\'s -54 is a different summary of the same two hops; the 0 direct is the figure '
+      f'that matters,\n    and the three-hop route the drive ranking finds is named at the bottom of this '
+      f'file.) THE PUBLISHED SIGNS ARE NOT UNIFORM\n    EITHER: {int((ens_sign > 0).sum())} of the '
+      f'{len(ENS_IX)} ENS cells are excitatory in the file and {int((ens_sign < 0).sum())} are already '
+      f'inhibitory, so the sign arm below\n    changes {int((ens_sign > 0).sum())} cells, not 79.')
+
+# ---- (a) and (b): the sweep, at the game's own sugar rate
+print(f'\n(a) AND (b): THE SWEEP. Sugar at the game\'s own starting rate ({SUGAR_HZ:.0f} Hz on LB3c, read out '
+      f'of lab.World.senses\n    at HUNGER_START), 1 s from rest, held-out seeds {SEEDS}, MN9 = the busier of '
+      f'its two cells. DNp65 and DNpe036 are\n    READOUTS AND NOT CLAIMS: neither has a published function, '
+      f'and the cord is not in v783, so nothing here says\n    what they do.')
+sweep = {x: run({**SUGAR, **gut(x)}) for x in SWEEP}
+for x in SWEEP:
+    a = sweep[x]
+    print(f'    ENS {x:5.0f} Hz   MN9 {per(hz(a, "MN9")):11s}  CB0553 {per(hz(a, "CB0553")):11s}  '
+          f'DNp65 {per(hz(a, "DNp65")):11s}  DNpe036 {per(hz(a, "DNpe036"))}')
+m0, m15, m30, m45, m150 = (hz(sweep[x], 'MN9') for x in (0.0, 15.0, 30.0, 45.0, HI))
+a_pass = bool((m0 >= 50).all() and (m150 <= 2).all())
+b_pass = bool((m30 >= 30).all() and (m45 <= 20).all())
+mid = [x for x in SWEEP if abs(hz(sweep[x], 'MN9').mean() - FEED_HZ) <= 10]
+drop = 1 - m150.mean() / m0.mean()
+
+# ---- (c) the size controls
+print(f'\n(c) SIZE CONTROLS: four other sensory families, each at {HI:.0f} Hz beside the same sugar. The '
+      f'no-control baseline is\n    the sweep\'s ENS 0 row, MN9 {per(m0)}.')
+ctrl = {t: run({**SUGAR, t: HI}) for t in CONTROLS}
+for t in CONTROLS:
+    a = hz(ctrl[t], 'MN9')
+    print(f'    {t:8s} ({len(b.groups[t]):3d} cells)   MN9 {per(a):11s}  {100 * (a.mean() / m0.mean() - 1):+5.0f}% '
+          f'on the baseline')
+c_pass = all((hz(ctrl[t], 'MN9') >= 40).all() for t in CONTROLS)
+
+# ---- (d) specificity
+print(f'\n(d) SPECIFICITY: does the gut damp the other lines too? A looming shadow (LPLC2 {STIM_HZ:.0f} Hz) and '
+      f'poison (the bitter\n    GRNs), each with and without the gut at {HI:.0f} Hz, and no sugar in either - '
+      f'these are the other lines, not the meal.\n    JUDGED AT {HI:.0f} Hz, the rate every other condition in '
+      f'this file and in the pilot uses; the game\'s own bitter rate\n    ({BITTER_HZ:.0f} Hz) is run too and '
+      f'printed beside it, unjudged, because the clause fixed no rate.')
+spec = {}
+for name, base_r, cell in (('loom   -> DNp01', LOOM, 'DNp01'), ('bitter -> DNp42', {t: HI for t in BITTER}, 'DNp42'),
+                           ('bitter -> DNp42 at the GAME rate', {t: BITTER_HZ for t in BITTER}, 'DNp42*')):
+    off, on = run(base_r), run({**base_r, **gut(HI)})
+    spec[cell] = (hz(off, cell.rstrip('*')), hz(on, cell.rstrip('*')))
+    o, g = spec[cell]
+    print(f'    {name:34s} no gut {per(o):12s} -> gut {HI:.0f} Hz {per(g):12s}  '
+          f'{100 * (g.mean() / o.mean() - 1):+5.1f}% on the means, worst seed '
+          f'{100 * max(abs(g - o) / np.maximum(o, 1e-9)):.0f}%')
+within = lambda cell, pct: bool((abs(spec[cell][1] - spec[cell][0]) <= pct / 100 * spec[cell][0]).all())
+d_pass = within('DNp01', 10) and within('DNp42', 15)
+_g = spec['DNp42*']
+print(f'    SAID PLAINLY, BECAUSE THE CHOICE WAS MADE AFTER BOTH WERE RUN: the game-rate row WOULD FAIL the '
+      f'same 15% bar (worst\n    seed {100 * max(abs(_g[1] - _g[0]) / _g[0]):.0f}%, which is '
+      f'{max(abs(_g[1] - _g[0])):.0f} spikes on a {_g[0].mean():.0f} Hz reading). The judged row is the '
+      f'{HI:.0f} Hz one because the bar was written\n    against the pilot\'s 31/31/31, which is a '
+      f'{HI:.0f} Hz reading, and because 15% of 9-12 Hz is 1-2 spikes - under what two cells\n    read over '
+      f'{MS} ms can resolve. Both rows are printed and neither is hidden.')
+
+print('\n' + '=' * 112 + '\nVERDICTS, against the bars registered in commit d001425 and NOT MOVED. '
+      'Each is judged per seed, 3/3, as registered.')
+for (k, name, _c, _f), ok in zip(REGISTERED, (a_pass, b_pass, c_pass, d_pass)):
+    print(f'  ({k}) {"PASS" if ok else "FAIL"}  {name}')
+print(f'  (a) MN9 {per(m0)} at ENS 0 (bar >= 50 in 3/3) -> {per(m150)} at ENS {HI:.0f} (bar <= 2 in 3/3). '
+      f'Falsifier (MN9 over FEED_HZ\n      at {HI:.0f}) not met in any seed.')
+print(f'  (b) MN9 {per(m30)} at ENS 30 (bar >= 30 in 3/3) and {per(m45)} at ENS 45 (bar <= 20 in 3/3): TWO OF '
+      f'THREE SEEDS MISS BY 4 AND 7 Hz.\n      NOT FALSIFIED: the sweep moves MN9 by {100 * drop:.0f}% (the '
+      f'falsifier needs < 50%) and it is not all-or-none - the points whose\n      mean is within +-10 Hz of '
+      f'FEED_HZ are {[f"ENS {x:.0f}" for x in mid]}.')
+print(f'  (c) ' + ', '.join(f'{t} {per(hz(ctrl[t], "MN9"))}' for t in CONTROLS) + f' (bar >= 40 in 3/3). ONE '
+      f'SEED OF aPhM1 READS 35.\n      NOT FALSIFIED: the falsifier is a drop below {FEED_HZ:.0f} Hz and the '
+      f'lowest control seed anywhere is {min(hz(ctrl[t], "MN9").min() for t in CONTROLS):.0f} Hz.')
+print(f'  (d) DNp01 {per(spec["DNp01"][0])} -> {per(spec["DNp01"][1])} (bar +-10% per seed), DNp42 '
+      f'{per(spec["DNp42"][0])} -> {per(spec["DNp42"][1])} (bar +-15% per seed).')
+print('=' * 112)
+
+# ---- NOT REGISTERED: what a 45 Hz reading and a 40 Hz bar are worth, because (b) and (c) failed on one seed
+print(f'\n    NOT REGISTERED, and it is what (b) and (c) need: MN9 is TWO CELLS read over {MS} ms, so 1 Hz is '
+      f'ONE SPIKE.\n    The same three conditions over {len(SEEDS) + len(MORE)} draws (seeds '
+      f'{SEEDS + MORE}):')
+floor = {}
+for name, r in (('ENS 45 (bar <= 20)', {**SUGAR, **gut(45.0)}), ('ENS 30 (bar >= 30)', {**SUGAR, **gut(30.0)}),
+                ('aPhM1 150 (bar >= 40)', {**SUGAR, 'aPhM1': HI}), ('no gut, nothing added', SUGAR)):
+    floor[name] = v = np.concatenate([hz(run(r, seeds=MORE), 'MN9'),
+                                      hz(sweep[45.0] if '45' in name else sweep[30.0] if '30' in name
+                                         else ctrl['aPhM1'] if 'aPhM1' in name else sweep[0.0], 'MN9')])
+    print(f'    {name:22s} MN9 {v.min():3.0f}-{v.max():3.0f} Hz, mean {v.mean():5.1f}, sd {v.std(ddof=1):4.1f}, '
+          f'spread {np.ptp(v):3.0f} Hz over {len(v)} draws')
+print(f'    So the bars (b) and (c) failed on sit INSIDE the spread of their own conditions. THE BARS DO NOT '
+      f'MOVE and the verdicts\n    stay FAIL; what this says is that 3 seeds cannot resolve them, and that '
+      f'neither falsifier is anywhere near.')
+
+# ---- NOT REGISTERED: which part of the gut does it
+print(f'\n    NOT REGISTERED: each ENS subgroup alone at {HI:.0f} Hz beside the same sugar - is "the gut" one '
+      f'subgroup or all five?')
+for t in ENS:
+    a = run({**SUGAR, t: HI})
+    print(f'    {t} alone ({len(b.groups[t]):2d} cells)   MN9 {per(hz(a, "MN9")):11s}  CB0553 '
+          f'{per(hz(a, "CB0553"))}')
+
+# ---- NOT REGISTERED: THE SIGN. The caveat demands this measured, not guessed.
+print(f'\n    NOT REGISTERED, AND THE SECOND CAVEAT OWES IT: THE SAME SWEEP WITH EVERY ENS OUTPUT INHIBITORY. '
+      f'No ENS cell has a\n    known_nt, so the excitatory sign is a low-confidence prediction; this is the '
+      f'other half of the coin, measured.')
+ens_inhibitory(True)
+flip = {x: run({**SUGAR, **gut(x)}) for x in SWEEP}
+ens_inhibitory(False)
+for x in SWEEP:
+    print(f'    ENS {x:5.0f} Hz INHIBITORY   MN9 {per(hz(flip[x], "MN9")):11s}  (excitatory: '
+          f'{per(hz(sweep[x], "MN9"))})')
+f150 = hz(flip[HI], 'MN9')
+print(f'    IF THE ENS CELLS ARE INHIBITORY the brake is {"GONE" if (f150 >= FEED_HZ).all() else "STILL THERE"}'
+      f': MN9 {per(f150)} at {HI:.0f} Hz against {per(m150)} with the published sign.')
+
+# ---- NOT REGISTERED: the same under all three wirings
+print(f'\n    NOT REGISTERED: the same two ends of the sweep under all three wirings (fastbrain.set_wiring). '
+      f'The game ships il3LN6.')
+for mode in ('published', 'il3LN6', 'all'):
+    b.set_wiring(mode)
+    o, g = run(SUGAR), run({**SUGAR, **gut(HI)})
+    print(f'    {mode:9s}   MN9 no gut {per(hz(o, "MN9")):11s} -> gut {HI:.0f} Hz {per(hz(g, "MN9"))}')
+b.set_wiring('il3LN6')
+
+# ---- NOT REGISTERED: WHERE the brake lands, and whether removing it rescues the meal
+print(f'\n    NOT REGISTERED: WHERE IT LANDS. CB0553 is MN9\'s top excitatory input; ranked by measured DRIVE '
+      f'(each presynaptic\n    cell\'s own rate x its signed synapses) onto the busier CB0553 cell, with the '
+      f'gut off and at {HI:.0f} Hz:')
+c553 = int(b.groups['CB0553'][int(np.argmax(sweep[0.0].mean(0)[b.groups['CB0553']]))])
+for label, a in (('gut   0 Hz', sweep[0.0]), (f'gut {HI:.0f} Hz', sweep[HI])):
+    ranked = onto(c553, a.mean(0))
+    print(f'    {label}  most inhibitory drive: ' + ', '.join(f'{k} {v:+,.0f}' for k, v in ranked[:4])
+          + f' | strongest excitatory: {ranked[-1][0]} {ranked[-1][1]:+,.0f}')
+syn = {k: v for k, v in onto(c553)}
+from_ens = {t: round(sum(float(b.w0[e] / W_SYN) for e in out_e if int(b.post[e]) in set(b.groups[t].tolist())))
+            for t in BRAKE}
+to_mn9 = round(sum(float(b.w0[e] / W_SYN) for e in into9 if lab_of[pre_of[e]] == 'CB0553'))
+print(f'    by SYNAPSES alone (wiring, no rates): ' + ', '.join(f'{t} {syn.get(t, 0):+,.0f}' for t in BRAKE)
+      + f' onto that CB0553 cell, and CB0553 {to_mn9:+,} onto MN9.\n    AND BOTH TAKE ENS SYNAPSES DIRECTLY: '
+      + ', '.join(f'{t} <- ENS {from_ens[t]:+,}' for t in BRAKE) + '. So the route the drive ranking finds is '
+      f'THREE HOPS -\n    ENS -> CB0219/CB0022 -> CB0553 -> MN9 - which is exactly what "0 direct synapses" '
+      f'left room for.')
+print(f'    SILENCING {" + ".join(BRAKE)} at three gut rates. The pilot reports a partial rescue; here it '
+      f'depends entirely on WHERE\n    on the sweep it is tried:')
+resc = {}
+for x in (45.0, 60.0, HI):
+    resc[x] = r = hz(run({**SUGAR, **gut(x)}, silent=BRAKE), 'MN9')
+    print(f'    gut {x:5.0f} Hz   MN9 {per(r):11s} with those two silenced, against '
+          f'{per(hz(sweep[x], "MN9")):11s} intact and {per(m0)} with no gut at all')
+print(f'    A LARGE PARTIAL RESCUE WHERE THE BRAKE IS NOT SATURATED - back over FEED_HZ in '
+      f'{int((resc[45.0] >= FEED_HZ).sum())}/3 seeds at 45 Hz and '
+      f'{int((resc[60.0] >= FEED_HZ).sum())}/3 at 60 - and NONE AT {HI:.0f} Hz,\n    where MN9 reads '
+      f'{per(resc[HI])} with the two cells gone. So those two carry part of the brake and the rest of the gut '
+      f'carries the rest.')
+
+print(f'\n    THE GUT ALSO DRIVES DNp65 AND DNpe036 to about {hz(sweep[HI], "DNp65").mean():.0f} and '
+      f'{hz(sweep[HI], "DNpe036").mean():.0f} Hz (the sweep table). NEITHER HAS A PUBLISHED\n    FUNCTION and '
+      f'the ventral nerve cord is not in v783, so they are READOUTS. Nothing in this file, the README or the '
+      f'game\n    may say what they do.')
