@@ -639,23 +639,32 @@ What is added on top, and labelled as such in the game:
   KC* **+0.85 Hz** (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (4/20) and both +0.20 (2/20) -- while
   **the unlesioned brain alone spans 5.0 Hz (71-76)** over those same seeds, which is the number the clause's
   own falsifier calls "more than".
-  **The sham had to be rebuilt, and rebuilt it makes the 1 s effect real.** This page used to call a lesion of
-  all **77,530** cells FlyWire labels "optic" a sham "which have no path to DNp32 under a smell". That was
-  false twice over, and both halves are now measured in the file: one of those cells (`Sm41`) **fires** under
-  musty 150 Hz, at 32 Hz, and an optic type (`MeMe_e13`) has a **direct +1 synapse** onto the left DNp32. The
-  old "null" was therefore a small real lesion -- and silencing that **one firing cell alone reproduces its
-  whole effect to the decimal** (+0.55 Hz over 20 x 1 s, -0.37 over 6 x 10 s). The sham is now the **77,529
-  optic cells that do not fire** under musty, selected in the file from the baseline run. It moves DNp32 by
-  **exactly 0.00 Hz in all 20 paired seeds** at 1 s, with 1.00 Hz -- one spike, in one cell of 138,639, in one
-  seed -- the biggest change anywhere in the brain. Against that null the mushroom body's +0.85 and +0.60 Hz at
-  1 s are **real deterministic effects** and not an instrument floor, which is the opposite of what the old
-  sham implied. The one firing cell is reported separately, as the small real lesion it is.
+  **The sham had to be rebuilt, and rebuilt it makes the 1 s effect deterministic.** This page used to call a
+  lesion of all **77,530** cells FlyWire labels "optic" a sham "which have no path to DNp32 under a smell".
+  That was false twice over, and both halves are now measured in the file: one of those cells (`Sm41`)
+  **fires** under musty 150 Hz, at 32 Hz, and an optic type (`MeMe_e13`) has a **direct +1 synapse** onto the
+  left DNp32. The old "null" was therefore a small real lesion -- and silencing that **one firing cell alone
+  reproduces its whole effect to the decimal** (+0.55 Hz over 20 x 1 s, -0.37 over 6 x 10 s). The sham is now
+  the **77,529 optic cells that do not fire in the selection window** -- the 3 seeds x 1 s of the baseline
+  read, and nothing wider. **That window is the whole scope of the "1":** over the 20 seeds x 1 s the sham is
+  published on, **8** of those 77,529 do fire, and 8 again in each 10 s block. The set is still built
+  correctly and DNp32 is still unmoved -- **exactly 0.00 Hz in all 20 paired seeds**, the biggest change
+  anywhere in the brain 1.00 Hz, which is **one spike in each of 9 cells of 138,639, in 4 of the 20 seeds** --
+  but "optic cells that do not fire under musty" is a claim about that window and nowhere else.
+  **What the sham shows is determinism, and that is half of what this page used to claim from it.** Silencing
+  cells that emit no spikes gives 0.00 *by construction*, so it cannot reveal an instrument floor either way;
+  "not an instrument floor" is withdrawn. The activity-matched control is the `lit` arm, and it is the
+  uncomfortable one: **one optic cell with 0 synapses onto DNp32, firing at 32 Hz, moves DNp32 +0.55 Hz --
+  65% of KC*'s +0.85 -- while removing 32 spikes/s against the Kenyon family's 2,922.** Per spike removed the
+  irrelevant cell is about **60x more effective** than the whole mushroom body. It is reported separately, as
+  the small real lesion it is.
   **At 10 s the figures are a bound and not signed estimates.** Over 6 seeds x 10 s the unlesioned span falls
   to 1.6 Hz and the effects collapse with it -- KC* -0.18 Hz (sd 0.35), MBON* -0.20, both +0.23 -- but on a
   **fresh block, seeds 7-12 x 10 s, every sign flips**: KC* +0.18, MBON* +0.22, both -0.15. The null drifts at
-  this read length too, up to 0.13 Hz, because the dark set was chosen on 3 seeds x 1 s and does not stay
-  silent over 10 s. So what is published at 10 s is a **bound over the pooled 12 seeds -- |effect| <= 0.4 Hz,
-  measured 0.23, with the null inside it** -- and never a signed number. The clause's *substance* survives as
+  this read length too -- **0.13 Hz as a block mean, 0.8 Hz in its worst single seed** -- because the dark set
+  was chosen on 3 seeds x 1 s and 8 of it fire outside that window. So what is published at 10 s is a **bound
+  over the pooled 12 seeds -- |effect| <= 0.4 Hz, measured 0.23, with the null inside it** -- and never a
+  signed number. The clause's *substance* survives as
   that bound; its *bar* did not survive its own instrument, and the verdict stays FAIL as registered.
   **And the lesion was underpowered twice over.** Under musty 150 only **172 of the 5,177 Kenyon cells fire at
   all** (population mean 0.56 Hz, MBONs 0.89), so there was little to take away; and silencing a family removes

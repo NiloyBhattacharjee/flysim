@@ -1202,13 +1202,17 @@ def innate_line(dnp32, musty_hz):
     THE REGISTERED LESION CLAUSE FAILED. "Silencing all KCs and all MBONs changes DNp32 by < 3 Hz in 3/3" came
     out at 3.0 Hz in one seed of three for each, so clause (b) of experiments/dnp32.py is a FAIL and is left as
     one. What this line rests on is the paired arm that is not registered. Over 20 seeds x 1 s the two lesions
-    move this cell +0.85 and +0.60 Hz against a TRUE NULL - the 77,529 optic cells that do not fire under musty
-    - of exactly 0.00 Hz in all 20 seeds, so at 1 s those are real deterministic effects, small ones. At 10 s
-    the sign does not survive a fresh block of seeds (KC* -0.18 on seeds 1-6, +0.18 on seeds 7-12) and the null
-    drifts 0.13 Hz itself, so the 10 s figure is published as a BOUND, |effect| <= 0.4 Hz, and never as a signed
-    estimate. (An earlier version of this docstring called a lesion of ALL 77,530 optic cells a sham "with no
-    path to it". That was false: one of them fires under musty and another synapses onto DNp32, and that one
-    firing cell carried the whole of the old sham's +0.55/-0.37 Hz.) The functional test that did pass is clause
+    move this cell +0.85 and +0.60 Hz against a null - the 77,529 optic cells that do not fire under musty IN
+    THE 3 x 1 s WINDOW THEY ARE PICKED IN, 8 of which do fire somewhere in those 20 seeds - of exactly 0.00 Hz
+    in all 20, so at 1 s those are real deterministic effects, small ones. At 10 s the sign does not survive a
+    fresh block of seeds (KC* -0.18 on seeds 1-6, +0.18 on seeds 7-12) and the null drifts 0.13 Hz itself as a
+    block mean (0.8 Hz in its worst single seed), so the 10 s figure is published as a BOUND, |effect| <= 0.4
+    Hz, and never as a signed estimate. (An earlier version of this docstring called a lesion of ALL 77,530
+    optic cells a sham "with no path to it". That was false: one of them fires under musty and another
+    synapses onto DNp32, and that one firing cell carried the whole of the old sham's +0.55/-0.37 Hz. That one
+    cell is also the activity-matched control, and the awkward one: 0 synapses onto DNp32 and 32 spikes/s
+    removed move this cell +0.55 Hz, 65% of what the whole Kenyon family's 2,922 spikes/s does, which is about
+    60x more per spike.) The functional test that did pass is clause
     (c): 20 punishments that take musty's odor_value to -0.93 move DNp32 by 1 Hz, and the same 20 with
     reward=1.0 move it as much with the opposite memory, so even that is warm-up. BUT (c) IS A WEAKER
     PERTURBATION THAN (b), NOT A PROOF THAT (b)'S ANATOMY DOES NOT MATTER - this docstring used to have that

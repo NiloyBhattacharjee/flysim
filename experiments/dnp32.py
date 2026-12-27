@@ -61,27 +61,36 @@ this file.
     once per driven target per step, so the lesioned and unlesioned runs at the same seed get the same input
     spike train. An earlier version of this file called the 3 Hz "indistinguishable from a redraw" by comparing
     it against the spread over 6 DIFFERENT seeds; that was the wrong null for a paired measurement and is gone.
-    WHAT THE 3 Hz IS, the paired arm with enough samples says. NOT REGISTERED, and labelled so where it prints: over 20 seeds x 1 s the means are KC* +0.85
-    Hz (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (sd 1.93, worst 4.0, 4/20), both +0.20 (sd 1.82, worst
-    3.0, 2/20) - while THE UNLESIONED BRAIN ALONE SPANS 5.0 Hz (71-76) over those same 20 seeds, which is the
-    number the clause's own falsifier calls "more than".
-    THE SHAM HAD TO BE REBUILT, AND REBUILT IT MAKES THE 1 s EFFECT REAL. The old sham silenced all 77,530
-    cells FlyWire calls "optic", and this file called them cells "WITH NO PATH TO DNp32 UNDER A SMELL". THAT
-    WAS FALSE TWICE OVER, and both halves are measured below: one of those cells (Sm41) FIRES under musty 150
-    Hz, at 32 Hz, and one optic type (MeMe_e13) has a DIRECT +1 synapse onto the left DNp32. The old "null" was
-    therefore a small real lesion - and silencing that ONE firing cell alone reproduces its whole effect to the
-    decimal (+0.55 Hz over 20 x 1 s, -0.37 over 6 x 10 s). The sham here is now the 77,529 optic cells that DO
-    NOT FIRE under musty, selected in-file from the baseline run. It moves DNp32 by exactly 0.00 Hz in ALL 20
-    paired seeds at 1 s, with 1.00 Hz - one spike, in one cell of 138,639, in one seed - the biggest change
-    anywhere in the brain. Against that null the mushroom body's +0.85 and +0.60 Hz AT 1 s ARE REAL
-    DETERMINISTIC EFFECTS and not an instrument floor, which is the opposite of what the old sham implied. The
-    one firing cell is reported separately, as the small real lesion it is.
+    WHAT THE 3 Hz IS, the paired arm with enough samples says. NOT REGISTERED, and labelled so where it prints:
+    over 20 seeds x 1 s the means are KC* +0.85 Hz (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (sd 1.93,
+    worst 4.0, 4/20), both +0.20 (sd 1.82, worst 3.0, 2/20) - while THE UNLESIONED BRAIN ALONE SPANS 5.0 Hz
+    (71-76) over those same 20 seeds, which is the number the clause's own falsifier calls "more than".
+    THE SHAM HAD TO BE REBUILT, AND REBUILT IT MAKES THE 1 s EFFECT DETERMINISTIC. The old sham silenced all
+    77,530 cells FlyWire calls "optic", and this file called them cells "WITH NO PATH TO DNp32 UNDER A SMELL".
+    THAT WAS FALSE TWICE OVER, and both halves are measured below: one of those cells (Sm41) FIRES under musty
+    150 Hz, at 32 Hz, and one optic type (MeMe_e13) has a DIRECT +1 synapse onto the left DNp32. The old "null"
+    was therefore a small real lesion - and silencing that ONE firing cell alone reproduces its whole effect to
+    the decimal (+0.55 Hz over 20 x 1 s, -0.37 over 6 x 10 s). The sham here is now the 77,529 optic cells that
+    DO NOT FIRE IN THE SELECTION WINDOW - the 3 seeds x 1 s of the baseline read, and nothing wider. THE WINDOW
+    IS THE WHOLE SCOPE OF THAT "1": on the 20 seeds x 1 s the sham is actually published on, 8 of those 77,529
+    do fire, and 8 again in each 10 s block. The set is still built correctly and DNp32 is still unmoved -
+    exactly 0.00 Hz in ALL 20 paired seeds, the biggest change anywhere in the brain 1.00 Hz, which is one
+    spike in each of 9 cells of 138,639 in 4 of the 20 seeds - but "optic cells that do not fire under musty"
+    is a claim about that window and nowhere else, and it is scoped at every site now.
+    WHAT THE SHAM SHOWS IS DETERMINISM, AND THAT IS HALF OF WHAT THIS FILE USED TO CLAIM FROM IT. Silencing
+    cells that emit no spikes gives 0.00 BY CONSTRUCTION, so it cannot reveal an instrument floor either way;
+    "not an instrument floor" is withdrawn. THE ACTIVITY-MATCHED CONTROL IS THE lit ARM, and it is the
+    uncomfortable one: ONE optic cell with 0 synapses onto DNp32, firing at 32 Hz, moves DNp32 +0.55 Hz - 65%
+    of KC*'s +0.85 - while removing 32 spikes/s against the Kenyon family's 2,922. PER SPIKE REMOVED THE
+    IRRELEVANT CELL IS ABOUT 60x MORE EFFECTIVE than the whole mushroom body. It is reported separately, as
+    the small real lesion it is.
     AT 10 s THE FIGURES ARE A BOUND AND NOT SIGNED ESTIMATES. Over 6 seeds x 10 s the unlesioned span falls to
     1.6 Hz and the effects collapse with it - KC* -0.18 (sd 0.35), MBON* -0.20 (sd 0.72), both +0.23 (sd 0.31) -
     but on a FRESH BLOCK, seeds 7-12 x 10 s, EVERY SIGN FLIPS: KC* +0.18, MBON* +0.22, both -0.15. The null
-    drifts at this read length too, up to 0.13 Hz, because the dark set was chosen on 3 seeds x 1 s and does not
-    stay silent over 10 s. So what is published at 10 s is a BOUND over the pooled 12 seeds - |effect| <= 0.4
-    Hz, measured 0.23, with the null inside it - and never a signed number. The 3.0 Hz the registered clause
+    drifts at this read length too - 0.13 Hz as a BLOCK MEAN, 0.8 Hz in its worst single seed - because the
+    dark set was chosen on 3 seeds x 1 s and 8 of it fire outside that window. So what is published at 10 s is
+    a BOUND over the pooled 12 seeds - |effect| <= 0.4 Hz, measured 0.23, with the null inside it - and never
+    a signed number. The 3.0 Hz the registered clause
     tripped on is far above that bound. The clause's SUBSTANCE survives as the bound; its BAR did not survive
     its own instrument, and the verdict stays FAIL as registered.
     AND THE LESION WAS UNDERPOWERED TWICE OVER, which makes this null weaker and not stronger. Under musty 150
@@ -434,59 +443,84 @@ print(f'\n    NOT REGISTERED: how big is a 3 Hz reading? DNp32 is ONE CELL A SID
 # ---- NOT REGISTERED: the arm that settles (b) - the same paired comparison with enough samples and a longer read
 # THE SHAM HAD TO BE REBUILT, because the old one was not a sham. It silenced EVERY cell FlyWire calls "optic"
 # and this file called them cells "with no path to DNp32 under a smell". That was FALSE TWICE OVER, measured
-# right below: a handful of optic cells DO fire under musty, and an optic cell synapses DIRECTLY onto DNp32.
-# So the null is now the optic cells that do NOT fire under musty, and the ones that do are run SEPARATELY, as
-# the small real lesion they are.
+# right below: exactly one optic cell fires under musty in the window the set is picked in, and an optic cell
+# synapses DIRECTLY onto DNp32. So the null is now the optic cells that do NOT fire in that window, and the one
+# that does is run SEPARATELY, as the small real lesion it is. How many of the dark set fire in the blocks the
+# sham is actually published on is a different number, and it is measured below.
 optic = np.flatnonzero(annotation(b.ids, 'super_class') == 'optic')
 lit = optic[base.mean(0)[optic] > 0]                        # optic cells that DO fire under musty 150 Hz
 dark = optic[base.mean(0)[optic] == 0]                      # the ones that do not: the genuine null
 oset = set(optic.tolist())
 on32 = sorted({str(lab_of[pre_of[e]]) for e in into if int(pre_of[e]) in oset})
 on32_w = round(sum(float(b.w0[e] / W_SYN) for e in into if int(pre_of[e]) in oset))
-print(f'\n    THE SHAM, REBUILT - THE OLD ONE WAS NOT A SHAM. Of the {len(optic):,} cells FlyWire calls "optic", '
-      f'exactly {len(lit)} FIRES under\n    musty {HI:.0f} Hz (up to {base.mean(0)[lit].max():.0f} Hz: '
+print(f'\n    THE SHAM, REBUILT - THE OLD ONE WAS NOT A SHAM. IN THE SELECTION WINDOW - the {len(SEEDS)} seeds x '
+      f'{MS} ms of the baseline\n    read above, and nowhere else - exactly {len(lit)} of the {len(optic):,} '
+      f'cells FlyWire calls "optic" fires under musty {HI:.0f} Hz\n    (up to {base.mean(0)[lit].max():.0f} Hz: '
       f'{", ".join(sorted({str(lab_of[i]) for i in lit}))}), and {len(on32)} optic type synapses DIRECTLY onto '
       f'DNp32\n    ({", ".join(on32)}, {on32_w:+} synapse-equivalent). "Optic cells with no path to DNp32 under '
-      f'a smell" was therefore\n    FALSE, and it is withdrawn. The sham below is the {len(dark):,} optic cells '
-      f'that DO NOT FIRE - a genuine null - and the\n    one that does is run separately.')
+      f'a smell" was therefore\n    FALSE, and it is withdrawn. The sham below is the {len(dark):,} that DO NOT '
+      f'FIRE IN THAT WINDOW, and the one that does is\n    run separately. THE WINDOW IS THE SCOPE OF THAT "1": '
+      f'how many of the dark set fire in the blocks the sham is\n    published on is counted below, and it is '
+      f'not 0.')
 print(f'\n    NOT REGISTERED, AND IT IS THE ARM THAT SETTLES (b): the same lesions, PAIRED BY SEED (identical '
       f'input spike\n    trains), at 20 seeds x 1 s and at TWO SEPARATE BLOCKS of 6 seeds x 10 s. The registered '
       f'clause is judged on\n    its own 3 seeds x 1 s and stays FAILED; this says what the effect actually is.')
-settle, whole = {}, {}
+settle, whole, chg, darkfire = {}, {}, {}, {}
 SETTLE = (('20 seeds x  1 s', tuple(range(1, 21)), MS), (' 6 seeds x 10 s', (1, 2, 3, 4, 5, 6), 10 * MS),
           ('FRESH 6 x  10 s', (7, 8, 9, 10, 11, 12), 10 * MS))
 TEN = tuple(label for label, _, ms in SETTLE if ms > MS)    # the two 10 s blocks, pooled into a BOUND below
 for label, seeds, ms in SETTLE:
     ref = run(smell(MUSTY, HI), ms=ms, seeds=seeds)
     settle[label, 'unlesioned'] = u = d32(ref)[0]
+    darkfire[label] = int((ref[:, dark] > 0).any(0).sum())   # dark-set members that fire somewhere in THIS block
     print(f'    {label}: UNLESIONED, nothing silenced, left cell {u.min():.1f}-{u.max():.1f} Hz, '
-          f'spread {np.ptp(u):.1f} Hz')
+          f'spread {np.ptp(u):.1f} Hz   ({darkfire[label]} of the {len(dark):,} "dark" optic cells fire in this '
+          f'block)')
     for name, ts, ix in (('KC*  ', types('KC'), None), ('MBON*', types('MBON'), None),
                          ('both ', types('KC') + types('MBON'), None), ('sham ', (), dark), ('lit  ', (), lit)):
         a = run(smell(MUSTY, HI), silent=ts, ms=ms, seeds=seeds, silent_idx=ix)
         settle[label, name] = d = d32(a)[0] - u
-        whole[label, name] = float(np.abs(a - ref).max())   # the SILENCED cells included: for 'lit' that is the
-        n = len(ix) if ix is not None else len(set(np.concatenate([b.groups[t] for t in ts])))   # lesion itself
+        dif = np.abs(a - ref)                               # the SILENCED cells included: for 'lit' that is the
+        whole[label, name] = float(dif.max())               # lesion itself
+        chg[label, name] = (int((dif > 0).any(0).sum()), int((dif > 0).any(1).sum()))   # cells, seeds touched
+        n = len(ix) if ix is not None else len(set(np.concatenate([b.groups[t] for t in ts])))
         print(f'        {name} paired, left cell: mean {d.mean():+.2f} Hz, sd {d.std(ddof=1):.2f}, worst '
               f'{max(abs(d)):.1f} Hz, >= 3 Hz in {int((abs(d) >= 3).sum())}/{len(d)} seeds   ({n:6,} silenced, '
-              f'biggest change in ANY of the {b.n:,} cells {whole[label, name]:5.2f} Hz)')
+              f'biggest change in ANY of the {b.n:,} cells {whole[label, name]:5.2f} Hz, in '
+              f'{chg[label, name][0]:,} of them over {chg[label, name][1]}/{len(d)} seeds)')
 bound10 = max(abs(settle[l, n].mean()) for l in TEN for n in ('KC*  ', 'MBON*', 'both '))
 sham10 = max(abs(settle[l, 'sham '].mean()) for l in TEN)   # the null's OWN 10 s drift, for comparison
+sham10w = max(max(abs(settle[l, 'sham '])) for l in TEN)    # ...which is a block MEAN; this is its worst seed
 BOUND10 = 0.4                                               # what the 10 s arm is PUBLISHED as: |effect| <= this
+sham1, lit1, kc1 = (settle['20 seeds x  1 s', n] for n in ('sham ', 'lit  ', 'KC*  '))
+dark20, sham1n = darkfire['20 seeds x  1 s'], chg['20 seeds x  1 s', 'sham ']   # dark cells that fire; what moved
+kc_spk = float(base.mean(0)[kc_ix].sum())                   # spikes/s the KC lesion takes away, whole family
+lit_hz = float(base.mean(0)[lit].max())                     # spikes/s the lit lesion takes away: one cell
+lit_on32 = int(np.isin(b.post[np.arange(b.ptr[lit[0]], b.ptr[lit[0] + 1])], b.groups['DNp32']).sum())
+per_spike = (lit1.mean() / lit_hz) / (kc1.mean() / kc_spk)  # the irrelevant cell's effect PER SPIKE REMOVED
 print(f'    THE REBUILT SHAM IS A TRUE NULL AT 1 s: over the 20 paired seeds those {len(dark):,} optic cells '
-      f'move DNp32 by\n    exactly {max(abs(settle["20 seeds x  1 s", "sham "])):.2f} Hz in EVERY ONE of them, '
-      f'and the biggest change anywhere in the brain is '
-      f'{whole["20 seeds x  1 s", "sham "]:.2f} Hz -\n    one spike, in one cell of {b.n:,}, in one seed. So '
-      f'the mushroom body\'s {settle["20 seeds x  1 s", "KC*  "].mean():+.2f} and '
-      f'{settle["20 seeds x  1 s", "MBON*"].mean():+.2f} Hz at 1 s are REAL\n    deterministic effects, not an '
-      f'instrument floor - which is what the old sham could not establish. And the WHOLE of that\n    old sham '
-      f'effect was the {len(lit)} optic cell that DOES fire: alone it moves DNp32 '
-      f'{settle["20 seeds x  1 s", "lit  "].mean():+.2f} and '
-      f'{settle[" 6 seeds x 10 s", "lit  "].mean():+.2f} Hz, the old\n    figures to the decimal. It is a SMALL '
-      f'REAL LESION and is reported here as one.')
+      f'move DNp32 by\n    exactly {max(abs(sham1)):.2f} Hz in EVERY ONE of them, and the biggest change '
+      f'anywhere in the brain is {whole["20 seeds x  1 s", "sham "]:.2f} Hz -\n    one spike, in each of '
+      f'{sham1n[0]} cells of {b.n:,}, in {sham1n[1]} of the '
+      f'20 seeds. So the mushroom body\'s {kc1.mean():+.2f} and '
+      f'{settle["20 seeds x  1 s", "MBON*"].mean():+.2f} Hz\n    at 1 s are REAL DETERMINISTIC EFFECTS. '
+      f'DETERMINISTIC IS ALL THIS SHAM CAN SHOW, and it is half of what this file used to\n    claim from it: '
+      f'silencing cells that emit no spikes gives 0.00 BY CONSTRUCTION, so a dark-set null cannot reveal an\n'
+      f'    instrument floor, and none is claimed from it here.')
+print(f'    THE ACTIVITY-MATCHED CONTROL IS THE lit ARM, AND IT IS THE UNCOMFORTABLE ONE. ONE optic cell with '
+      f'{lit_on32} synapses onto\n    DNp32, firing at {lit_hz:.0f} Hz, moves DNp32 {lit1.mean():+.2f} Hz - '
+      f'{100 * lit1.mean() / kc1.mean():.0f}% of KC*\'s {kc1.mean():+.2f} Hz - while removing {lit_hz:.0f} '
+      f'spikes/s against\n    the Kenyon family\'s {kc_spk:,.0f} spikes/s. PER SPIKE REMOVED THE IRRELEVANT '
+      f'CELL IS ABOUT {per_spike:.0f}x MORE EFFECTIVE than the whole\n    mushroom body. That one cell is also '
+      f'the WHOLE of the old 77,530-cell sham effect ({lit1.mean():+.2f} Hz over 20 x 1 s,\n    '
+      f'{settle[" 6 seeds x 10 s", "lit  "].mean():+.2f} over 6 x 10 s, the old figures to the decimal), and '
+      f'it is reported here as the SMALL REAL LESION it is.')
 print(f'    AT 10 s NOTHING SEPARATES, WHICH IS WHY THE 10 s FIGURES ARE A BOUND. The dark set was chosen on '
-      f'3 seeds x 1 s\n    and does not stay silent over a longer read: it moves DNp32 by up to {sham10:.2f} Hz '
-      f'across the 12 ten-second seeds.\n    The mushroom body over those same seeds is within {bound10:.2f} Hz '
+      f'{len(SEEDS)} seeds x 1 s and\n    IS NOT SILENT OUTSIDE THAT WINDOW: '
+      f'{darkfire["20 seeds x  1 s"]} of it fire on the 20 fresh 1 s seeds and '
+      f'{darkfire[" 6 seeds x 10 s"]} over 10 s.\n    So it moves DNp32 by up to {sham10:.2f} Hz as a BLOCK '
+      f'MEAN ({sham10w:.1f} Hz in its worst single seed) across the 12 ten-second\n    seeds. '
+      f'The mushroom body over those same seeds is within {bound10:.2f} Hz '
       f'and its SIGN DOES NOT HOLD (KC* '
       f'{settle[" 6 seeds x 10 s", "KC*  "].mean():+.2f} on seeds 1-6,\n    '
       f'{settle["FRESH 6 x  10 s", "KC*  "].mean():+.2f} on seeds 7-12). So what is published at 10 s is '
@@ -743,13 +777,15 @@ got = {
             f'its own: it is routine in a saturating spiking network, and this file\'s own caveat - that a null '
             f'can hide two cancelling effects - applies to it too. Paired over 20 seeds the means are '
           + ', '.join(f'{n.strip()} {settle["20 seeds x  1 s", n].mean():+.2f}'
-                      for n in ('KC*  ', 'MBON*', 'both ')) + f' Hz against a TRUE NULL ({len(dark):,} optic '
-            f'cells that do not fire under musty) of exactly '
-          + f'{max(abs(settle["20 seeds x  1 s", "sham "])):.2f} Hz in all 20, so at 1 s those are real '
-            f'deterministic effects. At 10 s the SIGN DOES NOT HOLD between seed blocks (KC* '
+                      for n in ('KC*  ', 'MBON*', 'both ')) + f' Hz against a null ({len(dark):,} optic '
+            f'cells that do not fire in the {len(SEEDS)} x 1 s window they are selected in, {dark20} of which '
+            f'do fire somewhere in the 20) of exactly '
+          + f'{max(abs(sham1)):.2f} Hz in all 20, so at 1 s those are real deterministic effects. At 10 s the '
+            f'SIGN DOES NOT HOLD between seed blocks (KC* '
           + f'{settle[" 6 seeds x 10 s", "KC*  "].mean():+.2f} on seeds 1-6, '
           + f'{settle["FRESH 6 x  10 s", "KC*  "].mean():+.2f} on seeds 7-12) and the null itself drifts '
-            f'{sham10:.2f} Hz, so the 10 s result is published as a BOUND over the 12 seeds - |effect| <= '
+            f'{sham10:.2f} Hz as a block mean ({sham10w:.1f} Hz in its worst seed), so the 10 s result is '
+            f'published as a BOUND over the 12 seeds - |effect| <= '
             f'{BOUND10} Hz, measured {bound10:.2f} - and never as a signed estimate'),
     'c': (trained <= 5 and max(value) < -0.5, trained > 5 or max(value) >= -0.5,
           f'DNp32 moved {trained:.0f} Hz at worst while musty\'s odor_value went 0.00 -> '
