@@ -61,9 +61,7 @@ this file.
     once per driven target per step, so the lesioned and unlesioned runs at the same seed get the same input
     spike train. An earlier version of this file called the 3 Hz "indistinguishable from a redraw" by comparing
     it against the spread over 6 DIFFERENT seeds; that was the wrong null for a paired measurement and is gone.
-    Two things say what the 3 Hz is. FIRST, IT DOES NOT ADD UP: KC* and MBON* silenced TOGETHER move the cell
-    LESS (2.0 Hz) than either alone, which a systematic contribution cannot do. SECOND, the paired arm with
-    enough samples, NOT REGISTERED and labelled so where it prints: over 20 seeds x 1 s the means are KC* +0.85
+    WHAT THE 3 Hz IS, the paired arm with enough samples says. NOT REGISTERED, and labelled so where it prints: over 20 seeds x 1 s the means are KC* +0.85
     Hz (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (sd 1.93, worst 4.0, 4/20), both +0.20 (sd 1.82, worst
     3.0, 2/20) - while THE UNLESIONED BRAIN ALONE SPANS 5.0 Hz (71-76) over those same 20 seeds, which is the
     number the clause's own falsifier calls "more than".
@@ -96,7 +94,13 @@ this file.
     The anatomy is consistent with all that and is ANATOMY, not the functional test: KC* -> DNp32 is +3 synapses
     over 3 edges and MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653
     edges in - 0.1% of the absolute synaptic weight, from families of 5,177 and 96 cells. A synapse count that
-    small CAN still matter functionally; what says it does not here is clause (c), which passed.
+    small CAN still matter functionally. CLAUSE (c) DOES NOT SETTLE THAT EITHER, and an earlier version of
+    this file said it did, with the logic backwards. Learning in this model lives at the 62,261 KC->MBON
+    synapses and NONE of them land on DNp32 (both measured below), so training can only reach this cell
+    through the MBONs - and it can only DEPRESS those synapses, to a floor of 10% of w0. Removing MBON drive
+    outright, which is the (b) lesion, is therefore the CEILING of the whole pathway, and (c) is a strictly
+    SMALLER perturbation of it. (c) passing adds no evidence that (b)'s 13 MBON edges do not matter; (b)'s own
+    bound is what says how little they can do.
 (c) PASS. 20 x 50 ms of musty 150 Hz with punish=1.0 takes musty's odor_value from 0.00 to -0.93/-0.94/-0.93
     (bar: below -0.5) while DNp32 goes 72/74/75 -> 72/74/76 on the left and 36/35/35 -> 35/34/35 on the right:
     1 Hz in the worst of six readings, against a 5 Hz bar. Her memory moved; this line did not. THE CONTROL THE
@@ -123,8 +127,10 @@ NOT REGISTERED: WHAT CARRIES IT, RANKED TWO WAYS, WHICH DISAGREE. By signed SYNA
 input is SLPpm3_P02 (+178) with LHAV2p1 second (+139); by measured DRIVE under musty 150 the order is
 M_adPNm3 +6,655, LHAV2p1 +5,514, VM7d_adPN +4,280, ORN_VM7d +4,123, against lLN2F_b -4,199. The right cell is
 LHAV2p1 by both measures (+280 synapses, +9,893 drive). Over both cells by family: LH +17,016, mushroom body -3,
-everything else +17,766 - so THE LATERAL HORN IS A MINORITY OF THE DRIVE, and the biggest single pushes on the
-left cell are a multiglomerular projection neuron and the musty ORNs themselves.
+everything else +17,766 - so the lateral horn is 48.9% OF THE DRIVE, NEARLY HALF of it against every other
+family combined. (This file used to call that "a minority", which is not what 48.9% conveys.) The biggest single
+pushes on the left cell are still a multiglomerular projection neuron and the musty ORNs themselves, not an LH
+cell, which is the thing the family split was there to say.
 
 NOT REGISTERED, and it is why "LH-driven" is a one-sided claim here: silencing all 1,227 LH cells gives L65/65/66
 R0/4/2 - the RIGHT cell loses 94% of its rate, the LEFT 11%. BOTH NUMBERS ARE NET: that lesion takes away LH
@@ -141,12 +147,14 @@ by a 'DN' NAME PREFIX, which gives 1,312 and errs both ways: it adds 25 cells of
 DN1pB and DN1-l, THE CIRCADIAN CLOCK CELLS THIS REPO MODELS SLEEP WITH - and drops 12 of 5, including MDN, the
 moonwalk descending neuron this repo has a mission about. On the prefix set the figures read 1,312 / 95 / 37 / 8
 = 8% and 6% of 124; on the real set they are 1,299 / 90 / 39 / 8 = 9% and 7% of 121, WHICH IS THE PILOT'S
-ORIGINAL 90 / 39 / 9% - the pilot was right and the first measurement here was not.
+ORIGINAL 90 / 39 / 9% - the pilot was right and the first measurement here was not. BOTH SETS ARE RE-MEASURED IN
+THE SAME RUN below, because only the 1,312 used to be, and this file claims every figure in it comes from one.
 
 THE GAME SIDE, measured before anything shipped, ON THE BUSIER CELL - the quantity the shipped gate reads
-(b.type_rate is a max over the pair). Of the eight shipped scenes, FIVE have no musty source at all ('roam' has
-no odour; 'obstacles', 'threat', 'maze' and 'frustrate' have only fruity), so no line about this cell can ever
-show in them. The other three ('pain', 'feast', 'learn') reach 87.8 Hz of musty at their loudest cell, and over
+(b.type_rate is a max over the pair). AS SHIPPED, five of the eight scenes have no musty source at all ('roam'
+has no odour; 'obstacles', 'threat', 'maze' and 'frustrate' have only fruity), so no line about this cell shows
+in them unless the player makes one: the poison brush (lab.TOOLS) paints bitter and lab.ODOR_OF makes bitter
+smell musty, so a musty source - and this line - can be put into any scene by hand. The other three ('pain', 'feast', 'learn') reach 87.8 Hz of musty at their loudest cell, and over
 3 seeds x 1,200 chunks of the shipped loop each, the busier cell reaches >= 40 Hz in 148 of the 1,573 chunks
 with any musty on her antennae AND IN 0 OF THE 9,227 WITH NONE. That zero is the denominator that lets a line
 about musty be true.
@@ -155,18 +163,19 @@ THE FLOOR IS SPECIFIC WITHIN THE GAME'S SENSOR SET AND NOT ABOUT THE CELL. An ea
 the left cell 40/41/40 Hz, exactly on the floor. What is true is scoped to lab.SENSOR_TYPES, which never drives
 CO2, geosmin or cVA: every non-musty type in that set driven AT ONCE at 150 Hz reaches L23/25/22 (max 25), and
 fruity + vinegar at 150 reaches L24/28/23. If the game ever wired CO2 in, this line would fire on it.
-(Counted on the LEFT cell alone, as an
-earlier version of this file did, the 40 Hz counts are the same 148 and 0 - the right cell never crosses 40
-without musty - but the 20 Hz count is 58 rather than 59 in 'pain', so the left cell was not the quantity that
-fires and is no longer what is counted.) The dose ladder behind it (1 s from rest): musty 30 Hz gives L39/33/23,
+(Counted on the LEFT cell alone, as an earlier version of this file did, and re-measured here: the 40 Hz counts
+are the same 148 and 0 - the right cell never crosses 40 without musty - but the 20 Hz count in 'pain' is 58
+against the busier cell's 59, so the left cell was not the quantity that fires and is no longer what is
+counted.) The dose ladder behind it (1 s from rest): musty 30 Hz gives L39/33/23,
 45 L47/46/46, 60 L54/50/54, 90 L59/63/60, 150 L72/74/75.
-IS THE SHIPPED Hz A PURE MUSTY READOUT? NOT MEASURABLY OTHERWISE, and this file used to claim the opposite from a
-bad measurement. The loop's 80 Hz peak is NOT evidence of extra drive: a 50 ms chunk reports counts x 20, so
-80 Hz is 4 spikes and is the expected sampling peak of a cell the 1 s ladder puts in the 50s, over 1,573 chunks.
-Matched on dose instead, the 36 chunks with musty 55-66 Hz at her antennae average 51.1 Hz on the busier cell
-against the ladder's 52.7 Hz at musty 60 from rest: -1.6 Hz, i.e. NO EXCESS AT ALL (n = 36, so this is a weak
-test, but it is the one that points the other way from the old claim). What survives is anatomy, not a
-measurement: 2,653 edges reach this cell and most are not olfactory, so the Hz on screen is the busier cell under
+IS THE SHIPPED Hz A PURE MUSTY READOUT? NOT MEASURABLY SO EITHER WAY, and this file used to claim an excess from
+a bad measurement. The loop's 80 Hz peak is NOT evidence of extra drive: a 50 ms chunk reports counts x 20, so
+80 Hz is 4 spikes - the QUANTISATION CEILING of the readout, reached in 3 of the 1,573 chunks. (It is not "the
+expected sampling peak" either; this file used to say that with no model behind the word "expected".) Matched on
+dose instead, the 36 chunks with musty 55-66 Hz at her antennae average 51.1 Hz on the busier cell against the
+ladder's 52.7 Hz at musty 60 from rest: -1.6 Hz. THAT IS A WEAK TEST AND IT IS NOT "NO EXCESS": n = 36, sd 13.0
+Hz, 95% CI -5.8..+2.7 Hz, so the smallest excess it could have found is about 6.1 Hz. It rules out a LARGE
+excess and nothing smaller. What survives is anatomy, not a measurement: 2,653 edges reach this cell and most are not olfactory, so the Hz on screen is the busier cell under
 everything reaching it that instant. The shipped line says exactly that and claims no more.
 AND THE SHIPPED NUMBER IS QUANTISED TO 20 Hz. lab.py reads DNp32 off one 50 ms step, so innate_line can only ever
 print 0, 20, 40, 60 or 80: THE 40 Hz GATE IS "2 SPIKES IN 50 ms" and the 80 Hz it shows at its loudest is 4. The
@@ -211,7 +220,7 @@ ODOURS = [('musty', MUSTY), ('CO2', CO2), ('vinegar', VINEGAR), ('fruity', FRUIT
           ('geosmin', GEOSMIN)]
 
 b = FastBrain(seed=1, fix_smell=True, wiring='il3LN6')             # the game's brain (brainproc.py builds the same)
-b.enable_learning(ODOR_ORNS, rate=0.15)                            # the game's learning rate (sim.py, server.py)
+plast = b.enable_learning(ODOR_ORNS, rate=0.15)                    # the game's learning rate (sim.py, server.py)
 # ONE live set for every arm: the lab's own (LabScreen.run_brain drives SENSOR_TYPES and nothing else) plus the
 # three odours it never drives. live_start zeroes the refractory period of every type in the list, but a type
 # that is never driven cannot notice: the musty panel reads the same to the decimal with them in or out.
@@ -402,8 +411,11 @@ fam_both = {'LH': 0.0, 'MB': 0.0, 'other': 0.0}
 for s in ('left', 'right'):
     for k, v in onto32(D32[s], rates):
         fam_both['LH' if k.startswith('LH') else 'MB' if k.startswith(('KC', 'MBON')) else 'other'] += v
+lh_share = 100 * fam_both['LH'] / sum(fam_both.values())
 print('    BOTH cells by family: ' + ', '.join(f'{k} {v:+,.0f}' for k, v in fam_both.items())
-      + ' - the LH is a MINORITY of the drive, and the two rankings above disagree about who leads')
+      + f' - the LH is {lh_share:.1f}% of the drive, which is\n    NEARLY HALF of it against every other family '
+        f'combined (this file used to call that "a minority", which it is not),\n    and the two rankings above '
+        f'disagree about who leads')
 
 # ---- NOT REGISTERED: the noise floor, because (b)'s bar is 3 Hz and DNp32 is one cell a side read over 1 s
 EXTRA = (4, 5, 6)
@@ -504,6 +516,18 @@ print(f'    DNp32 before L{per(d32(base)[0])} R{per(d32(base)[1])}   after L{per
       f'{max(abs(np.concatenate(d32(after)) - np.concatenate(d32(base)))):.0f} Hz')
 print(f'    musty odor_value 0.00 -> ' + '/'.join(f'{v:.2f}' for v in value)
       + ' over the same training, read by the same brain')
+# WHERE THE PLASTICITY IS. (c) is a WEAKER perturbation than (b), not a functional proof that (b)'s anatomy does
+# not matter - an earlier version of this file had that logic backwards.
+kc_mbon, on_32 = plast['kc_mbon_synapses'], int(np.isin(b.post[b.ls], b.groups['DNp32']).sum())
+mbon10 = max(abs(settle[l, 'MBON*'].mean()) for l in TEN)
+print(f'    WHERE THAT PLASTICITY IS, AND WHY (c) IS THE WEAKER TEST OF THE TWO. Learning in this model is '
+      f'confined to the\n    {kc_mbon:,} KC->MBON synapses (fastbrain.enable_learning), and {on_32} of them '
+      f'land on DNp32. Training can therefore reach this\n    cell ONLY through the MBONs, and it can only '
+      f'DEPRESS those synapses (to a floor of 10% of w0) - so whatever it does to\n    MBON drive onto DNp32 is '
+      f'strictly less than removing that drive entirely, which is the MBON lesion of (b): '
+      f'{settle["20 seeds x  1 s", "MBON*"].mean():+.2f} Hz\n    at 1 s, within {mbon10:.2f} Hz at 10 s. (c) '
+      f'PASSING IS THEREFORE NOT EVIDENCE THAT (b)\'S 13 MBON EDGES DO NOT MATTER: it is a\n    smaller '
+      f'perturbation of the same pathway, and (b) had already bounded it.')
 
 # ---- NOT REGISTERED: the control (c) needs - is the drift learning, or is it warm-up?
 rew = []
@@ -542,12 +566,13 @@ print(f'    the set: {len(dn):,} cells with super_class "descending". A \'DN\' N
       + f', ...) and drops {len(set(dn) - set(pref))} of '
       + f'{len({lab_of[i] for i in set(dn) - set(pref)})} ('
       + ', '.join(sorted({str(lab_of[i]) for i in set(dn) - set(pref)})) + ').')
-reached = {}
+reached, tot_of = {}, {}
 for fam_name, pre in (('LH', 'LH'), ('MBON', 'MBON')):
     src = np.array([lab_of[pre_of[e]].startswith(pre) for e in range(len(b.post))])
     tot = {}
     for e in np.flatnonzero(src):
         tot[int(b.post[e])] = tot.get(int(b.post[e]), 0.0) + abs(float(b.w0[e] / W_SYN))
+    tot_of[fam_name] = tot
     reached[fam_name] = {i for i in dn if tot.get(i, 0) >= 20}
 shared = reached['LH'] & reached['MBON']
 print(f'    of {len(dn):,} DN cells, {len(reached["LH"])} get >= 20 synapses from LH* and {len(reached["MBON"])} '
@@ -555,6 +580,15 @@ print(f'    of {len(dn):,} DN cells, {len(reached["LH"])} get >= 20 synapses fro
       f'LH-reached DNs and {100 * len(shared) / len(reached["LH"] | reached["MBON"]):.0f}% of the '
       f'{len(reached["LH"] | reached["MBON"])} reached by either. DNp32 is '
       f'{"IN" if any(i in shared for i in D32.values()) else "NOT in"} the shared set.')
+# the WRONG (prefix) set's figures, re-measured in this same run rather than quoted from the commit that made
+# the mistake - the file claims every figure in it comes from one run, so these have to come from one too.
+pr = {f: {i for i in pref if t.get(i, 0) >= 20} for f, t in tot_of.items()}
+pr_sh = pr['LH'] & pr['MBON']
+print(f'    ON THE PREFIX SET, re-measured here: {len(pref):,} / {len(pr["LH"])} / {len(pr["MBON"])} / '
+      f'{len(pr_sh)} = {100 * len(pr_sh) / len(pr["LH"]):.0f}% and '
+      f'{100 * len(pr_sh) / len(pr["LH"] | pr["MBON"]):.0f}% of {len(pr["LH"] | pr["MBON"])} - those are the '
+      f'figures this file\n    published before the set was fixed, and the super_class ones above are what '
+      f'replaces them.')
 
 # ---- THE GAME SIDE, measured BEFORE anything ships: can a DNp32 readout ever show? (Items 28 and 30 both shipped
 # a line that could not fire; the count of OPPORTUNITIES goes next to the count of firings.)
@@ -645,20 +679,34 @@ print(f'    over all three scenes: {len(allrows):,} chunks, musty on her in {len
       f'{DNP32_HZ:.0f} Hz in {hi(_on, DNP32_HZ):,} of those\n    and in {hi(_off, DNP32_HZ):,} of the '
       f'{len(_off):,} with NO musty at all - the denominator that says whether a line about musty would be '
       f'telling the truth.')
-# A 50 ms chunk can only report a multiple of 20 Hz (counts x 20), so the loop's 80 Hz peak is 4 spikes in 50 ms
-# and is the EXPECTED sampling peak of a cell the 1 s ladder puts in the 50s - it is NOT evidence of extra drive.
-# The dose-matched mean is: compare the loop's own chunks near a ladder rung against that rung.
+# COUNTED ON THE LEFT CELL ALONE, as this file first did, for the record - the figure that said to stop doing so
+left = lambda a, k: int((a[:, 0] >= k).sum())
+pain_on = loop['pain'][loop['pain'][:, 2] > 0]
+print(f'    (on the LEFT CELL ALONE, as this file first counted: the >= {DNP32_HZ:.0f} Hz counts are the same '
+      f'{left(_on, DNP32_HZ)} and {left(_off, DNP32_HZ)} - the right cell\n    never crosses {DNP32_HZ:.0f} '
+      f'without musty - but in \'pain\' the >= 20 Hz count is {left(pain_on, 20)} against the busier cell\'s '
+      f'{hi(pain_on, 20)}, so the left cell\n    was not the quantity that fires and is not what is counted.)')
+# A 50 ms chunk can only report a multiple of 20 Hz (counts x 20), so the loop's 80 Hz peak is 4 spikes in 50 ms:
+# the QUANTISATION CEILING of this readout, and not evidence of extra drive. (It is not "the expected sampling
+# peak" either - an earlier version of this file said that with no model behind the word "expected".)
+# The dose-matched mean is the test: compare the loop's own chunks near a ladder rung against that rung.
 LO, UP = 55.0, 66.0
 band = _on[(_on[:, 2] >= LO) & (_on[:, 2] <= UP)]
 lad = d32(dose[60.0])[0].mean()
+exc = busier(band).mean() - lad                                     # the dose-matched excess, if there is one
+se = busier(band).std(ddof=1) / np.sqrt(len(band))
+ci, mde = (exc - 1.96 * se, exc + 1.96 * se), 2.8 * se              # 2.8 = 1.96 + 0.84: 80% power, two-sided .05
 print(f'    IS IT A PURE MUSTY READOUT? Matched on dose, not on the peak: the {len(band):,} chunks with musty '
       f'{LO:.0f}-{UP:.0f} Hz at her\n    antennae give a mean busier-cell rate of {busier(band).mean():.1f} Hz '
-      f'against the ladder\'s {lad:.1f} Hz at musty 60 Hz from rest ({busier(band).mean() - lad:+.1f} Hz). '
-      f'The loop\'s {busier(_on).max():.0f} Hz peak says nothing here: a 50 ms chunk reports counts x 20, so '
-      f'that is 4 spikes,\n    the expected sampling peak of a cell in the 50s over {len(_on):,} chunks. What '
-      f'does hold whatever this comes to: 2,653\n    edges reach this cell and most of them are not olfactory, '
-      f'so the Hz on screen is its busier cell under EVERYTHING\n    reaching it that instant - which is why '
-      f'the shipped line says so.')
+      f'against the ladder\'s {lad:.1f} Hz at musty 60 Hz from rest ({exc:+.1f} Hz).\n    THAT IS A WEAK TEST '
+      f'AND IT IS NOT "NO EXCESS": n = {len(band)}, sd {busier(band).std(ddof=1):.1f} Hz, 95% CI '
+      f'{ci[0]:+.1f}..{ci[1]:+.1f} Hz, so the smallest excess it\n    could have detected is about {mde:.1f} Hz. '
+      f'It rules out a LARGE excess and nothing smaller. The loop\'s '
+      f'{busier(_on).max():.0f} Hz peak settles\n    nothing either way: a 50 ms chunk reports counts x 20, so '
+      f'that is 4 spikes - the quantisation ceiling of this readout -\n    and it is reached in '
+      f'{hi(_on, 80)} of the {len(_on):,} chunks. What does hold whatever this comes to: 2,653 edges reach this '
+      f'cell\n    and most of them are not olfactory, so the Hz on screen is its busier cell under EVERYTHING '
+      f'reaching it that\n    instant - which is why the shipped line says so.')
 print(f'    AND THE SHIPPED NUMBER IS QUANTISED THE SAME WAY: lab.py reads DNp32 off one {CHUNK_MS} ms step, so '
       f'innate_line can\n    only ever print a multiple of 20 - the {DNP32_HZ:.0f} Hz gate IS "2 spikes in '
       f'{CHUNK_MS} ms" and the 80 Hz it shows at its loudest is 4.\n    Every one of the {len(allrows):,} loop '
@@ -666,7 +714,10 @@ print(f'    AND THE SHIPPED NUMBER IS QUANTISED THE SAME WAY: lab.py reads DNp32
 k = int(np.argmax(busier(_on)))                     # ONE real chunk, not two maxima from different chunks
 print('    THE SHIPPED LINE (lab.innate_line, gated on musty at her antennae AND the busier DNp32 cell over '
       f'lab.DNP32_HZ\n    = {DNP32_HZ:.0f} Hz) therefore shows in {hi(_on, DNP32_HZ):,} of {len(allrows):,} '
-      f'chunks of these three scenes and in none of the other five.\n    At its loudest real chunk it reads:'
+      f'chunks of these three scenes and in none of the other five AS SHIPPED.\n    AS SHIPPED is the whole of '
+      f'that claim: the poison brush (lab.TOOLS) paints bitter, lab.ODOR_OF makes bitter smell\n    musty, so '
+      f'a player can put a musty source - and this line - into any scene.'
+      f'\n    At its loudest real chunk it reads:'
       '\n    ' + re.sub(r'\[/?[^\]]*\]', '', innate_line(busier(_on)[k], _on[k, 2])))
 
 # ---- the verdicts, against the bars registered in 5dc1863 and not moved since
@@ -687,9 +738,10 @@ got = {
           + ', '.join(f'{k.split(" (")[0]} {mv_l[k].max():.1f} Hz (>= 3 Hz in {int((mv_l[k] >= 3).sum())}/'
                       f'{len(mv_l[k])} seeds)' for k in LES3)
           + f'; the right cell at most {max(v.max() for v in mv_r.values()):.1f} Hz. The comparison is PAIRED '
-            f'(same seed, same input spike train), so that is not a redraw - but KC* and MBON* TOGETHER move it '
-            f'LESS ({mv["KC* + MBON*"]:.1f} Hz) than either alone, which a systematic contribution cannot do. '
-            f'Paired over 20 seeds the means are '
+            f'(same seed, same input spike train), so that is not a redraw. KC* and MBON* TOGETHER move it LESS '
+            f'({mv["KC* + MBON*"]:.1f} Hz) than either alone, but that is sub-additivity and says nothing on '
+            f'its own: it is routine in a saturating spiking network, and this file\'s own caveat - that a null '
+            f'can hide two cancelling effects - applies to it too. Paired over 20 seeds the means are '
           + ', '.join(f'{n.strip()} {settle["20 seeds x  1 s", n].mean():+.2f}'
                       for n in ('KC*  ', 'MBON*', 'both ')) + f' Hz against a TRUE NULL ({len(dark):,} optic '
             f'cells that do not fire under musty) of exactly '
@@ -728,18 +780,26 @@ assert round(lost(les['LH* (all LH cells)'], 1)) == 94 and round(lost(les['LH* (
 assert round(bias['left']) == 25 and round(bias['right']) == 35, 'the bias leans the same way either way'
 assert round(100 * bias['right'] / bias['left'] - 100) == 39, '39% larger for the FAR antenna'
 assert {k: round(v) for k, v in fam_both.items()} == {'LH': 17016, 'MB': -3, 'other': 17766}, fam_both
+assert r1(lh_share) == 48.9, 'the LH is NEARLY HALF of the drive, not "a minority" of it'
 assert onto32(D32['left'])[0][0] == 'SLPpm3_P02' and onto32(D32['left'], rates)[0][0] == 'M_adPNm3', \
     'by synapses and by drive the left cell disagrees about who leads it'
 assert onto32(D32['right'])[0][0] == onto32(D32['right'], rates)[0][0] == 'LHAV2p1', 'the right cell agrees'
 assert trained == 1 and [round(v, 2) for v in value] == [-0.93, -0.94, -0.93], 'the memory moved, the line did not'
 assert (len(dn), len(reached['LH']), len(reached['MBON']), len(shared)) == (1299, 90, 39, 8), 'by super_class'
 assert len(pref) == 1312 and len(set(pref) - set(dn)) == 25 and len(set(dn) - set(pref)) == 12, 'the prefix bug'
+assert (len(pr['LH']), len(pr['MBON']), len(pr_sh)) == (95, 37, 8), 'the prefix set re-measured in THIS run'
 assert not any(i in shared for i in D32.values()), 'DNp32 is not one of the 8'
 assert [n for n, _ in SCENES if geo[n] > 0] == ['pain', 'feast', 'learn'] and round(max(geo.values()), 1) == 87.8
 assert len(_on) == 1573 and len(_off) == 9227, 'the game side: the opportunity, and its denominator'
 assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0, 'the shipped gate: reachable, and specific'
-assert hi(_on, 20) == 273 and hi(loop['pain'][loop['pain'][:, 2] > 0], 20) == 59, 'the busier cell, not the left'
-assert r1(busier(band).mean()) == 51.1 and len(band) == 36 and r1(lad) == 52.7, 'dose-matched: no excess at all'
+assert hi(_on, 20) == 273 and hi(pain_on, 20) == 59, 'the busier cell, not the left'
+assert left(_on, DNP32_HZ) == 148 and left(_off, DNP32_HZ) == 0 and left(pain_on, 20) == 58, \
+    'the left cell alone: same 40 Hz counts, but 58 at 20 Hz in pain - it is not the quantity that fires'
+assert on_32 == 0 and kc_mbon > 0, 'learning is KC->MBON only, and none of those synapses land on DNp32'
+assert r1(busier(band).mean()) == 51.1 and len(band) == 36 and r1(lad) == 52.7, 'the dose-matched arm'
+assert (r1(ci[0]), r1(ci[1]), r1(mde)) == (-5.8, 2.7, 6.1), \
+    'and it is a WEAK test: it could not have detected an excess under about 6 Hz, so it is not "none"'
+assert hi(_on, 80) == 3, 'the 80 Hz peak is 4 spikes, reached in 3 chunks: a ceiling, not an expected peak'
 assert np.all(allrows[:, :2] % 20 == 0), 'a 50 ms chunk reports counts x 20: there is no finer rate in the loop'
 # the arm that settles (b): paired by seed, and the unlesioned span over 20 seeds reaches the falsifier's own 5 Hz
 assert r1(np.ptp(settle['20 seeds x  1 s', 'unlesioned'])) == 5.0, 'the unlesioned span reaches the falsifier'
