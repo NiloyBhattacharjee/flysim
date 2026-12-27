@@ -1201,28 +1201,38 @@ def innate_line(dnp32, musty_hz):
 
     THE REGISTERED LESION CLAUSE FAILED. "Silencing all KCs and all MBONs changes DNp32 by < 3 Hz in 3/3" came
     out at 3.0 Hz in one seed of three for each, so clause (b) of experiments/dnp32.py is a FAIL and is left as
-    one. What this line rests on is the paired arm that is not registered, read as an UPPER BOUND: over 6 seeds
-    x 10 s the two lesions move this cell -0.18 and -0.20 Hz, but a SHAM lesion of 77,530 optic-lobe cells with
-    no path to it moves it -0.37 Hz, so all that can be said is that the mushroom body's effect is under about
-    0.5 Hz - smaller than a lesion that cannot matter. The functional test that did pass is clause (c): 20
-    punishments that take musty's odor_value to -0.93 move DNp32 by 1 Hz, and the same 20 with reward=1.0 move
-    it as much with the opposite memory, so even that is warm-up. The 0.1% of synaptic weight is ANATOMY, and a
-    tiny synapse count can still matter functionally; it is the (c) result that says this one does not.
+    one. What this line rests on is the paired arm that is not registered. Over 20 seeds x 1 s the two lesions
+    move this cell +0.85 and +0.60 Hz against a TRUE NULL - the 77,529 optic cells that do not fire under musty
+    - of exactly 0.00 Hz in all 20 seeds, so at 1 s those are real deterministic effects, small ones. At 10 s
+    the sign does not survive a fresh block of seeds (KC* -0.18 on seeds 1-6, +0.18 on seeds 7-12) and the null
+    drifts 0.13 Hz itself, so the 10 s figure is published as a BOUND, |effect| <= 0.4 Hz, and never as a signed
+    estimate. (An earlier version of this docstring called a lesion of ALL 77,530 optic cells a sham "with no
+    path to it". That was false: one of them fires under musty and another synapses onto DNp32, and that one
+    firing cell carried the whole of the old sham's +0.55/-0.37 Hz.) The functional test that did pass is clause
+    (c): 20 punishments that take musty's odor_value to -0.93 move DNp32 by 1 Hz, and the same 20 with
+    reward=1.0 move it as much with the opposite memory, so even that is warm-up. BUT (c) IS A WEAKER
+    PERTURBATION THAN (b), NOT A PROOF THAT (b)'S ANATOMY DOES NOT MATTER - this docstring used to have that
+    backwards. Learning here lives at the 62,261 KC->MBON synapses and NONE of them land on DNp32, so it can
+    reach this cell only through the MBONs, and only by depressing those synapses to a floor of 10% of w0;
+    removing MBON drive outright, which is (b), is the ceiling of that whole pathway. The 0.1% of synaptic
+    weight is ANATOMY, and a tiny synapse count can still matter functionally.
 
     MEASURED BEFORE IT SHIPPED (experiments/dnp32.py): over 3 shipped scenes x 3 seeds x 1,200 chunks, DNp32's
     busier cell - which is what b.type_rate gives this function - reaches DNP32_HZ in 148 of the 1,573 chunks
     with any musty on her antennae and in 0 of the 9,227 with none. THAT SPECIFICITY IS SCOPED TO SENSOR_TYPES,
     not to the cell: every non-musty type in that set driven at once at 150 Hz reaches 25 Hz and fruity+vinegar
     28, but CO2 (ORN_V), which SENSOR_TYPES does not contain, reaches 40 - exactly DNP32_HZ. If CO2 is ever
-    wired into the game, this gate stops being musty-specific. The other five shipped scenes have no musty
-    source at all and can never show it.
+    wired into the game, this gate stops being musty-specific. AS SHIPPED the other five scenes have no musty
+    source at all, so the line cannot show in them - but the poison brush (TOOLS) paints bitter and ODOR_OF
+    makes bitter smell musty, so a player can put a musty source, and this line, into any scene.
     THE Hz IS QUANTISED TO 20. It comes off one CHUNK_MS step, so the only values this can print are 0, 20, 40,
     60 and 80: the gate is 2 spikes in 50 ms, and the line prints that spike count beside the rate.
     WHY THE LINE SAYS "not musty alone": that is ANATOMY, not a measured excess. 2,653 edges reach this cell and
     most are not olfactory, so the rate is whatever everything reaching it does. Dose-matched, the loop shows no
-    excess at all - the 36 chunks at musty 55-66 Hz average 51.1 Hz against 52.7 Hz for musty 60 Hz alone from
-    rest - and the loop's 80 Hz peak is 4 spikes in 50 ms, the expected sampling peak of a cell in the 50s, not
-    evidence of extra drive. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges and
+    excess the test could see - the 36 chunks at musty 55-66 Hz average 51.1 Hz against 52.7 Hz for musty 60 Hz
+    alone from rest - BUT THAT IS A WEAK TEST AND NOT "none": n = 36, sd 13.0 Hz, 95% CI -5.8..+2.7 Hz, so the
+    smallest excess it could have found is about 6.1 Hz. The loop's 80 Hz peak is no evidence of extra drive
+    either: it is 4 spikes in 50 ms, the quantisation ceiling of this readout, reached in 3 of 1,573 chunks. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges and
     MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto it."""
     return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz - '
             f'{dnp32 * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, which is all the resolution there '
@@ -1778,7 +1788,7 @@ def check():
     assert 'leans the same way' in innate and 'cannot say which side' in innate, innate
     assert 'spikes in this 50 ms step' in innate, 'the shipped Hz is quantised to 20: say so, it is 2 spikes'
     # the one property this whole readout hangs on: v783 stops at the neck, so no behaviour may be implied
-    assert not any(x in innate.lower() for x in ('avoid', 'escape', 'flee', 'turn away', 'reject')), innate
+    assert not any(x in innate.lower() for x in ('avoid', 'escape', 'flee', 'turn', 'reject')), innate
     assert 'DNp32' not in scr.explain(0.0, 0.0, DNP32_HZ - 1), 'under the floor it must not show'
     w.place(fx, fy, 'erase')
     w.place(fx + 3, fy, 'erase')

@@ -632,28 +632,44 @@ What is added on top, and labelled as such in the game:
   (1 of 3); the right cell moves at most 1.0 Hz. Against a registered "< 3 Hz in 3/3" each fails by one spike in
   one seed. **The comparison is paired** -- same seed, same input spike train -- so that 3 Hz is not a redraw,
   and an earlier version of this page argued it away with the spread over six *different* seeds, which is the
-  wrong null. Two things say what it is instead. It **does not add up**: KC* and MBON* silenced *together* move
-  the cell **less** (2.0 Hz) than either alone, which a systematic contribution cannot do. And the paired arm
-  with enough samples (not registered, and labelled so in the file): over **20 seeds x 1 s** the means are
+  wrong null. KC* and MBON* silenced *together* move the cell **less** (2.0 Hz) than either alone, but that is
+  sub-additivity and says nothing on its own: it is routine in a saturating spiking network, and this page's own
+  caveat, that a null can hide two cancelling effects, applies to it too. What does say what the 3 Hz is, is the
+  paired arm with enough samples (not registered, and labelled so in the file): over **20 seeds x 1 s** the means are
   KC* **+0.85 Hz** (sd 1.95, worst 5.0, >= 3 Hz in 4/20), MBON* +0.60 (4/20) and both +0.20 (2/20) -- while
   **the unlesioned brain alone spans 5.0 Hz (71-76)** over those same seeds, which is the number the clause's
-  own falsifier calls "more than". Over **6 seeds x 10 s** the unlesioned span falls to 1.6 Hz and every effect
-  collapses with it: KC* **-0.18 Hz** (sd 0.35), MBON* -0.20, both +0.23.
-  **A sham lesion says to read even that as a bound, not an estimate.** Silencing **77,530 optic-lobe cells**
-  (FlyWire `super_class` "optic"), which have no path to DNp32 under a smell, moves it **+0.55 Hz** (sd 1.73)
-  over the same 20 paired seeds and **-0.37 Hz** (sd 0.92) over the 6 x 10 s ones -- as much as the mushroom
-  body at 1 s and *more* than it at 10 s. An independent reviewer ran this control on a 47,161-cell set and got
-  0.00 Hz, sd 0.00; on every cell FlyWire calls optic it is not 0.00, and what is published here is what was
-  measured here. So the whole (b) arm is an **upper bound**: whatever the mushroom body does to DNp32 is
-  smaller than what a lesion that cannot matter does, under about 0.5 Hz. The clause's *substance* survives as
+  own falsifier calls "more than".
+  **The sham had to be rebuilt, and rebuilt it makes the 1 s effect real.** This page used to call a lesion of
+  all **77,530** cells FlyWire labels "optic" a sham "which have no path to DNp32 under a smell". That was
+  false twice over, and both halves are now measured in the file: one of those cells (`Sm41`) **fires** under
+  musty 150 Hz, at 32 Hz, and an optic type (`MeMe_e13`) has a **direct +1 synapse** onto the left DNp32. The
+  old "null" was therefore a small real lesion -- and silencing that **one firing cell alone reproduces its
+  whole effect to the decimal** (+0.55 Hz over 20 x 1 s, -0.37 over 6 x 10 s). The sham is now the **77,529
+  optic cells that do not fire** under musty, selected in the file from the baseline run. It moves DNp32 by
+  **exactly 0.00 Hz in all 20 paired seeds** at 1 s, with 1.00 Hz -- one spike, in one cell of 138,639, in one
+  seed -- the biggest change anywhere in the brain. Against that null the mushroom body's +0.85 and +0.60 Hz at
+  1 s are **real deterministic effects** and not an instrument floor, which is the opposite of what the old
+  sham implied. The one firing cell is reported separately, as the small real lesion it is.
+  **At 10 s the figures are a bound and not signed estimates.** Over 6 seeds x 10 s the unlesioned span falls
+  to 1.6 Hz and the effects collapse with it -- KC* -0.18 Hz (sd 0.35), MBON* -0.20, both +0.23 -- but on a
+  **fresh block, seeds 7-12 x 10 s, every sign flips**: KC* +0.18, MBON* +0.22, both -0.15. The null drifts at
+  this read length too, up to 0.13 Hz, because the dark set was chosen on 3 seeds x 1 s and does not stay
+  silent over 10 s. So what is published at 10 s is a **bound over the pooled 12 seeds -- |effect| <= 0.4 Hz,
+  measured 0.23, with the null inside it** -- and never a signed number. The clause's *substance* survives as
   that bound; its *bar* did not survive its own instrument, and the verdict stays FAIL as registered.
   **And the lesion was underpowered twice over.** Under musty 150 only **172 of the 5,177 Kenyon cells fire at
   all** (population mean 0.56 Hz, MBONs 0.89), so there was little to take away; and silencing a family removes
   its *inhibition* onto DNp32 too, so a null can hide two cancelling effects. The machinery does work -- the
   positive controls gut the cell as they should: the 209 musty ORNs silenced gives L0/0/0, the 17 uniglomerular
   musty ALPNs L0/0/0, `M_adPNm3` alone L28/24/26, `LHAV2p1` alone R13/13/13. The 0.1% of synaptic weight above
-  is **anatomy**, not the functional test -- a tiny synapse count can still matter functionally, and what says
-  this one does not is clause (c), which passed.
+  is **anatomy**, not the functional test -- a tiny synapse count can still matter functionally.
+  **And clause (c) does not settle that either; this page used to say it did, with the logic backwards.**
+  Learning in this model lives at the **62,261 KC->MBON synapses**, and **none of them land on DNp32** (both
+  measured in the file). Training can reach this cell only *through* the MBONs, and it can only depress those
+  synapses, to a floor of 10% of w0 -- so removing MBON drive outright, which is the (b) lesion, is the
+  **ceiling of that whole pathway**: +0.60 Hz at 1 s, within 0.22 Hz at 10 s. (c) is a strictly *smaller*
+  perturbation of the same pathway, so its passing adds no evidence that (b)'s 13 MBON edges do not matter;
+  (b)'s own bound is what says how little they can do.
   **Learning moves her memory and not this line.** 20 x 50 ms of musty with punish=1.0 takes musty's
   `odor_value` from 0.00 to **-0.93/-0.94/-0.93** while DNp32 goes 72/74/75 -> 72/74/76 on the left and
   36/35/35 -> 35/34/35 on the right: **1 Hz** in the worst of six readings. The control the clause needed: the
@@ -664,16 +680,21 @@ What is added on top, and labelled as such in the game:
   with LH excitation, so neither figure measures how hard the LH pushes. Ranked by measured drive under musty
   150 the two cells disagree: the right is LHAV2p1 (+9,893), the left is **M_adPNm3 (+6,655)** with LHAV2p1
   second and the musty ORNs themselves fourth; ranked by *synapses* the left cell's top input is SLPpm3_P02
-  (+178), not LHAV2p1 (+139). Over both cells: **LH +17,016, mushroom body -3, everything else +17,766**.
+  (+178), not LHAV2p1 (+139). Over both cells: **LH +17,016, mushroom body -3, everything else +17,766** --
+  the lateral horn is **48.9% of the drive**, nearly half of it against every other family combined, which is
+  why the file no longer calls it "a minority".
   **Convergence at DN level is 8 of 90, and that is not Dolan's 30%.** Of the **1,299** cells whose FlyWire
   `super_class` is "descending", 90 take >= 20 synapses from LH* and 39 from MBON*; **8 take both** -- 9% of the
   LH-reached DNs, 7% of the 121 reached by either -- and DNp32 is not one of the 8. An earlier version of this
   bullet said 1,312 / 95 / 37 / 8% / 6%, selecting descending neurons by a **`DN` name prefix**, which adds 25
   cells of 8 types -- including `DN1a`, `DN1pA`, `DN1pB` and `DN1-l`, *the circadian clock cells this repo
   models sleep with* -- and drops 12 of 5, including `MDN`, the moonwalk descending neuron this repo has a
-  mission about. On the right set the figures are the pilot's original 90 / 39 / 9%.
-  **The game side ships a line, measured reachable before it shipped.** Five of the eight scenes have no musty
-  source at all and can never show it. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
+  mission about. On the right set the figures are the pilot's original 90 / 39 / 9%. Both sets are re-measured
+  in the same run now, because only the 1,312 used to be.
+  **The game side ships a line, measured reachable before it shipped.** *As shipped*, five of the eight scenes
+  have no musty source at all, so the line cannot show in them -- but the poison brush (`lab.TOOLS`) paints
+  bitter and `lab.ODOR_OF` makes bitter smell musty, so a player can put a musty source, and this line, into
+  any scene. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
   3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell -- the quantity the shipped gate actually
   reads -- reaches 40 Hz (`lab.DNP32_HZ`) in **148 of the 1,573 chunks with musty on her antennae and in 0 of
   the 9,227 with none**; that zero is what lets a line about musty be true at this floor -- *within the sensor
@@ -684,10 +705,13 @@ What is added on top, and labelled as such in the game:
   step, so the 40 Hz gate is literally *2 spikes*, and the line now prints that spike count beside the rate. The line also tells
   the player that the Hz is **its busier cell under everything reaching it that instant, not musty alone**, and
   that is in the string on screen, not only in a docstring. That caveat is **anatomy** -- 2,653 edges reach the
-  cell and most are not olfactory -- and *not* a measured excess: dose-matched, the 36 chunks at musty 55-66 Hz
-  average **51.1 Hz against the ladder's 52.7 Hz** for musty 60 Hz alone from rest, i.e. none. An earlier
-  version of this page inferred the excess from the loop's 80 Hz peak, which is 4 spikes in a 50 ms chunk and
-  the expected sampling peak of a cell in the 50s -- that inference is withdrawn.
+  cell and most are not olfactory -- and *not* a measured excess. Dose-matched, the 36 chunks at musty 55-66 Hz
+  average **51.1 Hz against the ladder's 52.7 Hz** for musty 60 Hz alone from rest, -1.6 Hz. **That is a weak
+  test, and it is not "none":** n = 36, sd 13.0 Hz, 95% CI -5.8..+2.7 Hz, so the smallest excess it could have
+  found is about **6.1 Hz**. It rules out a large excess and nothing smaller. An earlier version of this page
+  inferred an excess from the loop's 80 Hz peak instead, which is 4 spikes in a 50 ms chunk -- the quantisation
+  ceiling of this readout, reached in 3 of the 1,573 chunks -- and that inference is withdrawn. (It was not
+  "the expected sampling peak" either; this page used to call it that with no model behind the word.)
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
