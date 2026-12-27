@@ -29,9 +29,10 @@ from sim import Sim, STIM, DRUGS, LESIONS, WIRING
 HOST = '127.0.0.1'
 PORT = int(os.environ.get('FLYBRAIN_PORT', 47800))
 # what a bad command from the game may raise. OverflowError: a JSON integer of a few hundred digits parses to a Python
-# int, and float() or math.isfinite() on it raises (the mote, room and wind handlers) - it is an ArithmeticError, so it
-# is not caught by main()'s (ConnectionError, OSError) either and used to kill the server. sim.self_check replays it.
-BAD_COMMAND = (ValueError, TypeError, KeyError, OverflowError)
+# int, and float() or math.isfinite() on it raises (the mote, room and wind handlers); json.loads also turns 1e400
+# and Infinity into inf, and int(inf) raises too. An ArithmeticError is not caught by main()'s (ConnectionError,
+# OSError) either and used to kill the server. sim.self_check replays it.
+BAD_COMMAND = (ValueError, TypeError, KeyError, ArithmeticError)   # ArithmeticError: OverflowError's parent
 
 
 def send(conn, obj):
