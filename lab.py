@@ -180,10 +180,12 @@ PROTEIN_START, PROTEIN_RISE, PROTEIN_PER_BITE = 0.5, HUNGER_RISE / 4, 0.01
 # call (mean 0.56). Made inhibitory instead, the brake is GONE (MN9 64/64/66 at 150 Hz), so this whole rule rests on
 # an unmeasured sign and gut_line says so to the player.
 ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
-# CROP_BITES and CROP_EMPTY are the calibration knob, and they are set by how a meal should feel, not by biology:
-# they fix how long solid eating lasts before the gut crosses FEED_HZ (crop ~0.29, about 90 chunks = 4.5 s) and how
-# fast she can keep eating once full (CROP_EMPTY x CROP_BITES = 0.5 bites a chunk). Both were measured, with the
-# shipped loop, in experiments/gut.py.
+# The rate is GUT_HZ x crop SQUARED: what a stretch receptor reports is distension, and a crop with a little in it
+# is not distended. CROP_BITES and CROP_EMPTY are a CALIBRATION KNOB set by how a meal should feel, not by biology:
+# they fix how much solid eating it takes to put MN9 under FEED_HZ (about 90-100 bites, crop ~0.55, ENS ~45 Hz) and
+# how fast she can keep eating after that (CROP_EMPTY x CROP_BITES = 0.2 bites a chunk). Measured against the
+# shipped loop in experiments/gut.py: on an endless pile she still eats herself full (hunger under 0.25 by chunk
+# 153-164, against 114-128 with the crop held at 0), and the gut line below shows in 1,698 of 28,800 loop chunks.
 GUT_HZ, CROP_BITES, CROP_EMPTY = STIM_HZ, 2 * FOOD_UNITS, 1 / 800
 SENSOR_TYPES += ENS                     # the gut is a sense: live_start has to wire it like any other receptor
 # LB3c 30 (not 60): alone it gives MN9 0-3 Hz, so the pegs decide; with pegs 40 it hovers at FEED_HZ (13-20), with
