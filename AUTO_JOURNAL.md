@@ -2227,3 +2227,116 @@ verified tree, so the two intermediate trees were never executed (the tip was).
 ### Backlog after item 29: EMPTY. A neuroscientist round opened at 12:50 on branch auto/2026-12-27.
 Today's branch auto/2026-12-27 is cut from origin/main at 7d4545c, worktree
 C:\Users\Niloy\flybrain-auto\wt-2026-12-27, data files hard-linked in.
+
+### Backlog: items 31-33 from the neuroscientist, 2026-12-27 [13:40] — each piloted before proposal
+Recon that framed the round: ranked by direct synapses onto descending neurons PER SENSORY CELL, the head
+bristles own the top of the table and nothing else is close — BM_Oc 583, BM_Or 320, BM_Vib 241, BM_Hau 223,
+BM_Ant 200, against the best non-bristle (water GRNs) at 21.5 and the heat/cold TRNs at 21.3. Touch is the one
+sense the game reads straight off the sensory cells and never follows into the brain.
+
+**Item 31 — a full gut switches the mouth off (DO FIRST, smallest diff).** Olds & Xu 2014, eLife 3:e04402,
+doi:10.7554/eLife.04402: changing posterior enteric neuron activity changes food intake ~6-fold, PPK1 knockdown
+in those cells increases intake and re-expression rescues. FlyWire has 79 enteric cells entering on the
+pharyngeal nerve (ENS1 10, ENS2 10, ENS3 29, ENS4 12, ENS5 18), all super_class sensory. ENS -> MN9 is 0 direct
+and only -54 over two hops, so the brake is 3+ hops; under gut drive CB0219 and CB0022 become the dominant
+inhibition onto CB0553 (rate x synapses -47 -> -3650 and 0 -> -3002), and CB0553 is MN9's top excitatory driver.
+PILOT (seeds 4-6, 1 s, game sugar 106 Hz): MN9 73/70/63 at ENS 0 -> 55/46/48 at 15 -> 39/39/40 at 30 ->
+17/19/19 at 45 (stops) -> 6/3/4 at 60 -> 0 at 90+. ENS5 alone (18 cells) does most of it (1/3/5). Size controls
+all still eat: aPhM1 62/69/52, BM_Vib 76/74/74, ORN_DM1 68/74/83, JO-FV 170 cells 73/64/71. Specific: DNp42
+(bitter) 31 -> 31, DNp01 (shadow) 166 -> 170. Same under all three wirings. The threshold lands at ~45 Hz,
+right on the game's existing FEED_HZ. CAVEATS TO REGISTER: matching FlyWire's ENS group to Olds & Xu's PENs is
+by anatomy, not shown; no ENS cell has a known_nt (predicted monoamine, conf 0.48-0.57), so their excitatory
+sign is the published file's prediction; their firing rate would be a labelled rule like SAG's 40 Hz.
+Clauses: (a) ENS 150 beside the game's sugar drives MN9 from >=50 to <=2 Hz in 3/3, falsified if MN9 stays over
+FEED_HZ 20; (b) graded, crossing FEED_HZ between 30 and 60 Hz of gut drive, falsified if the sweep moves MN9
+<50% or is all-or-none; (c) not a spike-count effect — aPhM1, BM_Vib, ORN_DM1, JO-FV each at 150 beside the
+same sugar leave MN9 >=40 in 3/3; (d) feeding-specific — with the gut at 150, DNp01's loom response stays
+within 10% and DNp42's bitter response within 15%.
+
+**Item 32 — aimed grooming: she cleans the spot that was touched (BIGGEST WIN).** Seeds et al. 2014, eLife
+3:e02951 (a suppression hierarchy: head/eye cleaning suppresses later movements, and cleaning a part reduces
+that part's own sensory drive) + Eichler et al. 2024, eLife 12:RP87602, the synaptic-resolution somatotopic map
+of the head — RECONSTRUCTED IN FAFB, the same EM volume FlyWire is segmented from, i.e. the same animal as
+con783.npz. 14 head-bristle classes, 2,667 mechanosensory cells; sense -> DN in ONE synapse (BM_InOm -> DNg84
++2763 ipsi / +1 contra; BM_Ant -> DNg15 +658/+1075; BM_Hau -> DNge067 +480; BM_Taste -> DNge036 +1635).
+Gain control in both directions: BM_Ant <-> CB0496 (+541 out, -624 back), BM_InOm <-> CB0109 (+1476, -2243) —
+Seeds' "cleaning reduces its own sensory drive", in wiring. PILOT: BM_InOm@left gives DNg84 212/0 ipsi/contra
+(3/3); the touched part is decodable (BM_Ant -> DNg15 both sides with DNge132 ~0; BM_InOm -> DNge132 172 with
+ipsi DNg15 0; BM_Hau -> DNge067 94 with DNg84 ~0); the hierarchy runs Seeds' way (eye bristles added to
+antennal wipe the antennal channel, DNg15 70/114 -> 1/164, while the eye channel moves +5%) and it is NOT a
+spike-count effect (eye bristles at the spike-matched 5.4 Hz leave DNg15 at 63/112). Specificity clean: sugar,
+bitter, shadow, heat all leave these DNs under 45 Hz. AND IT EXPOSES A GAME RULE WITH NO WIRING: all four TOUCH
+types at 150 Hz leave MDN at 0 and DNa02 at 22, far under TURN_HZ 60 — the "backing off an obstacle" line is a
+rule, not the brain. CAVEAT TO REGISTER: no published function for DNg15/DNg35/DNg84/DNg85/DNge054/DNge132 —
+they are readouts, not claims, like DNa11; only DNg12_e has a published grooming role (65 Hz from eye bristles).
+
+**Item 33 — food texture: she spits out gritty sugar (REGISTER, DO NOT SHIP YET).** Sanchez-Alcaniz et al.
+2017, Nat Commun 8:14192: NOMPC in neurons housed in gustatory sensilla is needed for substrate-firmness
+preference, and texture preference shows only in the presence of an appetitive stimulus. BM_Taste is 72 cells
+here; BM_Taste -> MN9 is +5 direct, so the veto is indirect, and it is NOT the gut's route (silencing
+CB0219+CB0022 does not rescue it). PILOT: sugar 106 + BM_Taste 0 -> MN9 65/61/64, at 20 -> 14/10/12 (stops),
+at 40+ -> 0. HONEST PROBLEM, why it ranks third: the veto is TOO sensitive — 20 Hz of labellar bristle input
+already stops the mouth, and in a real fly those bristles are deflected during every meal. The model has no
+adaptation and no proboscis feedback, so "any labellar touch stops the mouth" is probably that gap, not a
+texture sense. Clause (d) (graded over a usable range) is expected to FAIL.
+
+**Piloted and DROPPED this round, for the record:** (1) the sleep switch R5 -> dorsal fan-shaped body is dead at
+the connectivity level — ER5 (21 cells) <-> FB6A/FB6C/FB6H/FB7B is 0 synapses in BOTH directions, so Donlea's
+recurrent sleep-need circuit is not traceable between these labelled types in v783. (2) The male's smell does
+not reach her receptivity: cVA (ORN_DA1 126 cells + ORN_VA1v) at 90 and 150 Hz on top of a virgin's SAG leaves
+pC1a at 29-35 and vpoDN/DNp37 at 22-27, identical to the SAG-only baseline; ORN_DA1 -> pC1 is +2 over two hops.
+(3) Pharyngeal taste and pharyngeal mechanosensation do not brake a meal (aPhM1 150 beside sugar leaves MN9
+49/51/40); the gut cells do. (4) Touch-evoked reversal: BM_* at 150 both sides leaves MDN at 0 in 3/3 — the
+two-hop route BM_InOm -> DNge132 -> MDN (+299) carries nothing.
+
+## Run 2026-12-27 10:17 continued into 2026-12-28 (session 2de4c9) — item 31, then the user asked for the merges
+The 15:17 entry's work carried on: item 31 was BUILT and its review pair was killed mid-run by the 5-hour token
+limit (both agents died with partial output, nothing scored). **The user then merged PR #13 (item 31) themselves
+at 22:45 UTC and asked for the remaining PRs' conflicts fixed and merged**, which supersedes the no-merge rule
+for this run. ITEM 31 THEREFORE NEVER GOT ITS CODE/SIM SCORES — see "open" below.
+
+### Item 31: a full gut switches the mouth off — BUILT and MERGED, NEVER SCORED
+Commits d001425 (registration only), 37bc2d1, f900b11, 6604596, b96443c, ae10426; PR #13, merged by the user.
+Developer's own report, UNVERIFIED by a reviewer or a judge: (a) PASS, MN9 68/62/59 -> 0/0/0 at ENS 150 Hz
+beside the game's own sugar; (b) FAIL as registered, not falsified, ENS 45 reads 6/27/24 against "<= 20 in 3/3"
+and over 13 draws that condition spans 6-32 Hz, sd 6.5; (c) FAIL as registered, not falsified, aPhM1 43/35/48
+against ">= 40 in 3/3", lowest reading anywhere 35 against a < 20 falsifier; (d) PASS, DNp01 and DNp42 within
+10%/15% with the gut at 150. THE SIGN ARM IS THE HEADLINE CAVEAT: with every ENS output made inhibitory the
+brake vanishes (MN9 64/64/66 instead of 0/0/0), and 73 of these 79 cells are excitatory only by a monoamine
+prediction at mean confidence 0.56, none measured. It also CHANGED THREE ASSERTS IN sim.py to land, which is
+exactly what a reviewer must look at: unreviewed.
+
+### The merges (user-approved): PRs #14, #9, #8 merged; #11 handed to a peer session
+**PR #12's own merge of main (6225bbc) was broken and GitHub called it CLEAN.** It resolved three regions of
+lab.py and one of sim.py by taking main's side wholesale, which deleted threat_line() (item 28's shipped line),
+innate_line() (item 29's), 2 of 8 DNP32_HZ and 4 of 7 MOUTH_STOPS_HZ references, item 30's overshadow mission
+and the go_cell chart row, left item 30's three callers of World.arousal() with no method (python lab.py died on
+AttributeError), and assigned CHART_ONLY twice so the second shadowed the first. **It was merged into main in
+that state.** Re-done as a real three-way merge and shipped as PR #14 (commit bc563fe): main is green again.
+Then auto/2026-12-19 (PR #9, a4f65f5) and auto/2026-12-16 (PR #8, a837f63 + 5bb9622), each resolved keeping both
+features and RE-MEASURED, because both sides' figures were measured on their own tree and neither side's were
+right after the merge: MBON rows 70 -> 4, MBON11 27 -> 0, MBON06 8 -> 0, MBON07 28 -> 26, MBON02 62 -> 53, index
+-0.02 -> +0.35; README DN1a ~11 Hz at 25 C, 0 at 15 C, ~52 at 35 C, ~40 with a cold spot, vote -0.28.
+**Two lessons worth keeping:** (1) a green mergeability flag means nothing here - `python lab.py` and
+`python sim.py` are the check, plus a scan that every name each file imports from lab/sim/brain/fastbrain still
+resolves; (2) four end-of-check blocks in sim.py now each claim they must run last, so main's probe() block is
+SEEDED (random.seed(1); _seed(1); s.b.rest()) and prints the same meal figures whatever is merged in front of it.
+Where two asserts on one quantity conflicted, both were kept when both held: aIPg1 exactly 0 (item 19's
+invariant) AND nothing sustaining above one spike on any of the three rows (main's).
+main is 06ef6b1 and carries items 19, 20, 21, 28, 29, 30, 31; lab.py and sim.py exit 0 on it, score 2650.
+PR #11 (auto/2026-12-25, items 24/26/27) is the only one still open: a PEER SESSION was already mid-merge in
+wt-2026-12-25 at 10:00:44, so it was handed over by cross-session message with the five resolution rules above.
+
+#### OPEN — the next run starts here
+1. **ITEM 31 IS IN MAIN WITHOUT A REVIEW OR A SCORE.** Run the reviewer and the simulator on
+   `git log -1 ae10426` (or main) before anything new. Specifically: the THREE sim.py ASSERTS it changed to make
+   feeding land, the invented crop rule (CROP_BITES = 2*FOOD_UNITS, CROP_EMPTY = 1/800, GUT_HZ * crop**2 - a
+   quadratic the developer calibrated), and whether the player-facing gut line's reachability count (1,698 of
+   28,800 chunks) holds. Its own registration says (b) and (c) FAIL as registered.
+2. **A two-line interaction nobody measured:** threat_line (item 28) and gut_line (item 31) can both fire on the
+   same silent mouth - a full crop with a shadow over her food - and they attribute it to different causes. A
+   co-occurrence count over the shipped threat scene was started and not finished (the scratch script needed
+   `b.live_start(SENSOR_TYPES)` and was abandoned when the merges took priority). Measure it, then decide.
+3. Backlog items 32 (aimed grooming, the biggest win, fully piloted) and 33 (food texture, register but do not
+   ship - its veto is hair-triggered) are ready in the 2026-12-27 13:40 backlog block above.
+4. Items 8, 15, 16 still pending the user's decision since 2026-12-14.
