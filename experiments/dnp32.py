@@ -163,7 +163,8 @@ THE GAME SIDE, measured before anything shipped, ON THE BUSIER CELL - the quanti
 (b.type_rate is a max over the pair). AS SHIPPED, five of the eight scenes have no musty source at all ('roam'
 has no odour; 'obstacles', 'threat', 'maze' and 'frustrate' have only fruity), so no line about this cell shows
 in them unless the player makes one: the poison brush (lab.TOOLS) paints bitter and lab.ODOR_OF makes bitter
-smell musty, so a musty source - and this line - can be put into any scene by hand. The other three ('pain', 'feast', 'learn') reach 87.8 Hz of musty at their loudest cell, and over
+smell musty, so a musty source - and this line - can be put into any scene by hand. The other three ('pain',
+'feast', 'learn') reach 87.8 Hz of musty at their loudest cell, and over
 3 seeds x 1,200 chunks of the shipped loop each, the busier cell reaches >= 40 Hz in 148 of the 1,573 chunks
 with any musty on her antennae AND IN 0 OF THE 9,227 WITH NONE. That zero is the denominator that lets a line
 about musty be true.
@@ -842,29 +843,40 @@ assert hi(_on, DNP32_HZ) == 148 and hi(_off, DNP32_HZ) == 0, 'the shipped gate: 
 assert hi(_on, 20) == 273 and hi(pain_on, 20) == 59, 'the busier cell, not the left'
 assert left(_on, DNP32_HZ) == 148 and left(_off, DNP32_HZ) == 0 and left(pain_on, 20) == 58, \
     'the left cell alone: same 40 Hz counts, but 58 at 20 Hz in pain - it is not the quantity that fires'
-assert on_32 == 0 and kc_mbon > 0, 'learning is KC->MBON only, and none of those synapses land on DNp32'
+assert on_32 == 0 and kc_mbon == 62261, 'learning is KC->MBON only, and none of those synapses land on DNp32'
 assert r1(busier(band).mean()) == 51.1 and len(band) == 36 and r1(lad) == 52.7, 'the dose-matched arm'
 assert (r1(ci[0]), r1(ci[1]), r1(mde)) == (-5.8, 2.7, 6.1), \
     'and it is a WEAK test: it could not have detected an excess under about 6 Hz, so it is not "none"'
-assert hi(_on, 80) == 3, 'the 80 Hz peak is 4 spikes, reached in 3 chunks: a ceiling, not an expected peak'
+assert hi(_on, 80) == 3 and CAP == 22, 'the 80 Hz peak is 4 spikes in 3 chunks - the most seen, not a ceiling'
 assert np.all(allrows[:, :2] % 20 == 0), 'a 50 ms chunk reports counts x 20: there is no finer rate in the loop'
+assert sorted(set(np.unique(allrows[:, :2]).astype(int).tolist())) == [0, 20, 40, 60, 80], 'at the SHIPPED dose'
 # the arm that settles (b): paired by seed, and the unlesioned span over 20 seeds reaches the falsifier's own 5 Hz
 assert r1(np.ptp(settle['20 seeds x  1 s', 'unlesioned'])) == 5.0, 'the unlesioned span reaches the falsifier'
 assert r1(np.ptp(settle[' 6 seeds x 10 s', 'unlesioned'])) == 1.6, 'and a 10 s read brings it down to 1.6 Hz'
 assert all(r2(settle['20 seeds x  1 s', n].mean()) == v
            for n, v in (('KC*  ', 0.85), ('MBON*', 0.6), ('both ', 0.2))), 'the paired arm at 1 s'
 assert len(dark) + len(lit) == len(optic) and len(lit) == 1 and on32 == ['MeMe_e13'] and on32_w == 1, \
-    'the old sham was not a null: an optic cell fires under musty, and an optic cell synapses onto DNp32'
-assert max(abs(settle['20 seeds x  1 s', 'sham '])) == 0.0 and whole['20 seeds x  1 s', 'sham '] == 1.0, \
-    'the rebuilt sham IS a null at 1 s: DNp32 unmoved in all 20 seeds, one spike anywhere in the brain'
+    'the old sham was not a null: one optic cell fires in the window, and an optic cell synapses onto DNp32'
+assert max(abs(sham1)) == 0.0 and whole['20 seeds x  1 s', 'sham '] == 1.0 and sham1n == (9, 4), \
+    'the rebuilt sham IS a null at 1 s: DNp32 unmoved in all 20 seeds, 9 cells by one spike in 4 of them'
+assert dark20 == 8 and all(darkfire[l] == 8 for l in TEN), \
+    'and "do not fire" is scoped to the 3 x 1 s SELECTION WINDOW: 8 of the dark set fire in every block after it'
 assert r2(settle['20 seeds x  1 s', 'lit  '].mean()) == 0.55 and \
     r2(settle[' 6 seeds x 10 s', 'lit  '].mean()) == -0.37, \
     'and that ONE firing optic cell carries the WHOLE of the old 77,530-cell sham effect, to the decimal'
+assert lit_on32 == 0 and round(lit_hz) == 32 and round(kc_spk) == 2922 and round(per_spike) == 60, \
+    'the activity-matched control: 32 spikes/s from an unconnected cell beats 2,922 from the KCs, 60x per spike'
+assert r1(sham10w) == 0.8, 'the null\'s 0.13 Hz at 10 s is a BLOCK MEAN; its worst single seed is 0.8 Hz'
 # at 10 s the SIGN flips between seed blocks and the null drifts too, so nothing signed is pinned: it is a BOUND
 assert bound10 <= BOUND10 and sham10 <= BOUND10, \
     f'the 10 s arm is published as |effect| <= {BOUND10} Hz, measured {bound10:.2f} with the null at {sham10:.2f}'
 assert (settle[' 6 seeds x 10 s', 'KC*  '].mean() * settle['FRESH 6 x  10 s', 'KC*  '].mean()) < 0, \
     'and it is published as a bound BECAUSE the sign does not survive a fresh block of seeds'
+# the 10 s signed means are PUBLISHED (as the halves of that bound), so they are pinned like everything else
+assert all(r2(settle[' 6 seeds x 10 s', n].mean()) == v
+           for n, v in (('KC*  ', -0.18), ('MBON*', -0.2), ('both ', 0.23))), 'the 10 s block, seeds 1-6'
+assert all(r2(settle['FRESH 6 x  10 s', n].mean()) == v
+           for n, v in (('KC*  ', 0.18), ('MBON*', 0.22), ('both ', -0.15))), 'and the fresh block, seeds 7-12'
 assert [list(d32(dose[x])[0]) for x in (30.0, 45.0, 60.0, MID)] == [[39, 33, 23], [47, 46, 46], [54, 50, 54],
                                                                    [59, 63, 60]], 'the dose ladder'
 

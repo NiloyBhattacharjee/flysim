@@ -1795,8 +1795,11 @@ def check():
     assert 'busier cell under everything reaching it this instant, not musty alone' in innate, innate
     assert 'leans the same way' in innate and 'cannot say which side' in innate, innate
     assert 'spikes in this 50 ms step' in innate, 'the shipped Hz is quantised to 20: say so, it is 2 spikes'
-    # the one property this whole readout hangs on: v783 stops at the neck, so no behaviour may be implied
-    assert not any(x in innate.lower() for x in ('avoid', 'escape', 'flee', 'turn', 'reject')), innate
+    # the one property this whole readout hangs on: v783 stops at the neck, so no behaviour may be implied.
+    # ON innate_line's OWN STRING, not on explain()'s whole output: explain() legitimately says "turns away"
+    # for the LEARNED-memory line above, so the ban only passed here by luck of which branches were live.
+    _innate = innate_line(DNP32_HZ, SMELL_HZ)
+    assert not any(x in _innate.lower() for x in ('avoid', 'escape', 'flee', 'turn', 'reject')), _innate
     assert 'DNp32' not in scr.explain(0.0, 0.0, DNP32_HZ - 1), 'under the floor it must not show'
     w.place(fx, fy, 'erase')
     w.place(fx + 3, fy, 'erase')
