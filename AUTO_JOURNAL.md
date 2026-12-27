@@ -1863,3 +1863,367 @@ DNa02 pinned at 0.0, true in 48/48 here; a real DNa02 has a spontaneous rate), a
    mechanisms; sim.py's loop-closing step count (5) is pinned only by a wide 3-8 band, and it has already moved
    twice when blocks were inserted above it.
 4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
+
+### Backlog: items 28-30 from the neuroscientist, 2026-12-26 [10:50] — each piloted before proposal
+All pilots: `FastBrain(fix_smell=True, wiring='il3LN6')`, the game's brain, seeds 1-3 as Poisson replicates (three
+noise replicates of ONE brain, as in item 23), 1 s per condition from rest.
+- **Item 28, fear unplugs her mouth — and the game's "Fear beats food" line can never fire.** Feasibility 85.
+  Gibson, Gonzalez, Fernandez, Ramasamy, Tabachnik, Du, Felsen, Maire, Perona & Anderson 2015, Curr Biol 25:1401,
+  doi:10.1016/j.cub.2015.03.058 (a repeated overhead shadow disperses feeding flies and they are slow to return).
+  v783: LPLC2 210 (108 L / 102 R) -> DNp01 +1080. MN9 2; its biggest excitatory input is CB0553 (2, +900) against
+  CB0465 -851, CB0862 -810, DNge051 -587, DNg108 -114. LPLC2 -> CB0553 is 0 and LPLC2 -> DNg108 is 0, so the veto
+  is NOT a direct line. CB0565 (2) -> CB0553 -251.
+  Pilot. Dose ladder, sugar LB3c 150 Hz, MN9 per seed: no loom 72/73/78 -> LPLC2 40 Hz 64/66/67 -> 60 Hz 46/42/47
+  -> 100 Hz 17/6/12 -> 150 Hz 0/0/0, with DNp01 0 -> 101-109 -> 118-126 -> 146-150 -> 165-175. Monotone and graded.
+  Specificity (same meal + 150 Hz of something else): touch 55/59/61 (-20%), CO2 65/71/70, musty 69/78/72, fruity
+  68/75/72, bitter 0/0/0 — not "any loud input". Mechanism by MEASURED drive: sugar alone CB0553 69.0 Hz, DNge059
+  85.0, CB0824 28.7, CB0565 0.0, MN9 74.3; sugar+loom CB0565 69.3, DNge059 0, CB0824 0, CB0553 0.0, MN9 0.0. The
+  loom's direct inhibition onto MN9 is tiny (DNg108 -114 at 38.7 Hz) — the collapse is upstream. No persistence:
+  500 ms loom+sugar then sugar alone, MN9 is 0 for exactly one 50 ms chunk after and back to 60-120 Hz by chunk 11
+  (3/3), so Gibson's decaying state is NOT in this wiring. **The ordering problem, and it breaks a shipped claim:**
+  with the game's own ramp (lab.py:346, level (n+1)/8 x 150 Hz) on a fly already eating, DNp01's 100 ms mean crosses
+  ESCAPE_HZ 60 at chunk 1 in 3/3 while MN9 first falls below FEED_HZ 20 at chunk 5/7/6 — she jumps 200-300 ms
+  BEFORE the meal stops, and jump() clears w.shadow, so lab.py:1254's "Fear beats food: the threat shuts down the
+  urge to eat" can essentially never be displayed.
+  Prediction: LB3c 150 + LPLC2 150 gives MN9 0 Hz in 3/3 and CB0553 0 Hz in 3/3, LPLC2 40 leaves MN9 >= 55 Hz, and
+  silencing CB0565 alone restores MN9 to >= 30 Hz under sugar+loom 150. Falsifier: MN9 > 10 Hz at LPLC2 150 in any
+  seed, or CB0565 silencing leaves MN9 below 10 Hz (the mechanism claim would be wrong).
+  CAVEAT THAT MUST SHIP: the shadow is a LABELLED RULE (lab.py LPLC2 = STIM_HZ x level); only what follows LPLC2 is
+  wiring. The veto needs >= 60 Hz on LPLC2, far above what the real eye model delivers (a flyvis loom's busiest
+  100 ms is ~40 Hz on DNp01, journal 2026-12-14) — **with real eyes there is no feeding veto**. Any persistence
+  would be a second rule: the wiring recovers in one 50 ms chunk.
+  Build: experiments/threat_meal.py (~90 lines), one CHART_ONLY COMMANDS row ('go_cell', 'CB0553'), fix or delete
+  the unreachable lab.py:1254 scene line, one README bullet. 2 runs.
+- **Item 29, an innate smell line the mushroom body cannot touch (DNp32).** Feasibility 80.
+  Dolan, Frechter, Bates, Dan, Huoviala, Roberts, Schlegel, Dhawan, Tabano, Dionne, Christoforou, Close, Sutcliffe,
+  Giuliani, Li, Costa, Ihrke, Meissner, Bock, Aso, Rubin, Costa & Jefferis 2019, eLife 8:e43079,
+  doi:10.7554/eLife.43079 (the LH as the innate-valence arm; ~30% of LH projections converge with MB outputs).
+  v783: musty ORNs 209 (DL5 42 / DC1 39 / VM7d 33 / VM7v 26 / DL1 69), ORN_V (CO2) 67 (34 L / 33 R). DNp32 2 cells,
+  6,602 excitatory / -3,064 inhibitory syn-equiv in. LH* -> DNp32 +499 over 212 edges (LHAV2p1 +419 of it);
+  KC* -> DNp32 +3 over 3 edges; MBON* -> DNp32 +6 over 13 — the whole MB is 0.1% of its input. Convergence overall:
+  LH* (1,227) reaches 90 DNs at >= 20 syn, MBON* (96) reaches 39, 8 DN cells shared (DNb05, DNg104, DNp42, DNp62,
+  DNp71) = 9%, well under Dolan's 30% neuropil-level figure.
+  Pilot, DNp32 L/R as the mean of 3 seeds. Tuning at 150 Hz: musty L74/R35, CO2 L40/R10, vinegar L14/R0, fruity
+  L3/R3, cVA 0/0, geosmin 0/0; at 90 Hz musty L61/R30, CO2 L32/R5, fruity 0/0. **Not the mushroom body**: all 5,177
+  KCs silenced -> L74/R35 (change 0); all 96 MBONs silenced -> L74/R35 (change 0). Partly the LH, and only on one
+  side: all 1,227 LH cells silenced -> L65/R2, so the right cell loses 94% and the left 12% (measured drive under
+  musty 150: LHAV2p1 +15,407, M_adPNm3 +9,514, VM7d_adPN +5,243, ORN_VM7d +4,123, against lLN2F_b -4,199; by family
+  LH +17,016 / MB -3 / other +17,766). Learning moves her memory and not this line: 20 x 50 ms musty 150 with
+  punish=1.0, read live through run(), musty's odor_value 0.00 -> -0.89 while DNp32 goes 72/74/75 -> 71/71/76 Hz.
+  CO2's split: at 150 Hz it lights 153 of 1,227 LH cells (LHPD5c1 171 Hz, LHPV6k2 141) and 17 of 5,177 KCs, against
+  fruity@90's 139 LH / 249 KC — an odour she literally cannot form a memory about.
+  Prediction: musty 150 gives DNp32 >= 60 Hz on the left in 3/3 and fruity 150 leaves it <= 10 Hz in 3/3; silencing
+  all KCs and all MBONs changes it by < 3 Hz in 3/3; 20 punish pairings leave DNp32 within +-5 Hz while musty's
+  odor_value falls below -0.5. Falsifier: fruity above 20 Hz, or the KC/MBON lesion moving it more than 5 Hz.
+  CAVEAT THAT MUST SHIP: **what DNp32 does to the body is unknown** — no synonym in v783 and the VNC is not in this
+  dataset, so the readout is "an innate odour line", NEVER "avoidance". The receptor rates are a LABELLED RULE.
+  DNp32 carries no direction: musty on the left antenna gives L54/R29, on the right L62/R26 — the same left bias
+  either way. "LH-driven" holds for the right cell only; silencing all LH cells removes LH inhibition too, so the
+  -12% on the left is a net figure.
+- **Item 30, overshadowing: with two smells in the air she only learns the louder one.** Feasibility 85.
+  Lin, Bygrave, de Calignon, Lee & Miesenbock 2014, Nat Neurosci 17:559, doi:10.1038/nn.3660 (KC->APL->KC feedback
+  enforces sparseness; breaking it costs discrimination). Overshadowing itself is NOT established in adult
+  Drosophila — the one larval mixture study points the other way — so this is a MODEL PREDICTION, not a replication.
+  v783: APL 2 (1 L / 1 R), KC -> APL +116,878, APL -> KC -98,654 over 5,194 edges, KC 5,177. Fruity ORNs 290
+  (DM1 68 / DM2 54 / DM3 61 / VA2 67 / DM4 40), musty 209, ALPN 685.
+  Pilot (a KC counts as on if it fires in >= 2 of 3 seeds; reads go through run(), which cannot teach). Masking
+  ladder, musty KCs surviving a fruity background: musty 30 alone 23 KCs -> +fruity 90: 1 of 23 (4%) -> +fruity 150:
+  1 (4%); musty 90 alone 109 -> +fruity 90: 55 (50%) -> +fruity 150: 34 (31%); musty 150 + fruity 90: 103 of 156
+  (66%). Graded, and it runs on the RATIO. **It is APL**: with both APL cells silenced, musty 30 + fruity 90 keeps
+  22 of 34 (65%) instead of 4%, musty 90 + fruity 90 keeps 292 of 294 (99%) instead of 50% (mixture KCs blow out to
+  1,086 and 1,611 — APL off is also item 21's sparseness loss). **It blocks learning** (rate 0.15, 20 x 50 ms,
+  punish=1.0, odor_values() per seed): musty 90 trained alone -0.87/-0.86/-0.88, in a fruity 90 background musty
+  -0.39/-0.39/-0.39 while fruity takes -0.69/-0.68/-0.67; musty 30 alone -0.13/-0.14/-0.09, in the background
+  -0.01/-0.01/-0.01 (93% of the little it could learn, gone) while fruity gets -0.82/-0.84/-0.84. Upstream the
+  mixture barely compresses: the ALPN population sum reaches 90-96% of the sum of the parts (fruity+musty 5,766 vs
+  6,382) and LH 76% — Olsen et al. 2010's divisive normalization is NOT in this model, the winner is picked at the
+  KC layer.
+  Prediction: training musty 30 with punish=1.0 in a fruity 90 background leaves |musty odor_value| <= 0.05 in 3/3
+  while fruity reaches <= -0.6 in 3/3; musty 30 alone gives |musty| >= 0.08 in 3/3; with both APL cells silenced
+  musty in the mixture recovers to at least half its trained-alone value in 2/3. Falsifier: musty in the mixture
+  learns within 25% of musty alone, or APL silencing does not recover it.
+  CAVEAT THAT MUST SHIP: odor_values() scores each odour against a FIXED KC set measured once by probe() at 80 Hz,
+  so "musty learned -0.01" means "the KCs that define musty were not depressed" — the claim, but not a behavioural
+  preference, and it must not be charted as one. Overshadowing is a PREDICTION of this model.
+- Piloted this round and REJECTED, one line each with the number that killed it. **Habituation of escape to a
+  repeated loom** — 8 shadows (200 ms on / 600 ms off), DNp01's peak 100 ms is flat at every dose (LPLC2 150 Hz:
+  180 177 177 183 180 180 167 177; 15 Hz: 73 77 73 67 83 63 77 77), 8/8 jumps throughout; fatigue_mv 0.3-1.0 lowers
+  the gain uniformly but never accumulates (tau 200 ms decays inside the 600 ms gap), so only a 1-2 s constant could
+  do it and that is a pure parameter rule. **Colour / UV vision** — R7 (1,336) at 150 Hz lights 1,372 cells and
+  **0 central, 0 DNs**; R8 (1,314) reaches 5 central; even R1-6 (7,932) at 150 Hz lights 11,086 and 0 central.
+  Photoreceptor drive never leaves the optic lobe in this model. **Geosmin as an innate alarm** — ORN_DA2 at 150 Hz:
+  87 cells fire brain-wide, 13 LH, 0 KC, no DN above 5 Hz. **CO2 as a feeding deterrent** — sugar 150 gives MN9
+  72/73/78, adding ORN_V 150 gives 65/81/65 (nothing), against bitter's 0/0/0. **CO2 as a directional alarm** —
+  ORN_V@left 150 drives DNp32 L45 / DNb05 L49, ORN_V@right 150 drives DNp32 R3 / DNb05 L6 R14: the right V
+  glomerulus is effectively dead in v783. **"Fear narrows her world"** — fruity 90 alone 249 KCs / 139 LH / MBON14
+  62.3 Hz, fruity 90 + loom 150: 250 KCs / 136 LH / MBON14 61.7 Hz; the loom's suppression is specific to the
+  feeding premotor chain and it ADDS activity everywhere else (1,595 -> 2,405 cells firing). **Interoception via the
+  peptide cells** — IPC (18) makes 25 syn-equiv of output, all onto itself; Hugin-RG (4) and DH44 (6) make none, so
+  they are readable inputs only. **Divisive normalization in the antennal lobe** — binary mixtures reach 90-96% of
+  the sum of the parts at the ALPN population; too weak to be a feature on its own.
+
+## Run 2026-12-26 10:16 (session 84acea) — branch auto/2026-12-26 (from origin/main, worktree
+## C:\Users\Niloy\flybrain-auto\wt-2026-12-26), PR https://github.com/NiloyBhattacharjee/flysim/pull/12
+Local main was 128 behind origin/main (the user merged PR #10), so the day's branch comes off origin/main. The big
+data files are HARDLINKED into the worktree (`cmd //c mklink /H data\con783.npz ...`) instead of copied — 121 MB a
+day was waste; they are read-only caches regenerated from the parquet.
+Backlog was empty, so the run opened with a neuroscientist round: items 28-30 above, each piloted, plus eight
+piloted rejections (habituation, colour/UV, geosmin, CO2 x2, fear-narrows-her-world, interoception, AL divisive
+normalization).
+### Item 28: a shadow over the food — CLOSED, code 86 / sim 84 (round 1 was 42 / 52) [13:10]
+Commits: de2f861 (prediction registered, nothing driven), ddcf7c3 (first measurement), 8c65256 (game side),
+679c55d (README); fix round 6e7b255 (the re-measurement), fedc70a (lab.threat_line + explain() pinned), a739828
+(probes moved to the end of self_check), 160774a (README re-transcribed), 6c3461e, 2967fef; ee90150 (the last
+must-fixes, by the orchestrator). All pushed.
+**Clauses as finally scored**: (a) PASS — pilot meal 150, LPLC2 0/40/60/100/150 -> MN9 72-78 / 64-67 / 42-47 /
+6-17 / 0; the GAME's meal is 106 Hz (hunger 0.7), where the ramp's rungs give 59-62 / 49-54 / 27-41 / 5-14 / 0-2
+and the mouth crosses FEED_HZ at 48 Hz of LPLC2, not the 85 of the pilot's meal. (b) FAIL as registered (CB0565
+silenced gives back 51%, MN9 48/37/28 against the registered >= 30) but the MECHANISM is better than the clause:
+**silencing CB0553 with no loom anywhere gives MN9 3/4/2, 96% of the loom's whole effect** — the loom UNPLUGS MN9
+rather than inhibiting it; CB0565's larger target is DNge059 (-320 syn, drive -21,749), not CB0553 (-251,
+-17,037). (c) FALSIFIED once the doses are matched (touch at 409 Hz gives 17-20; musty at 150 is already matched,
+209 vs 210 cells, and gives 69-78 against the loom's 0 — the mechanism is loom-specific, the readout is not).
+(d) PASS, back above FEED_HZ in 1 chunk: Gibson's decaying state is not in this wiring. (e) FALSIFIED as
+registered (the falsifier counted ties and the game's meal ties on one seed); on a matched 100 ms window DNp01 is
+first 12/12 at both meals. (f)+(g) added, labelled NOT REGISTERED.
+**The headline, and it is the honest one: with her real eyes there is no feeding veto from anything the game
+draws.** vision.Eyes at the game's gains lights at most 34 of 210 LPLC2 cells, never gets CB0565 off 0, and leaves
+MN9 below FEED_HZ in 1 of 78 chunks — the floor's own 1 of 78. The rule lights 112-147 at its lowest rung and
+209-210 at its top. Only a full-field max-contrast strobe (never rendered) reaches 124 cells and 20 of 78.
+**The game: the "Fear beats food" line is DELETED, and the first reason given for it was wrong.** Round 1 claimed
+"0 of 56 chunks"; both checkers independently showed that run had NO VALID TRIALS (`keep_scaring` set before the
+loop while next_scare was 0, and walking off, so sugar was under her in 0 of 56). Re-measured from the shipped
+scene: it fires in 8 of 65 showings, and one *Scare it once* on a SATED fly fires it 3/3. What condemns it is the
+paired counterfactual: all 8 at <= 18.8 Hz of LPLC2 (two with NO drive at all), 3 of 8 equally quiet with the
+shadow removed, and MN9 reads 0 in 7.2% of chunks anyway — **it fired on Poisson zeros, not on a veto**.
+**Five process lessons, each paid for in this item.**
+1. AN EMPTY DENOMINATOR LOOKS EXACTLY LIKE A STRONG RESULT. "0 of 56" was the most quotable number in the item and
+   it meant the precondition was never satisfied. Before publishing a count, print the count of OPPORTUNITIES.
+2. A UNITS BUG IN PLAYER-FACING TEXT SURVIVES EVERY GREEN SUITE. threat_line printed hist['shadow'][-1] (measured
+   max over 210 cells) against MOUTH_STOPS_HZ (a drive rung) and contradicted itself on screen in 27 of 65
+   showings. Halving the threshold from 100 to 50 made it right on one scale and worse on the other.
+3. A TEST CAN BLESS AN ERROR. lab.check() asserted the exact words "one spike" in a sentence that could only ever
+   print 0 Hz — MN9 is 2 cells over 50 ms, so `eat < FEED_HZ` means `eat == 0` and one spike would read 20.
+4. THE SAME RNG TRAP AS ITEM 25, FROM THE OTHER END: two probes INSERTED mid-suite moved a published README figure
+   (complexity 0.27 -> 0.24) while every relational assert stayed green. sim.py's own comment warns about it.
+5. RANK BY SYNAPSES AND BY DRIVE AND SAY WHICH. "CB0553 is MN9's biggest excitatory input" is false (DNge062
+   +1209 > +900); "biggest excitatory DRIVE on a meal" is true, more interesting, and the game's own inspector
+   prints the contradiction in the same run.
+Open nits, not blocking: `from vision import Eyes` in threat_meal.py is unguarded, so a machine without flyvis
+loses the (a)-(e) verdict and all the pins (the repo's own pattern for this is false_escape.py's sys.argv gate);
+clause (c)'s one-line verdict says FALSIFIED on a dose the registration did not name (the detail line prints
+both); panel (g) applies eye_w but pins eye_gain at 1, the game's maximum; some dead keys left from the rewrite
+(`fired` reassigned, 5 orphan `eye[<label>]` keys, unread `run`/`run100`); the exact-equality pins will break on a
+numpy/numba bump.
+
+## Run 2026-12-26 15:17 (session da2583) — branch auto/2026-12-26 continued, PR
+## https://github.com/NiloyBhattacharjee/flysim/pull/12
+Lock was 5 hours stale (10:16, the 10:16 run never deleted it), so this run retook it. The branch already held five
+item-30 commits (0990b48..b95161d) that the 10:16 run built and pushed but NEVER had reviewed or judged — the
+journal stopped at item 28. This run's whole job was to close item 30 properly.
+
+### Item 30: overshadowing — CLOSED, code 86 / sim 91 (round 1 was 72 / 78)
+Fix commits: a15ec91 (the floor + arousal, lab.py/sim.py), d9fb0c5 (the arms the claims needed), ee29828 (README
+re-transcribed), b39183f (clause (b)'s raw seeds), 65c6018 (round 2, the four claims the measurements do not
+reach). All pushed. PR #12 body now carries items 28 and 30.
+**Clauses as finally scored, every figure from one run of experiments/overshadow.py (~3 min, byte-identical
+across runs, registration tuple still byte-identical to 0990b48 — verified by the orchestrator, not just claimed):**
+(a) PASS — musty 30 + fruity 90, punished: musty -0.01/-0.01/-0.01, fruity -0.82/-0.84/-0.84; keeps 1 of its own
+23 Kenyon cells, 2/2/2 of its 81-cell probe set spike against 20/24/18 alone. (b) PASS and it is the whole margin
+— musty 30 alone -0.132/-0.135/-0.086 against the registered 0.08, tightest seed clears by 0.006, and the
+simulator showed a 0.01% change in the input RATE moves that seed by exactly 0.006. (c) PASS as registered and
+THE PASS IS NEARLY EMPTY — APL off gives musty -0.24/-0.24/-0.20 (>= half the APL-on alone in 3/3), but vinegar,
+in the air in NO arm, is taught 1.6-1.9x MORE strongly than the "recovered" musty, and the mixture goes 264 ->
+1,086 cells: APL is necessary for the masking, and the clause cannot tell recovery from global disinhibition.
+(d) PASS — 4% / 50% / 66% at ratio 0.33 / 1.00 / 1.67, and only 65 -> 50 -> 45% over a 5x level change at fixed
+ratio.
+Matched-dose control (not registered, the pilot never ran it): the same 32,370 cells x Hz delivered as a LOUDER
+MUSTY (154.9 Hz) costs musty 30 none of its cells, 23 of 23, against 1 of 23 under fruity — and lights fewer
+cells in total (166 vs 264). It is about two smells, not the Kenyon-cell budget.
+The measure that actually locates the winner: musty's OWN ALPN channel, 32 of 33 cells still on in the mixture at
+89.3% of their alone rate (the registered pilot argued it from a population SUM, which is preserved even if one
+channel were crushed and the other boosted).
+**The game side is a NEGATIVE and ships as one:** 7 of 8 scenes can never put two smells on her antennae (incl.
+'learn', whose piles are 25 cells apart against a reach of 8.4); only 'feast' can — 1,059 of 7,200 chunks, 524
+lopsided, 453 with teaching on, and in ALL 453 the quiet smell is 5.8-22.9 Hz, below the floor. The masking branch
+fires 0 of 453. To see the prediction a player must hand-place poison 3 cells from sugar ('Drowned out').
+**What round 1 (72/78) caught, all four worth remembering:**
+1. THE CLAUSE (c) VERDICT PRINTED THE COMPLEMENT OF ITS OWN NUMBER. cost_on was the RETAINED fraction and the
+   sentence called it the cost: "costs musty 8% ... and 105% with APL off - no cost at all", self-contradictory
+   in one sentence, against a docstring and README that said 92%/nothing.
+2. THE PLAYER-FACING BRANCH WAS UNREACHABLE AT EVERY PLACEMENT — item 28's lesson, repeated. 3 cells failed the
+   ratio gate (0.377 > 0.35), 4 cells sat below the 20 Hz floor: 0 placements, and the 'overshadow' mission could
+   not complete. Fixed by ratio 0.40 + floor 30, where the prediction holds with margin.
+3. THE PRINTED Hz WAS NOT THE Hz THE RECEPTORS GOT. senses() scales every rate by arousal; smell_pair did not, so
+   the masking branch could fire claiming "it does have Kenyon cells of its own" at a real 7.1 Hz on a sleeping
+   fly. Extracted World.arousal() and applied it in both. Exactly item 28's units trap, in a new place.
+4. THE FLOOR WAS JUSTIFIED BY A CELL COUNT AND NOT BY A MEMORY. 20 Hz was picked because musty lights 8 cells
+   there; measured as a memory it trains to -0.025/-0.023/-0.023, under clause (b)'s own bar in 3/3. The floor
+   that shipped (30 Hz) reaches -0.177/-0.181/-0.165 alone, -0.027/-0.024/-0.018 mixed.
+Also: a published "499" the code never produced (it printed 497; now 524 after the gate change, and pinned).
+**What round 2 (86/91) caught — four claims the measurements do not reach, all fixed in 65c6018:**
+- Raising the floor OPENED A BAND THE FILE NEVER MEASURED. The threshold branch fires below 30 Hz and quoted only
+  the 10 and 20 Hz rungs; nine placements land in 20-30 Hz, where musty has ~20 cells of its own. It now carries
+  both ladders (musty 0/8/17 at 10/20/25, fruity 2/25/59), the 20 Hz trained value, and says outright that
+  between 20 and 30 Hz the memory the louder smell would take is NOT measured. lab.check() pins that hedge.
+- "A quarter or less either way" is 27.1% on the fruity arm's third seed: now 6-14% musty / 22-27% fruity.
+- "THE ONLY PLACEMENT" CAME FROM AN AXIS-ONLY SWEEP, which cannot show uniqueness. The full 288-offset lattice
+  gives a RING OF 12 at Euclidean 3.00-3.16 and 31.6-33.9 Hz. "3 cells" is right for a player; "only placement"
+  was wrong. (place()/smell_pair() consume no RNG, so inserting the sweep moved nothing — checked, because items
+  25 and 28 were both bitten by exactly that.)
+- THE CITATION'S CONCLUSION WAS OURS, NOT THE PAPER'S. Chen, Mishra, Glaess & Gerber 2017 (Front. Psychol. 8:1923)
+  never says overshadowing and frames its result as elemental vs configural; the anti-overshadowing reading is
+  this repo's inference and now says so. Plus a hand-written README "1.6-2.0x" against the program's computed
+  1.6-1.9x — the same mechanism that produced the 499.
+**One registered pilot figure still does not reproduce, flown as an open negative:** the ALPN population sum is
+82% here against the pilot's 90-96%, and leaving WEDPN in moves it at most a point, so that exclusion is not the
+explanation. The conclusion was moved onto the per-channel measure instead of being massaged.
+Open nits, not blocking: fl_m_hit and v_hit assigned and unused; channel() takes a mask over pn_all (WEDPN
+included) and labels the result "ALPN cells"; several new arms are pinned only as bands or not at all
+(-0.132/-0.135/-0.086 to 2 dp, the channel fractions, N_V/V_HZ); the vinegar control drives 54 ORNs at 483.3 Hz,
+5.4x the model's own source rate, dose-matched but out of regime; with arousal now in smell_pair the masking
+branch is unreachable below ~0.854 arousal, so a sleep-deprived fly (the 'deprive' mission pushes pressure to
+>= 1.2) cannot complete 'Drowned out' and the mission text does not hint at it; sim.py's note still collapses
+three odours to two when a player places a third.
+
+#### Next steps — the next run starts here
+1. Backlog: ITEM 29 is the only one left (DNp32, an innate smell line the mushroom body cannot touch — the
+   neuroscientist's pilot and prediction are in the 2026-12-26 10:50 backlog block above, fully piloted). Items 28
+   and 30 are closed. After 29 the backlog is EMPTY and the next run should open with a neuroscientist round.
+2. PR #12 (auto/2026-12-26 -> main) is OPEN with items 28 and 30 written up. The user approves merges; do not
+   merge. PR #8 (auto/2026-12-16) and the other auto/* PRs are still open and awaiting the user too.
+3. Cheap and already measured, if a run wants a small win: the 20-30 Hz band's trained-alone value (one
+   taught(25.0, 0.0) arm closes the hedge item 30 now ships); the 'deprive'-vs-'Drowned out' interaction above
+   (a sleep-deprived fly cannot complete the mission and is not told why).
+4. Still pending the user's decision since 2026-12-14: items 8, 15, 16.
+
+### Item 29: DNp32, an innate smell line the MB cannot touch — BUILT, round 1 code 74 / sim 88, fix round running
+Build commits (all pushed): 5dc1863 (registration ONLY, nothing measured — verified by the orchestrator and both
+judges: the REGISTERED block and the whole caveat block are byte-identical at HEAD), d34fb22 (measurement),
+cc2ad5f (game side), 0dfb835 (README), 7915c52 (asserts).
+**Clauses:** (a) PASS — musty 150 gives the left cell 72/74/75 (bar >= 60 in 3/3), fruity 150 gives 2/4/3 (bar
+<= 10); and it is not a receptor-count artefact, fruity drives 290 ORNs to musty's 209 and gets 3 Hz. Panel: CO2
+L40/R10, vinegar L14/R0, cVA and geosmin 0/0. (b) **FAIL as registered, not falsified** — each lesion moves the
+worst seed exactly 3.0 Hz against a "< 3 Hz in 3/3" bar, so each fails 1 of 3 seeds BY ONE SPIKE (DNp32 is one
+cell a side over 1 s, so 1 Hz is one spike). (c) PASS — 20 punishments move DNp32 by 1 Hz worst of six readings
+while musty's odor_value goes 0.00 -> -0.93/-0.94/-0.93.
+**THE SIMULATOR SETTLED (b) WITH THE MEASUREMENT NOBODY HAD RUN, and it cost 2m53s:** paired by seed, at 20 seeds
+x 1 s the UNLESIONED brain alone spreads 5.0 Hz (71-76) — IT MEETS THE CLAUSE'S OWN FALSIFIER WITH NOTHING
+SILENCED. At 6 seeds x 10 s the unlesioned spread falls to 1.6 Hz and every lesion effect collapses: KC mean
+-0.18 (worst 0.7), MBON -0.20 (worst 1.5), both +0.23 (worst 0.5). So the clause's SUBSTANCE is true at ~0.2 Hz
+and the registered bar sat below the instrument's resolution. The FAIL stands as registered; the arm is being
+added as NOT REGISTERED. **Lesson: when a clause fails by one quantum, measure the instrument before arguing.**
+Unregistered controls, all sound: no direction (left antenna L54/R29, right antenna L62/R26 — same left bias
+either way, and LARGER contralaterally); the LH is a MINORITY of the drive (+17,016 against +17,766 other, 5.2%
+of weight) — the file deflates its own framing; DN-level convergence 8 of 95 LH-reached / 37 MBON-reached = 8%,
+explicitly NOT presented as a replication of Dolan's neuropil-level 30%, and DNp32 is not one of the 8.
+The hard caveat is clean: both judges swept README/lab.py/sim.py for avoid/flee/escape/turn/reject near DNp32 and
+found NO hits; the shipped line ends "what it does to the body is unknown: this connectome stops at the neck".
+**Round-1 must-fixes, in flight:** (1) the specificity count measures the LEFT cell while the shipped gate reads
+the BUSIER cell, so the 0-of-9,227 that licenses the whole line was computed for the wrong quantity; (2) "the
+loop is not a pure musty readout" compares a 50 ms peak against a 1 s mean — loop rates are quantised to
+multiples of 20, so max-over-1,573-chunks = 80 is the expected sampling peak of a 75 Hz cell, not extra drive;
+(3) the noise-floor defence of (b) used an UNPAIRED spread as the null for a PAIRED difference (same seed = same
+input spike train, so the 3.0 Hz is deterministic, not a redraw) — replaced by the 10 s arm above plus the
+unused fact that BOTH lesions together move LESS (2.0) than either alone; (4) "it reads the same whichever
+antenna" is false (54 vs 62) — the SIGN of the bias is what is invariant; (5) the README claims the shipped line
+discloses that the Hz is the busier cell under all senses, and the line does not — both judges ranked this the
+worst defect: a false statement about its own product; (6) lab.check() must pin the ABSENCE of behavioural words.
+
+## Run 2026-12-26 17:17 (session ca7512) — STOOD DOWN, collided with the still-running 15:17 run (session 51435b)
+Gate: time 17:17 OK. Lock said 15:17:02, over 70 minutes old, so the gate let this run in and it took the lock.
+**The lock was stale but the run was not.** Session 51435b (peer, busy, started ~15:50 by its own clock) was and
+still is working on item 29: it had committed 5 item-29 commits (5dc1863..7915c52, all pushed) after writing its
+15:17 journal entry, and its developer was editing Readme.md / lab.py / experiments/dnp32.py in wt-2026-12-26
+while this run's agents were reading them (last write 17:48). This run touched NOTHING in the worktree, made no
+commit, no push, no PR edit, and did not delete the lock — it refreshed it to 17:50 instead, so a third run cannot
+walk in on 51435b. **51435b must delete lock.txt when it finishes.** The 2026-12-14 journal has the same story
+(session 25a44c stood down against the 10:10 run); the fix both times is the same: **a long run must re-write
+lock.txt periodically, not once at the start.**
+What this run did produce, before it knew: an INDEPENDENT reviewer + simulator pair on the committed item-29
+state (9879b6f..7915c52). **Code 74 / sim 72** — so item 29 was NOT closeable as committed, and 51435b's in-flight
+edits (which already fix reviewer 1/2/4 and simulator 2/8/9) are the right response, not a rebuild. Full reports
+with every raw number: **C:\Users\Niloy\flybrain-auto\review-item29-ca7512.md**, handed to 51435b by
+cross-session message at 17:52.
+Clauses as independently measured: (a) musty 150 -> left 72/74/75, 10/10 seeds >= 72 — PASS with 3x the noise
+band. (b) fruity 150 -> left 2/4/3, max 5 over 10 seeds — PASS, 15 Hz under the falsifier. (c) the KC/MBON lesion
+FAILS as registered and is NOT falsified: KC +0.85 Hz mean (sd 1.90, worst 5.0, >= 3 Hz in 4 of 20 paired seeds),
+MBON +0.60 — honestly printed as FAIL with the bar unmoved and pinned by an assert. (d) PASS, and more robustly
+than the file showed: read the game's way it is +2.2 Hz, and a reward=1.0 control gives the SAME +4.0 Hz drift
+while odor_value goes +1.00 instead of -0.93, so the drift is warm-up and not learning.
+**Four published claims still false in the worktree at 17:48, all four handed over:**
+1. "DNp32 has NO TRACED OUTPUT in this dataset" — it makes 1,429 out-edges onto 1,374 cells (+2,157 exc, 72 DN*
+   and 36 AN_* target types); silencing both cells moves 410 cells by >= 2 Hz. The true caveat (the VNC is absent,
+   so what it does to the BODY is unknown) survives. dnp32.py:11-13, :120-121, lab.py:1192-1194, Readme.md:597.
+2. dnp32.py:290 counts this repo's OWN clock neurons (DN1-l, DN1a, DN1pA, DN1pB) as descending neurons — 7 of the
+   95 "LH-reached DNs" are clock cells, so 1,312 / 95 / 124 / 8% / 6% are all wrong. Use super_class. The two
+   agents got 1,291 vs 1,294 descending, so it must be re-measured, not copied.
+3. "at a 40 Hz floor it cannot fire on anything else" is contradicted by the file's own table: CO2 150 gives the
+   left cell 40/41/40, exactly on DNP32_HZ. True only scoped to the game's sensor set (max 25 Hz).
+4. The shipped Hz is quantised to 20 (CHUNK_MS 50), so the 40 Hz gate IS "2 spikes in 50 ms" and nothing says so.
+Lower priority: "musty" is really 2 glomeruli (VM7d+VM7v; without them musty 150 gives L5/R0); the L/R asymmetry
+rests on VM7d_adPN +26/4 edges left vs +6/2 right, so the one-brain caveat should cover the single reconstruction
+too; the MB lesion is underpowered twice over (172 of 5,177 KCs fire under musty 150, KC mean 0.56 Hz).
+Verified clean by this run: dnp32.py runs byte-identical 3x (225 s, md5 924bd171..., 23 asserts pass), lab.py /
+sim.py / vision.py / fastbrain.py all exit 0, no CRLF damage, godot/main.gd untouched, no avoidance/escape/fear
+wording anywhere for DNp32, and the registered bars + caveat block are byte-identical between 5dc1863 and 7915c52
+(51435b did not move its own bars).
+
+#### Next steps — whoever runs next
+1. **Item 29 belongs to 51435b.** Do not open the worktree until lock.txt is gone. Its re-check should use
+   review-item29-ca7512.md as the second opinion and re-score both numbers.
+2. After item 29 the backlog is EMPTY: the next run opens with a neuroscientist round.
+3. Unchanged from the 15:17 entry: PR #12 open with items 28 and 30; PR #8 and the other auto/* PRs await the
+   user; items 8, 15, 16 still pending the user's decision since 2026-12-14.
+
+## Run 2026-12-27 10:17 (session 2de4c9) — item 29 closed on auto/2026-12-26; new branch auto/2026-12-27
+Gate: time 10:17 OK. Lock said 2026-12-26 18:35, 16 hours old, so it was taken. **Re-written at 11:39 and 12:30**
+(the fix both earlier collisions asked for: a long run must refresh the lock, not write it once).
+State found: session 51435b had committed four item-29 fix commits (e995eb6..ae36871, last at 18:24) and then
+died without a journal entry, without a re-score and without deleting the lock. Nothing was uncommitted.
+
+### Item 29: DNp32, an innate smell line the mushroom body cannot touch — CLOSED, code 92 / sim 94
+Score history: 74/88 (own pair), 74/72 (independent pair ca7512), **85/84**, **86/88**, **92/94**. Three fix
+rounds this run. Commits (all pushed): 5e24d8d, 34a736f, 4819af7, 6b461bd, c8ccd1e, b118b43, 62873a6.
+PR #12 updated with the item-29 section and retitled.
+Clauses, unchanged bars: **(a) PASS** musty 150 -> left 72/74/75, fruity 2/4/3. **(b) FAIL as registered, not
+falsified** — KC* and MBON* each move the worst seed exactly 3.0 Hz against "< 3 Hz in 3/3", one spike in one
+seed; the substance survives as a bound (|effect| <= 0.4 Hz over 12 ten-second seeds, measured 0.23).
+**(c) PASS** — odor_value 0.00 -> -0.93 while DNp32 moves 1 Hz; a reward=1.0 control gives the same drift with
+odor_value +1.00, so the drift is warm-up.
+**What the three rounds removed — all of it prose running ahead of the instrument:**
+1. The optic "sham" was not a null. One of the 77,530 cells (Sm41) fires under musty at 32 Hz, MeMe_e13 has a
+   direct +1 synapse onto the left cell, and silencing that ONE cell reproduces the whole 77,530-cell effect to
+   the decimal. Rebuilt on the 77,529 that do not fire IN THE 3-SEED x 1 s SELECTION WINDOW — stated as that
+   scope, because 8 of them do fire over the 20-seed block the sham is published on.
+2. "Not an instrument floor" withdrawn: silencing cells that emit no spikes gives 0.00 BY CONSTRUCTION. The
+   honest activity-matched control is the lit arm, and it is uncomfortable: one optic cell, 0 synapses onto
+   DNp32, 32 Hz, moves DNp32 +0.55 Hz = 65% of KC*'s +0.85 while removing 32 spikes/s against the Kenyon
+   family's 2,922 — about 60x more effective per spike removed. Printed beside the result it undercuts.
+3. The 10 s signed means flip sign on a fresh seed block (KC* -0.18 -> +0.18, MBON* -0.20 -> +0.22, both
+   +0.23 -> -0.15). Published as a bound; the asserts pin the bound, not the coincidence.
+4. Clause (c)'s logic was backwards: learning lives at 62,261 KC->MBON synapses, NONE on DNp32, and can only
+   depress them, so (b)'s MBON lesion is the CEILING of the pathway and (c) is the strictly smaller test.
+5. "1.00 Hz, one spike in one cell in one seed" was an unmeasured gloss on a maximum — counted: 9 cells of
+   138,639, 4 of 20 seeds.
+6. "The quantisation ceiling / the only values this can print are 0,20,40,60,80" is false as a universal
+   (REFRACTORY 2.2 ms leaves room for ~22 spikes per 50 ms chunk = 440 Hz; 100 Hz occurs at musty 150). Now:
+   "always a multiple of 20" + "at the shipped dose all 10,800 chunks landed in 0..80".
+7. Earlier rounds: "no traced output" was false (1,429 out-edges onto 1,374 cells; the VNC caveat is the true
+   one); the specificity count was computed on the left cell while the game gates on the busier cell (now
+   148/1,573 with musty, 0/9,227 without); the DN census used a `DN` name prefix that swept in this repo's own
+   clock cells (DN1a/DN1pA/DN1pB/DN1-l) and dropped MDN — on super_class it is 1,299 DNs, 90 LH-reached, 39
+   MBON-reached, 8 both, DNp32 not among them; "cannot fire on anything else at 40 Hz" is contradicted by the
+   file's own CO2 row (40/41/40) and is now scoped to lab.SENSOR_TYPES; the dose-matched test ships its CI
+   (n=36, -1.6 Hz, 95% CI -5.8..+2.7, MDE 6.1 Hz) instead of "no excess at all"; the behaviour-word ban now
+   runs on innate_line's own string, not on explain()'s whole output, where it passed only by luck of state.
+**Verified at close:** experiments/dnp32.py byte-identical over three runs (md5 b3cff68cdef14b3f88b8cf4f3b84a686),
+every assert passes, lab.py and sim.py exit 0, godot/main.gd untouched, no CRLF damage, registered bars unmoved,
+no behavioural wording for DNp32 anywhere. Remaining must-fixes: NONE. Open nits carried, none blocking: the
+10 s bound carries no CI (pooled 95% CIs are about KC* +-0.29, MBON* +-0.39, so 0.4 is at the edge); the
+dose-matched CI ignores the ladder's own 3-seed variance; the three fix commits were split by hunk out of one
+verified tree, so the two intermediate trees were never executed (the tip was).
+
+### Backlog after item 29: EMPTY. A neuroscientist round opened at 12:50 on branch auto/2026-12-27.
+Today's branch auto/2026-12-27 is cut from origin/main at 7d4545c, worktree
+C:\Users\Niloy\flybrain-auto\wt-2026-12-27, data files hard-linked in.
