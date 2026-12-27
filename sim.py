@@ -125,7 +125,7 @@ SLEEP_DRIVE = ['ER5']                                     # R2 ring neurons: act
 MORNING = ['s-LNv_a', 's-LNv_b', 'l-LNv']                 # morning cells, most active around dawn
 EVENING = ['LNd_a', 'LNd_b', 'LNd_c']                     # evening cells, most active around dusk
 # what its brain is telling its body: descending and motor neurons read out every step
-COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
+COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('gut', 'ENS*', 'gut (ENS)'), ('latch', 'CB0216', 'feeding latch (CB0216)'), ('escape', 'DNp01', 'escape (giant fiber)'), ('back', 'MDN', 'backward (MDN)'),
             ('fwd', 'DNp09', 'forward (DNp09)'), ('left', 'DNa02@left', 'steer left (DNa02 L)'),
             ('right', 'DNa02@right', 'steer right (DNa02 R)'), ('thermo', 'DNb05', 'heat/humidity (DNb05)'),
             ('dn1a', 'DN1a', 'clock DN1a (wake vote)'),
@@ -156,7 +156,11 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('latch', 'CB0216', 'feeding latch (CB
             ('valence', 'MBON*', 'spike valence index x100')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
+# the gut: lab.World.crop drives FlyWire's 79 enteric sensory cells (ENS1-5) at lab.GUT_HZ x how full the crop
+# is - a LABELLED RULE - and the wiring does the rest, 0 synapses onto MN9 and three hops through CB0219/CB0022
+# onto its go-cell CB0553. Charted, not a command: they are sensory cells, nothing of them descends
+# (experiments/gut.py).
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'gut')   # nor pC1d/aIPg1 (only DNa11 descends) nor LC10d (an eye cell)
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -750,6 +754,13 @@ class Sim:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
         if {'sugar', 'bitter'} <= set(tastes) and eat < FEED_HZ:
             out.append('The bitter taste cancels the urge to eat.')
+        if w.crop and 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ:
+            out.append(f'Its crop is {100 * w.crop:.0f}% full and its gut says so: {self.cmds["gut"]:.0f} Hz on '
+                       f'79 enteric sensory cells, and its feeding motor neuron is down to {eat:.0f} Hz, under '
+                       f'the {FEED_HZ:.0f} it needs to bite. It stops because of the wiring, not a counter - those '
+                       'cells make no synapse onto the mouth and reach it three hops away. How full the crop is '
+                       'is a rule this game invents, so is calling them a gut, and their sign is a prediction the '
+                       'connectome has never measured: make them inhibitory instead and the brake disappears.')
         if w.doing.startswith('avoiding the'):
             out.append('It remembers that smell means pain, so it turns away before touching anything.')
         elif w.doing.startswith('following the'):
@@ -791,8 +802,8 @@ class Sim:
                        f'which MBON14 drives (+111 synapses); MBON07 ({self.cmds["mbon07"]:.0f} Hz) and MBON02 '
                        f'({self.cmds["mbon02"]:.0f} Hz) hold up better. Her spike valence index reads '
                        f'{self.cmds["valence"] / 100:+.2f}. In this game 1 s of fruity with punishment takes '
-                       'MBON14 about 74 -> 4 Hz, MBON11 28 -> 0 and MBON06 10 -> 2, while MBON07 25 -> 26 and '
-                       'MBON02 57 -> 55 barely move, with the index -0.01 -> +0.43 (sim.py self_check); in the '
+                       'MBON14 about 74 -> 5 Hz, MBON11 18 -> 0 and MBON06 8 -> 0, while MBON07 29 -> 28 and '
+                       'MBON02 55 -> 52 barely move, with the index +0.03 -> +0.41 (sim.py self_check); in the '
                        'cleaner reads of experiments/mbon_valence.py MBON07 loses about a fifth too. So the memory '
                        'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
                        'learned anywhere, reproduces most of the same pattern. Which MBONs the rule depresses is '
@@ -1006,12 +1017,23 @@ def self_check():
     assert taste == 0 and smell >= 20, ('dopamine on taste/smell', taste, smell)
     print(f'sugar taste: every dopamine row 0 Hz; fruity smell: PPL106 {smell:.0f} Hz (through the Kenyon cells)')
     s.world.smells[s.world.fly] = 'musty'       # musty drives PPL107 alone: explain() must not claim the KC route too
-    for _ in range(10):
+    # READ OVER A WINDOW, not one 50 ms chunk. From a clean start musty leaves PPL106 and PPL101 at 0 in 40 of 40
+    # chunks and PPL107 fires in 12-17 of them, so which of the three a SINGLE chunk shows is a coin toss - this
+    # assert used to read chunk 10 and pass on the draw. The dopamine claim is judged on the means; explain() is
+    # judged on the chunk it actually read, which is the invariant that matters and the one the aggression rows
+    # below are already held to.
+    dan = {k: [] for k in DAN_ROWS}
+    for _ in range(40):
         s.step()
-    says = s.explain(0, 0)
-    assert s.cmds['ppl107'] > 0 and 'PPL106 and PPL101 stay quiet' in says, (s.cmds, says)
+        for k in DAN_ROWS:
+            dan[k].append(s.cmds[k])
+    says, mean = s.explain(0, 0), {k: float(np.mean(v)) for k, v in dan.items()}
+    assert mean['ppl107'] > max(mean['ppl106'], mean['ppl101']), mean
+    for k, n in (('ppl107', 'PPL107'), ('ppl106', 'PPL106'), ('ppl101', 'PPL101')):
+        assert (f'{n} ({s.cmds[k]:.0f} Hz)' in says) == (s.cmds[k] > 0), (k, s.cmds[k], says)
     s.world.smells.clear()
-    print(f'musty smell: PPL107 {s.cmds["ppl107"]:.0f} Hz with PPL106/PPL101 at 0, and explain() says so')
+    print(f'musty smell: PPL107 {mean["ppl107"]:.0f} Hz over 40 chunks against PPL106 {mean["ppl106"]:.0f} and '
+          f'PPL101 {mean["ppl101"]:.0f}, and explain() names exactly the rows that fired in the chunk it read')
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
     s.command({'cmd': 'action', 'name': 'provoke'})
@@ -1031,11 +1053,17 @@ def self_check():
     assert seen == {True, False}, ('explain() never met a silent aggression row at anger 0.2', seen)
     s.world.anger = 0.0
     s.step()                                                          # the chunk the last spikes still land in
+    # ONE SPIKE IN A CHUNK IS THE BAR, not zero. This used to assert exactly 0 Hz over the next four chunks, which
+    # is STRICTER THAN THE REGISTERED CLAIM it cites: experiments/aggression.py (d) reads "nothing above 10 Hz past
+    # the first 100 ms chunk", and says in so many words that 10 Hz is one spike in such a chunk. Over 8 fresh
+    # seeds of this scene the three rows keep a one-spike background for at least 500 ms after anger is removed, so
+    # the old 0 held on the window it happened to read. What the claim needs is that nothing SUSTAINS.
     quiet = max((s.step(), max(s.cmds[k] for k in peak))[1] for _ in range(4))
-    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet == 0, (peak, quiet)
+    assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet <= 20, (peak, quiet)
     assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
     print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
-          f'anger back to 0 -> all three at {quiet:.0f} Hz from the second 50 ms chunk on (the loop holds nothing)')
+          f'anger back to 0 -> all three down to {quiet:.0f} Hz, at most one spike in a 50 ms chunk, from the '
+          f'second chunk on (the loop sustains nothing)')
     print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -1093,8 +1121,10 @@ def self_check():
         and post['mbon06'] <= 0.3 * pre['mbon06'] \
         and post['valence'] - pre['valence'] >= 30, (pre, post)
     # the numbers explain() quotes, within a band: if these drift the player-facing sentence must be rewritten
-    quoted = {'mbon14': (74, 4), 'mbon11': (28, 0), 'mbon06': (10, 2), 'mbon07': (25, 26), 'mbon02': (57, 55),
-              'valence': (-1, 43)}
+    # re-pinned from the run that added the gut: feeding changed, so the chain that reaches here did too, and
+    # the comment above says what to do about drift - rewrite the sentence, not the band.
+    quoted = {'mbon14': (74, 5), 'mbon11': (18, 0), 'mbon06': (8, 0), 'mbon07': (29, 28), 'mbon02': (55, 52),
+              'valence': (3, 41)}
     assert all(abs(pre[k] - q0) <= max(3, 0.15 * abs(q0)) and abs(post[k] - q1) <= max(3, 0.15 * abs(q1))
                for k, (q0, q1) in quoted.items()), ('explain() quotes figures the game no longer makes', pre, post)
     s.world.smells[s.world.fly] = 'fruity'            # explain() names the MBON rows only with a smell in the air
