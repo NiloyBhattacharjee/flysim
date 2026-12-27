@@ -135,6 +135,11 @@ LESIONS = [  # key, label
     ('cx', 'Central complex (navigation)'),
     ('optic_l', 'Left optic lobe'),
     ('optic_r', 'Right optic lobe'),
+    # not a region: the two cells (one per side) the Kenyon cells excite and that inhibit them straight back
+    # (KC|APL 215,532 synapses both ways, the biggest reciprocal pair in the model; apl_sparse.py prints the
+    # ranking). Silencing the cell floods the mushroom body, x3.4 on fruity; it also takes away APL's other 11% of
+    # output (DPM, MBON05...), so the loop alone is x2.8 (experiments/apl_sparse.py).
+    ('apl', 'APL (the mushroom body\'s GABA brake, 2 cells)'),
 ]
 MAX_PINS, RASTER_MAX = 6, 48
 # sleep and clock neurons, driven by the sleep layer and the time of day (the molecular clock and the
@@ -178,7 +183,10 @@ COMMANDS = [('feed', 'MN9', 'eat (MN9)'), ('go_cell', 'CB0553', 'mouth go-cell (
             ('mbon14', 'MBON14', 'memory MBON14 (punished)'), ('mbon11', 'MBON11', 'memory MBON11 (g1pedc)'),
             ('mbon06', 'MBON06', 'driven down with it (MBON06)'), ('mbon07', 'MBON07', 'partly down (MBON07)'),
             ('mbon02', 'MBON02', 'holds (MBON02)'),
-            ('valence', 'MBON*', 'spike valence index x100')]
+            ('valence', 'MBON*', 'spike valence index x100'),
+            # the mushroom body's gain control: APL's rate and how much of it one smell takes up
+            # (the KC share, read as experiments/dan_odour.py reads it)
+            ('apl', 'APL', 'APL brake (GABA)'), ('kc_share', 'KC*', 'mushroom body busy, KC %')]
 DAN_ROWS = ('ppl101', 'ppl106', 'ppl107', 'pam')          # charted, but they are dopamine cells, not commands to the body
 MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
 # CB0553 is the last cell before the feeding motor neuron. NOT MN9's biggest excitatory input by synapses - DNge062
@@ -191,10 +199,10 @@ MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
 # is - a LABELLED RULE - and the wiring does the rest, 0 synapses onto MN9 and three hops through CB0219/CB0022
 # onto its go-cell CB0553. Charted, not a command: they are sensory cells, nothing of them descends
 # (experiments/gut.py).
-CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'go_cell', 'gut', 'pfl3_l',
-                                     'pfl3_r', 'pfl2')
-# nor pC1d/aIPg1 (only DNa11 descends), nor LC10d (an eye cell), nor PFL3/PFL2 (central: DNa02 and MDN
-# descend), nor CB0553 and the ENS cells (the two comments above)
+# nor are pC1d and aIPg1 (only DNa11 descends), LC10d (an eye cell), APL or the Kenyon-cell share, nor
+# PFL3/PFL2 (central: DNa02 and MDN descend), nor CB0553 and the ENS cells (the two comments above)
+CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'apl', 'kc_share', 'go_cell',
+                                     'gut', 'pfl3_l', 'pfl3_r', 'pfl2')
 REGIONS = ['optic', 'central', 'sensory', 'visual_projection', 'ascending', 'descending', 'sensory_ascending',
            'visual_centrifugal', 'motor', 'endocrine', 'other']
 
@@ -318,7 +326,8 @@ class Sim:
         self.lesion_idx = {'mb': np.flatnonzero(kc), 'dan': np.flatnonzero(self.nt == 'dopamine'),
                            'cx': np.flatnonzero(self.cls == 'CX'),
                            'optic_l': np.flatnonzero(optic & (brain.side == 'left')),
-                           'optic_r': np.flatnonzero(optic & (brain.side == 'right'))}
+                           'optic_r': np.flatnonzero(optic & (brain.side == 'right')),
+                           'apl': brain.groups['APL']}
         drive = [t.split('@')[0] for k, ts in self.stim_types.items() if k not in TEACHING for t in ts]
         brain.live_start(list(dict.fromkeys(SENSOR_TYPES + [SAG, PC1D, GOAL_TYPE, GAIN_TYPE] + drive + MALE_SMELLS + SLEEP_DRIVE + MORNING + EVENING
                                             + list(OCELLI.values())
@@ -604,6 +613,9 @@ class Sim:
         mb = {t: float(rates[ix].mean()) for t, ix in self.mbon_idx.items()}
         mb_tot = sum(mb.values())
         cmds['valence'] = 100 * sum(mb[t] * self.mbon_sign[t] for t in mb) / mb_tot if mb_tot else 0.0
+        cmds['apl'] = float(rates[self.cmd_idx['apl']].max())     # one APL per side: the busier one, as the max elsewhere
+        kc = self.cmd_idx['kc_share']                             # % of the 5,177 Kenyon cells firing at all: sparseness
+        cmds['kc_share'] = 100 * float((rates[kc] > 0).mean())
         self.cmds = cmds
         self.dnp42_ago = 0 if cmds['bitter_dn'] > 0 else self.dnp42_ago + 1
         self.latch_on = cmds['latch'] >= LATCH_HZ
@@ -651,7 +663,9 @@ class Sim:
             'room': w.room_c, 'mated': w.mated, 'anger': round(w.anger, 3), 'dn1a': round(w.dn1a, 1), 'dn1a_vote': round(w.dn1a_vote(), 3),
             'male': [*w.male['pos'], w.male['heading'], w.singing() > 0, w.ground(w.male['level'])] if w.male else [], 'motor': w.motor or '', 'turning': w.turning or '',
             'head_yaw': round(self.head, 2),                                    # deg, + = to its right (DNp15 R > L)
-            'cmds': [[label, round(cmds[k])] for k, _, label in COMMANDS],        # stable names: the charts key on them
+            # stable names: the charts key on them. A label ending in '%' is a share, not a rate: one decimal,
+            # because the Kenyon-cell row lives in 0-5% and whole percent would flatten it to a step.
+            'cmds': [[label, round(cmds[k], 1) if label.endswith('%') else round(cmds[k])] for k, _, label in COMMANDS],
             'drugs': self.drug, 'lesions': self.lesion,
             'rec': [[i, str(b.label[i]), round(float(rates[i])), i in muted] for i in self.pins], 'raster': self.raster(rates),
             'latch': self.latch_on, 'wiring': getattr(b, 'wiring', 'published'), 'mind': self.mind_state,
@@ -868,6 +882,24 @@ class Sim:
                        'is not held in one compartment here: silencing MBON14 on an untrained brain, with nothing '
                        'learned anywhere, reproduces most of the same pattern. Which MBONs the rule depresses is '
                        "this model's own, from each MBON's PAM-vs-PPL1 input share, not a compartment map.")
+        if w.odor_levels():
+            # APL: the one GABA cell per side the Kenyon cells excite and that inhibits them straight back
+            # (KC -> APL +116,878 synapses, APL -> KC -98,654). experiments/apl_sparse.py: over 1 s at 150 Hz
+            # silencing it takes the fruity KC share from 7.3% to 24.6%; in the game's own 50 ms chunks on a smell
+            # gradient it is 2.8% -> 14.9% (sim.self_check), so the game quotes its own figure, not the 3.4x.
+            if self.lesion['mb']:
+                out.append('Her Kenyon cells are lesioned, so her mushroom body answers the smell with nothing at '
+                           'all: APL, the GABA cell they drive, has nothing to brake.')
+            else:
+                out.append(f'{self.cmds["kc_share"]:.1f}% of her Kenyon cells are firing: her mushroom body answers '
+                           + (f'the smell sparsely because APL, its one GABA cell per side, fires back at '
+                              f'{self.cmds["apl"]:.0f} Hz. Sparse means two smells barely overlap, so a memory of '
+                              'one does not poison the other.' if not self.lesion['apl'] else
+                              'the smell with no brake: you have silenced APL, so about five times as many Kenyon '
+                              'cells fire (2.8% -> 14.9% in the self-check) and a memory of one smell spills onto '
+                              'the next. It spills because more Kenyon cells fire, not because APL guards memories: '
+                              'a stronger smell with APL intact spills as far at the same Kenyon-cell share '
+                              '(experiments/apl_sparse.py).'))
         if w.anger:
             # a chart row is a 50 ms spike count, so below about anger 0.4 these read 0 in most chunks: name only the
             # rows actually firing now (the discipline the musty-dopamine line above uses)
@@ -1518,6 +1550,39 @@ def self_check():
     mn9 = max(s.step()['eat'] for _ in range(4))
     assert mn9 >= FEED_HZ and 'taste-peg' in s.explain(0, 0), ('yeast', mn9)
     print(f'yeast at protein hunger 1: MN9 at most {mn9} Hz in 4 steps, pegs {s.rates[s.idx("claw_tpGRN")].mean():.0f} Hz')
+    # APL, the mushroom body's one GABA cell per side: break the loop and one smell floods the Kenyon cells
+    # (experiments/apl_sparse.py). explain() must say which way round it is. It was written to run LAST, so
+    # that the checks above kept the random stream they were measured against; merging auto/2026-12-25 put
+    # the goal-loop and PFL2 blocks after it. It still runs FIRST of the four, which is the position it was
+    # measured in - the two blocks below re-seed both RNGs or build their own Sim, so being after it costs
+    # them nothing, while moving this one would move the Kenyon-cell share it pins.
+    s.command({'cmd': 'scene', 'name': 'roam'})
+    s.world.walking = False
+    s.world.smells[s.world.fly] = 'fruity'
+    for _ in range(10):
+        s.step()
+    on, says = (s.cmds['apl'], s.cmds['kc_share']), s.explain(0, 0)
+    s.command({'cmd': 'lesion_region', 'name': 'apl'})
+    for _ in range(10):
+        s.step()
+    off, broke = (s.cmds['apl'], s.cmds['kc_share']), s.explain(0, 0)
+    s.command({'cmd': 'lesion_region', 'name': 'apl'})                    # released: the loop is back
+    s.command({'cmd': 'lesion_region', 'name': 'mb'})                    # no Kenyon cells: APL has nothing to brake,
+    for _ in range(4):                                                   # and the line must not blame the brake
+        s.step()
+    gone = s.explain(0, 0)
+    s.command({'cmd': 'lesion_region', 'name': 'mb'})
+    s.world.smells.clear()
+    assert on[0] >= 20 and off[0] == 0 and off[1] >= 2 * on[1], ('APL silenced did not flood the KCs', on, off)
+    # the two shares explain() quotes, within a band, like the MBON rows above: a Kenyon-cell share moves with
+    # whatever ran before it (the mote and MBON checks shifted it 2.8 -> 3.0% when they landed in between), so
+    # pin the player-facing sentence against real drift, not against its last digit.
+    assert abs(on[1] - 2.8) <= 0.2 * 2.8 and abs(off[1] - 14.9) <= 0.2 * 14.9, \
+        ('explain() quotes 2.8% -> 14.9% and the game no longer makes them: re-quote both', on, off)
+    assert 'fires back at' in says and 'you have silenced APL' in broke, (says[-300:], broke[-300:])
+    assert 'nothing to brake' in gone and s.cmds['kc_share'] == 0, ('mushroom body lesioned', gone[-200:])
+    print(f'fruity smell: APL {on[0]:.0f} Hz, {on[1]:.1f}% of her Kenyon cells firing; with APL silenced '
+          f'{off[1]:.1f}% ({off[1] / max(on[1], 1e-9):.1f}x), and explain() says so')
     # Does the goal loop CLOSE? The mote circles her at a fixed rate whatever she does (lab.MOTE_SPIN), so its
     # loop cannot. A goal is a fixed MAP bearing, so her own turn should shrink the error until it is inside
     # GOAL_DEAD and then hold. Heading FREE (every block above pinned it), position pinned, so the only thing
@@ -1637,6 +1702,9 @@ def self_check():
         'explain() and the Readme quote figures this build no longer makes', {k: v for k, (v, _) in pinned.items()})
     # LAST, after everything the README quotes: probe() rests the brain and draws, so run anywhere earlier it shifts
     # every figure below it (it moved the complexity pair to 0.24 / 0.13 once already).
+    random.seed(1)                                                    # and seeded here too, like the blocks above:
+    _seed(1)                                                          # merging a branch can put a new check in front
+    s.b.rest()                                                        # of this one, and these figures must not move
     # A loom over the meal UNPLUGS the mouth rather than inhibiting it: CB0553, which carries nearly all of MN9's
     # push on a meal, goes quiet and MN9 with it, through CB0565 (silent on the meal alone). In the same breath
     # DNp01 is far over ESCAPE_HZ, which is why the game shows the race and not a "fear beats food" line: she jumps
