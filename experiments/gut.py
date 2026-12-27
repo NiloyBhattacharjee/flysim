@@ -415,7 +415,7 @@ print(f'\n    THEN THE SHIPPED LOOP: every scene, {len(LOOP_SEEDS)} seeds x {CHU
       f'LabScreen.explain uses: food under her that is not poison or water, MN9 under FEED_HZ, and a crop with\n'
       f'    anything in it. "mouth shut, empty crop" is the same thing with crop 0 - the chunks where the line '
       f'must NOT show.')
-tot = {'line': 0, 'food': 0, 'shut0': 0, 'chunks': 0}
+tot, scene_fire = {'line': 0, 'food': 0, 'shut0': 0, 'chunks': 0}, {}
 for name, _ in SCENES:
     fire = food = shut0 = bites = 0
     for sd in LOOP_SEEDS:
@@ -425,6 +425,7 @@ for name, _ in SCENES:
         shut0 += int((on_food & (a[:, 0] < FEED_HZ) & (a[:, 1] == 0)).sum())
         food += int(on_food.sum())
         bites += int(a[-1, 3])
+    scene_fire[name] = (fire, food, bites)
     tot['line'] += fire
     tot['food'] += food
     tot['shut0'] += shut0
@@ -446,12 +447,41 @@ print('    THE SENTENCE ITSELF, printed from lab.gut_line so the file and the ga
 print(f'\n    DOES SHE STILL EAT HERSELF FULL? The "Full up" mission needs hunger under 0.25 with her mouth '
       f'shut on sugar.\n    An endless sugar pile under her, {CHUNKS:,} chunks, with the gut and with the crop '
       f'held at 0:')
+full = {}
 for label, no_gut in (('with the gut', False), ('crop held at 0', True)):
-    out = []
+    full[label] = out = []
     for sd in LOOP_SEEDS:
         a = play('roam', sd, CHUNKS, endless=True, no_gut=no_gut)
-        к = np.flatnonzero(a[:, 2] < 0.25)
-        out.append((int(a[-1, 3]), float(a[:, 2].min()), int(к[0]) if len(к) else -1))
+        under = np.flatnonzero(a[:, 2] < 0.25)
+        out.append((int(a[-1, 3]), float(a[:, 2].min()), int(under[0]) if len(under) else -1))
     print(f'    {label:15s} bites {"/".join(str(x[0]) for x in out)}, lowest hunger '
           f'{"/".join(f"{x[1]:.2f}" for x in out)}, first chunk under 0.25 '
           f'{"/".join(str(x[2]) if x[2] >= 0 else "never" for x in out)}')
+
+
+# ---- EVERY PUBLISHED NUMBER, PINNED. These run on values already measured above and start no new simulation, so
+# they cannot shift the RNG: the file reads the same with them and without them.
+assert len(ENS_IX) == 79 and [len(b.groups[t]) for t in ENS] == [10, 10, 29, 12, 18], 'the ENS census'
+assert set(annotation(b.ids[ENS_IX], 'known_nt')) == {''}, 'no ENS cell may have a measured transmitter'
+assert int((ens_sign > 0).sum()) == 73 and int((ens_sign < 0).sum()) == 6, 'the published ENS signs'
+assert sum(1 for e in out_e if int(b.post[e]) in mn9_set) == 0, 'ENS -> MN9 must be 0 direct edges'
+assert [len(b.groups[t]) for t in CONTROLS] == [25, 37, 68, 166], 'the control families (JO-FV is 166, not 170)'
+assert a_pass and list(m0.round()) == [68, 62, 59] and list(m150) == [0, 0, 0], '(a) PASS, and its numbers'
+assert not b_pass and (m30 >= 30).all() and int((m45 <= 20).sum()) == 1, '(b) FAILS on two seeds of ENS 45'
+assert drop > 0.5 and mid == [45.0], '(b) is NOT falsified: graded, and with a point at the threshold'
+assert not c_pass and int((hz(ctrl['aPhM1'], 'MN9') < 40).sum()) == 1, '(c) FAILS on one aPhM1 seed'
+assert min(hz(ctrl[t], 'MN9').min() for t in CONTROLS) == 35 >= FEED_HZ, '(c) is NOT falsified'
+assert 0.6 < hz(ctrl['aPhM1'], 'MN9').mean() / m0.mean() < 0.72, 'aPhM1 still costs MN9 about a third'
+assert d_pass and list(spec['DNp01'][0].round()) == [168, 172, 170], '(d) PASS, and the loom is untouched'
+assert not bool((abs(spec['DNp42*'][1] - spec['DNp42*'][0]) <= 0.15 * spec['DNp42*'][0]).all()), \
+    'the game-rate bitter row WOULD fail the same bar - if it stops failing, say so instead of hiding it'
+assert floor['ENS 45 (bar <= 20)'].min() == 6 and floor['ENS 45 (bar <= 20)'].max() == 32, "(b)'s own noise"
+assert (f150 >= FEED_HZ).all() and list(f150) == [64, 64, 66], 'INHIBITORY ENS: the brake is gone'
+assert tot['line'] == 1698 and tot['food'] == 5766 and tot['chunks'] == 28800, 'the shipped-loop counts'
+assert all(scene_fire[n][0] == 0 for n in ('roam', 'obstacles', 'pain', 'frustrate')), 'no meal, no line'
+assert scene_fire['frustrate'][1] > 2000 and scene_fire['frustrate'][2] == 0, \
+    'frustrate is the control that matters: food under her all day, never a bite, so never the line'
+assert all(x[2] >= 0 and x[2] < 240 for x in full['with the gut']), 'she must still be able to eat herself full'
+assert all(x[2] < y[2] for x, y in zip(full['crop held at 0'], full['with the gut'])), 'and the gut must slow it'
+print(f'\n    PASS (a) and (d); FAIL (b) and (c), both as registered and neither falsified. Every figure above '
+      f'is from this one run,\n    and the asserts that pin them have just passed.')
