@@ -49,6 +49,23 @@ SMELL_HZ, SMELL_RANGE, SMELL_MIN = 90, 3.0, 0.06                     # receptor 
 # on their own; FlyWire labels ORNs by the antenna they come from, and their extra ipsilateral output
 # (Gaudry et al. 2013) is already in the wiring, so the model adds no bias of its own.
 ANTENNA = 0.075
+# OVERSHADOWING, A PREDICTION OF THIS MODEL AND NOT ESTABLISHED IN ADULT DROSOPHILA (experiments/overshadow.py).
+# When two smells reach her at once the louder one's Kenyon cells silence the quieter one's through APL feedback
+# (Lin et al. 2014's sparsening loop, which v783 has: KC->APL +116,878 synapse-equivalents, APL->KC -98,654). It
+# runs on the RATIO: musty keeps 4% of its own Kenyon cells beside fruity 90 Hz at musty 30, 50% at musty 90 and
+# 66% at musty 150, so a line only claims it below OVERSHADOW_RATIO.
+# OVERSHADOW_MIN_HZ IS JUSTIFIED BY A MEMORY, NOT BY A CELL COUNT. The cell ladder (musty alone lights 0 Kenyon
+# cells at 10 Hz, 1 at 15, 8 at 20, 23 at 30) says only that cells exist; what the masking branch claims is that
+# there was a MEMORY to lose. Trained alone, musty reaches -0.025/-0.023/-0.023 at 20 Hz - under the registered
+# 0.08 bar of clause (b) in 3/3, so a 20 Hz floor would have been claiming a loss that was not there - against
+# -0.132/-0.135/-0.086 at 30 Hz, which clears it.
+# THE RATIO IS SET BY THE GEOMETRY THE FLOOR NEEDS: with a source under her feet (87.8 Hz) the closest placement
+# that still reaches 30 Hz is 3 cells off (33.1 Hz), whose ratio is 0.377 - at 0.35 the masking branch could not
+# fire at ANY integer placement, which is item 28's lesson. At that placement musty trains to -0.177/-0.181/
+# -0.165 alone and -0.027/-0.024/-0.018 in the mixture. IN THE SHIPPED SCENES ONLY THE QUIET BRANCH EVER SHOWS
+# - see overshadow_line.
+OVERSHADOW_RATIO, OVERSHADOW_MIN_HZ, KC_CELLS = 0.40, 30.0, 5177     # KC_CELLS: v783 Kenyon cells
+DNP32_HZ = 40.0            # the floor innate_line needs; measured reachable, and SPECIFIC, in experiments/dnp32.py
 LEARNED_TURN = 0.12                                                  # how strong a memory must be to steer it
 PEGS = ['claw_tpGRN', 'dorsal_tpGRN']                                # taste-peg GRNs (yeast)
 # object fixation. LC10 visual projection neurons answer to a small moving object; silencing them abolishes a male's
@@ -86,6 +103,9 @@ FOOD = {  # kind -> (taste neuron types, icon, floor colour)
 CHUNK_MS = 50
 FOOD_UNITS = 80             # bites in a food pile (one bite per 50 ms of eating)
 FEED_HZ, ESCAPE_HZ, TOUCH_HZ, PAIN_AVOID = 20, 60, 30, 0.25
+MOUTH_STOPS_HZ = 50         # LPLC2 Hz at which a loom pushes MN9 under FEED_HZ on the game's own 106 Hz meal
+# (experiments/threat_meal.py measures 48 Hz there; on the pilot's held 150 Hz meal it takes 85, which is where the
+# older "about 100 Hz" came from. The ramp passes 50 Hz at chunk 2 of 8; DNp01 is over ESCAPE_HZ at chunk 1, 12/12.)
 # It jumps when the escape neuron's mean over the last ESCAPE_MS (two 50 ms chunks: 6 spikes) reaches ESCAPE_HZ. A
 # readout rule picked from a pilot, not a property of the giant fiber (in real flies the timing of its spikes, not a
 # rate held for 100 ms, selects the short takeoff: von Reyn et al. 2014), and it adds 50 ms of latency. Over one chunk (3 spikes) Poisson flicker crossed it: a heat lamp beside it
@@ -169,6 +189,25 @@ THIRST_START, THIRST_RISE, THIRST_PER_SIP = 0.3, HUNGER_RISE / 3, 0.01
 # protein hunger (a rule, like hunger): it scales only the taste pegs, 40 Hz sated to 80 Hz deprived (kept <= 80:
 # past that the pegs alone drive MN9 less, experiments/yeast.py). Rises over ~8 minutes, falls per yeast bite.
 PROTEIN_START, PROTEIN_RISE, PROTEIN_PER_BITE = 0.5, HUNGER_RISE / 4, 0.01
+# the gut. Olds & Xu 2014 (eLife 3:e04402) move a fly's food intake about sixfold by changing the activity of its
+# posterior enteric neurons. ENS1-5 are FlyWire's 79 enteric sensory cells on the pharyngeal nerve; MATCHING THEM TO
+# OLDS & XU'S PENs IS BY ANATOMY AND NOT SHOWN (the paper's are a subset defined by a driver line). The crop is A
+# LABELLED RULE like hunger: it fills a bite at a time and empties over CROP_EMPTY, and a full crop drives all 79 at
+# GUT_HZ. Everything after that is wiring - ENS makes 0 synapses onto MN9 and reaches it in three hops, through
+# CB0219/CB0022 onto MN9's go-cell CB0553 - and it is what stops the meal: at the game's 106 Hz sugar MN9 goes
+# 68/62/59 Hz with the gut off to 0/0/0 at 150 Hz of it, crossing FEED_HZ around 45 (experiments/gut.py).
+# THE SIGN IS A PREDICTION. No ENS cell has a known_nt; 73 of the 79 are excitatory on a low-confidence monoamine
+# call (mean 0.56). Made inhibitory instead, the brake is GONE (MN9 64/64/66 at 150 Hz), so this whole rule rests on
+# an unmeasured sign and gut_line says so to the player.
+ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
+# The rate is GUT_HZ x crop SQUARED: what a stretch receptor reports is distension, and a crop with a little in it
+# is not distended. CROP_BITES and CROP_EMPTY are a CALIBRATION KNOB set by how a meal should feel, not by biology:
+# they fix how much solid eating it takes to put MN9 under FEED_HZ (about 90-100 bites, crop ~0.55, ENS ~45 Hz) and
+# how fast she can keep eating after that (CROP_EMPTY x CROP_BITES = 0.2 bites a chunk). Measured against the
+# shipped loop in experiments/gut.py: on an endless pile she still eats herself full (hunger under 0.25 by chunk
+# 153-164, against 114-128 with the crop held at 0), and the gut line below shows in 1,698 of 28,800 loop chunks.
+GUT_HZ, CROP_BITES, CROP_EMPTY = STIM_HZ, 2 * FOOD_UNITS, 1 / 800
+SENSOR_TYPES += ENS                     # the gut is a sense: live_start has to wire it like any other receptor
 # LB3c 30 (not 60): alone it gives MN9 0-3 Hz, so the pegs decide; with pegs 40 it hovers at FEED_HZ (13-20), with
 # pegs 80 it eats (32-45). At LB3c 60 the fly ate yeast as hard sated as starved (35-47 vs 41-52).
 YEAST_HZ = {'LB3c': 30, 'claw_tpGRN': 40, 'dorsal_tpGRN': 40}
@@ -237,6 +276,7 @@ class World:
         self.escaped = 0
         self.run_prev = self.run_100 = 0.0   # escape neuron: last chunk's rate, and its mean over ESCAPE_MS (the meters)
         self.eaten = 0
+        self.crop = 0.0            # how full its crop is, 0..1: a bite fills 1/CROP_BITES of it (see ENS)
         self.probing = False
         self.motor = None          # 'back' (MDN) or 'fwd' (DNp09) while a walking command neuron fires
         self.turning = None        # 'left' / 'right' while one DNa02 outfires the other
@@ -382,13 +422,25 @@ class World:
             d = self.male_dist()
             for t in MALE_SMELLS:
                 rates[t] = SMELL_HZ * math.exp(-d / SMELL_RANGE)
-        sleepy = AROUSAL_ASLEEP if self.asleep else 1 - 0.4 * min(1.0, max(0.0, self.pressure - 1.0))
-        out = {t: hz * sleepy for t, hz in rates.items()}
+        out = {t: hz * self.arousal() for t, hz in rates.items()}
+        if self.crop:                             # a full crop is tonic too, and it is still full while she sleeps
+            for t in ENS:
+                out[t] = self.gut_hz()
         if not self.mated:                        # mating status is tonic, not a sense: arousal doesn't scale it
             out[SAG] = SAG_HZ
         if self.anger:                            # aggressive arousal is a rule and tonic too (see ANGER_SECONDS)
             out[PC1D] = PC1D_HZ * self.anger
         return out
+
+    def arousal(self):
+        """What fraction of a sense's rate reaches the brain now: 1 awake and rested, AROUSAL_ASLEEP asleep, less
+        under sleep pressure. senses() scales every rate by this, so anything that reports a receptor rate in Hz
+        (smell_pair, and every threshold calibrated against it) has to multiply by it too."""
+        return AROUSAL_ASLEEP if self.asleep else 1 - 0.4 * min(1.0, max(0.0, self.pressure - 1.0))
+    def gut_hz(self):
+        """How hard a crop this full drives the 79 ENS cells (a LABELLED RULE: see ENS). Squared, because what a
+        stretch receptor reports is distension and a crop with a little in it is not distended."""
+        return GUT_HZ * self.crop ** 2
 
     def mote_sides(self):
         """How hard the mote drives each eye's LC10d (left, right), 0..1, from its bearing alone (see MOTE_TYPE: a
@@ -454,6 +506,14 @@ class World:
         at = lambda ax, ay, o: max((math.exp(-math.hypot(x - ax, y - ay) / SMELL_RANGE) for x, y in self.odor_spots(o)),
                                    default=0.0)
         return {o: (at(fx + lx, fy + ly, o), at(fx - lx, fy - ly, o)) for o in self.odor_levels()}
+
+    def smell_pair(self, ratio=OVERSHADOW_RATIO):
+        """The two loudest smells at her antennae, each as the louder antenna's own receptor rate (see
+        smell_pair; None unless the quieter one is at or below `ratio` of the louder). Scaled by arousal() like
+        every other rate senses() hands the brain, so OVERSHADOW_MIN_HZ is read on the receptors' scale: asleep
+        on sugar the teaching signal is still on, and the Hz this prints is the Hz the ORNs actually get."""
+        a = self.arousal()
+        return smell_pair({o: max(lr) * a for o, lr in self.odor_sides().items()}, ratio)
 
     def odor_source(self, odor):
         fx, fy = self.fly
@@ -524,6 +584,7 @@ class World:
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
         self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
+        self.crop = max(0.0, self.crop - CROP_EMPTY)     # the crop empties while she walks (a rule, like hunger)
         self.anger = max(0.0, self.anger - CHUNK_MS / 1000 / ANGER_SECONDS)
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
@@ -632,6 +693,7 @@ class World:
                 self.thirst = max(0.0, self.thirst - THIRST_PER_SIP)
             else:
                 self.eaten += 1                          # bites only: sips don't count toward "Feed the fly"
+                self.crop = min(1.0, self.crop + 1 / CROP_BITES)     # and the bite goes into its crop (see ENS)
                 if self.items[p][0] == 'yeast':
                     self.protein_hunger = max(0.0, self.protein_hunger - PROTEIN_PER_BITE)
                 else:
@@ -1031,6 +1093,16 @@ class Arena(Widget):
         return out
 
 
+def smell_pair(levels, ratio=OVERSHADOW_RATIO):
+    """The two loudest smells reaching her now, in receptor Hz: (loud, loud Hz, quiet, quiet Hz) - or None if
+    fewer than two reach her, or the quieter one is not far enough below the louder one for the masking measured
+    in experiments/overshadow.py to apply (see OVERSHADOW_RATIO, which `ratio` defaults to)."""
+    lv = sorted(levels.items(), key=lambda kv: -kv[1])
+    if len(lv) < 2 or lv[1][1] > ratio * lv[0][1]:
+        return None
+    return lv[0][0], SMELL_HZ * lv[0][1], lv[1][0], SMELL_HZ * lv[1][1]
+
+
 def spark(values, top):
     bars = ' ▁▂▃▄▅▆▇█'
     top = max(top, 1e-9)
@@ -1067,6 +1139,160 @@ SCENE_NOTE = {
              'Run the scene again: its mushroom body remembers, and it turns away from the musty smell.',
 }
 TOOLS = [('rock', 'rock'), ('glass', 'glass'), ('sugar', 'sugar'), ('bitter', 'poison'), ('erase', 'erase')]
+
+
+def overshadow_line(loud, loud_hz, quiet, quiet_hz):
+    """What the screen says when two smells reach her at once, at a lopsided ratio, while a teaching signal is on.
+
+    MEASURED BEFORE IT SHIPPED (experiments/overshadow.py, section (e)): of the eight shipped scenes only 'feast'
+    can ever put two smells on her antennae at once. 'learn' has both a musty poison and a fruity sugar in it, but
+    the two piles are 25 cells apart and SMELL_RANGE is 3.0, so NOT ONE of the 1,248 cells she could stand on
+    smells both - that scene can never show this line. In 'feast', over 6 seeds x 1200 chunks of the shipped loop,
+    two smells reach her in 1,059 chunks of 7,200, the ratio is at or below OVERSHADOW_RATIO in 524 of them, and
+    the teaching signal is on in 453 of those - which is when this line shows, 6.3% of that scene.
+
+    AND IN EVERY ONE OF THOSE 453 THE QUIET SMELL IS UNDER OVERSHADOW_MIN_HZ (5.8-22.9 Hz, median 10, against a
+    loud 56-88, measured over those 453 and not over the 524). At 10 Hz the quiet smell lights 0 Kenyon cells
+    ON ITS OWN if it is musty and 2 if it is fruity,
+    so in the shipped scenes there is next to nothing for the loud smell to take and the quiet branch below is
+    the only one a player sees without placing the two sources by hand 3 cells apart. The two odours do NOT share
+    one threshold - fruity has 290 receptor cells to musty's 209 and lights 0 / 2 / 7 / 25 Kenyon cells alone at
+    5 / 10 / 15 / 20 Hz against musty's 0 / 0 / 1 / 8 - so the quiet branch says "down at her threshold" with
+    both ladders in it, and not "none", which would be false whenever fruity is the quiet one. Measured both ways
+    round: at the median shipped pair (10 Hz against 64) the quiet smell trains to +0.00 either way, while the
+    loud one takes -0.66/-0.64/-0.65 (fruity loud) or -0.76/-0.73/-0.72 (musty loud). That is why this line
+    carries the reason and not just the claim: the
+    conclusion ("only the louder smell is learned") is the same either way, but at game distances it is her
+    Kenyon-cell threshold doing it, not APL. The masking branch is the registered prediction; the threshold branch
+    is what the shipped game shows. Both are measured, neither is dressed as the other.
+
+    THE MASKING BRANCH CARRIES BOTH LADDERS, because either odour can be the quiet one and every figure the
+    registered clauses rest on is musty-alone. Beside a 90 Hz background of the other smell, musty 30 Hz keeps
+    1 of its own 23 Kenyon cells and fruity 30 Hz keeps 10 of its own 82; trained alone they reach
+    -0.132/-0.135/-0.086 and -0.222/-0.234/-0.203, and in that mixture -0.008/-0.008/-0.012 and
+    -0.053/-0.052/-0.055 - 6-14% of the alone value for musty and 22-27% for fruity, per seed, not a
+    round "quarter": seed 3 of the fruity arm is 27.1%."""
+    why = (f'and here it is NOT the overshadowing prediction doing it: at {quiet_hz:.0f} Hz the {quiet} smell is '
+           f'down at her Kenyon-cell threshold - alone, musty lights 0 of her {KC_CELLS:,} Kenyon cells at '
+           f'10 Hz, 8 at 20, 17 at 25, and fruity 2, 25, 59 - and at 20 Hz musty alone trains to only -0.02, '
+           f'under the 0.08 the prediction needed. Below {OVERSHADOW_MIN_HZ:.0f} Hz the prediction is not '
+           f'claimed, and between 20 and 30 Hz the memory it would take is not measured'
+           if quiet_hz < OVERSHADOW_MIN_HZ else
+           f'- a PREDICTION of this model, not established in real flies: at {quiet_hz:.0f} Hz the {quiet} smell '
+           f'does have Kenyon cells of its own and the louder smell takes them. Measured both ways round at 30 Hz '
+           f'beside a 90 Hz background: musty keeps 1 of its own 23 Kenyon cells and fruity 10 of its own 82, '
+           f'and each then learns a fraction of what it learns alone - musty 6-14%, fruity 22-27%')
+    return (f'[{GREEN}]The two loudest smells reaching it are lopsided ({loud} {loud_hz:.0f} Hz, {quiet} '
+            f'{quiet_hz:.0f} Hz) and only the louder of them is being learned[/] [{DIM}]{why} '
+            f'(experiments/overshadow.py).[/]')
+
+
+def threat_line(eat, loom_drive):
+    """What the screen says when a shadow is over her while her feet are on food - the whole of the 'threat' scene.
+    `loom_drive` is the RULE's own drive on her looming cells at the shadow's current level (STIM_HZ x World.loom,
+    so 18.8 Hz at the first step of the ramp). That is the scale MOUTH_STOPS_HZ is measured on, and the two have to
+    match: the earlier version printed hist['shadow'][-1] instead, the measured max over the 210 LPLC2 cells, which
+    reads 80-100 Hz at that same first rung - so the line announced a number above its own threshold while saying
+    the mouth was still going, in 27 of 65 showings - and reads 0 whenever react() made the shadow after senses()
+    had already been read.
+
+    There used to be a "Fear beats food: the threat shuts down the urge to eat" line here, and it was wrong on
+    screen. Measured over 12 seeds x 1200 chunks of this scene as it ships (experiments/threat_meal.py): shadow +
+    food under her comes up in 65 chunks, she is still eating in 57 of them, and of the 8 where her mouth was
+    quiet, 3 were just as quiet when the same run was replayed with the shadow taken out, none saw more than 19 Hz
+    of loom - where her mouth still runs at ~51 Hz - and 2 had no loom drive at all. MN9 is 2 cells read over 50 ms,
+    so one spike reads 20 Hz, an empty chunk reads 0, and `eat < FEED_HZ` therefore means exactly `eat == 0`: the
+    quiet branch below can only ever print 0 Hz, and it says so rather than calling it one spike. There is a real
+    veto in the wiring, but it needs MOUTH_STOPS_HZ of LPLC2 and DNp01 is over ESCAPE_HZ at 37.5, chunk 1 of the
+    8-step ramp, before the mouth gets there: she jumps first, every time."""
+    head = (f'Food is winning: its mouth is still going ({eat:.0f} Hz) with the shadow over it'
+            if eat >= FEED_HZ else
+            f'Its mouth is silent for this instant ({eat:.0f} Hz): not one spike in {CHUNK_MS} ms, since one spike '
+            f'from its two MN9 cells would already read {FEED_HZ} Hz')
+    return (f'[{BLOOD}]{head}. The shadow is driving its looming cells at {loom_drive:.0f} Hz; the mouth only '
+            f'stops past about {MOUTH_STOPS_HZ} Hz of them, and its escape neuron is over its own threshold at '
+            '37.5. What ends this meal is the jump.[/]')
+
+
+def innate_line(dnp32, musty_hz):
+    """What the screen says when a musty smell has DNp32 going: the one descending neuron measured here that the
+    mushroom body does not reach.
+
+    WHAT DNp32 DOES TO THE BODY IS UNKNOWN - and the reason is the missing ventral nerve cord, NOT a missing
+    output. Inside the brain this cell is well traced: its two cells make 1,429 output edges onto 1,374 distinct
+    cells, +2,157 excitatory synapse-equivalents, including 72 DN* and 36 AN_* target types. An earlier version
+    of this docstring said it had "no traced output", which was false. v783 simply stops at the neck, so what it
+    does to the BODY is unknown, and this line says "a line its memory cannot touch" and NEVER a behaviour - not
+    avoidance, not a turn, not escape. It carries NO DIRECTION either: musty on the left antenna gives L54/R29
+    and on the right L62/R26, so the bias LEANS the same way whichever antenna (and is 39% larger for a smell on
+    the FAR antenna). The RATES are not the same - 54 Hz one way, 62 the other, a change a player can make by
+    moving the source - which is why the line claims only that it cannot say which side (experiments/dnp32.py).
+
+    THE REGISTERED LESION CLAUSE FAILED. "Silencing all KCs and all MBONs changes DNp32 by < 3 Hz in 3/3" came
+    out at 3.0 Hz in one seed of three for each, so clause (b) of experiments/dnp32.py is a FAIL and is left as
+    one. What this line rests on is the paired arm that is not registered. Over 20 seeds x 1 s the two lesions
+    move this cell +0.85 and +0.60 Hz against a null - the 77,529 optic cells that do not fire under musty IN
+    THE 3 x 1 s WINDOW THEY ARE PICKED IN, 8 of which do fire somewhere in those 20 seeds - of exactly 0.00 Hz
+    in all 20, so at 1 s those are real deterministic effects, small ones. At 10 s the sign does not survive a
+    fresh block of seeds (KC* -0.18 on seeds 1-6, +0.18 on seeds 7-12) and the null drifts 0.13 Hz itself as a
+    block mean (0.8 Hz in its worst single seed), so the 10 s figure is published as a BOUND, |effect| <= 0.4
+    Hz, and never as a signed estimate. (An earlier version of this docstring called a lesion of ALL 77,530
+    optic cells a sham "with no path to it". That was false: one of them fires under musty and another
+    synapses onto DNp32, and that one firing cell carried the whole of the old sham's +0.55/-0.37 Hz. That one
+    cell is also the activity-matched control, and the awkward one: 0 synapses onto DNp32 and 32 spikes/s
+    removed move this cell +0.55 Hz, 65% of what the whole Kenyon family's 2,922 spikes/s does, which is about
+    60x more per spike.) The functional test that did pass is clause
+    (c): 20 punishments that take musty's odor_value to -0.93 move DNp32 by 1 Hz, and the same 20 with
+    reward=1.0 move it as much with the opposite memory, so even that is warm-up. BUT (c) IS A WEAKER
+    PERTURBATION THAN (b), NOT A PROOF THAT (b)'S ANATOMY DOES NOT MATTER - this docstring used to have that
+    backwards. Learning here lives at the 62,261 KC->MBON synapses and NONE of them land on DNp32, so it can
+    reach this cell only through the MBONs, and only by depressing those synapses to a floor of 10% of w0;
+    removing MBON drive outright, which is (b), is the ceiling of that whole pathway. The 0.1% of synaptic
+    weight is ANATOMY, and a tiny synapse count can still matter functionally.
+
+    MEASURED BEFORE IT SHIPPED (experiments/dnp32.py): over 3 shipped scenes x 3 seeds x 1,200 chunks, DNp32's
+    busier cell - which is what b.type_rate gives this function - reaches DNP32_HZ in 148 of the 1,573 chunks
+    with any musty on her antennae and in 0 of the 9,227 with none. THAT SPECIFICITY IS SCOPED TO SENSOR_TYPES,
+    not to the cell: every non-musty type in that set driven at once at 150 Hz reaches 25 Hz and fruity+vinegar
+    28, but CO2 (ORN_V), which SENSOR_TYPES does not contain, reaches 40 - exactly DNP32_HZ. If CO2 is ever
+    wired into the game, this gate stops being musty-specific. AS SHIPPED the other five scenes have no musty
+    source at all, so the line cannot show in them - but the poison brush (TOOLS) paints bitter and ODOR_OF
+    makes bitter smell musty, so a player can put a musty source, and this line, into any scene.
+    THE Hz IS QUANTISED TO 20. It comes off one CHUNK_MS step, so every value it can print is a MULTIPLE OF 20:
+    the gate is 2 spikes in 50 ms, and the line prints that spike count beside the rate. At the shipped dose all
+    10,800 loop chunks measured in dnp32.py land in 0..80, but 80 is no ceiling of this readout - fastbrain's
+    2.2 ms refractory leaves room for about 22 spikes in a 50 ms chunk, which would print 440 Hz.
+    WHY THE LINE SAYS "not musty alone": that is ANATOMY, not a measured excess. 2,653 edges reach this cell and
+    most are not olfactory, so the rate is whatever everything reaching it does. Dose-matched, the loop shows no
+    excess the test could see - the 36 chunks at musty 55-66 Hz average 51.1 Hz against 52.7 Hz for musty 60 Hz
+    alone from rest - BUT THAT IS A WEAK TEST AND NOT "none": n = 36, sd 13.0 Hz, 95% CI -5.8..+2.7 Hz, so the
+    smallest excess it could have found is about 6.1 Hz. The loop's 80 Hz peak is no evidence of extra drive
+    either: it is 4 spikes in 50 ms, and the most seen in those chunks - reached in 3 of the 1,573 with musty on
+    her antennae - not a ceiling. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges
+    and MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto
+    it."""
+    return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz - '
+            f'{dnp32 * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, which is all the resolution there '
+            f'is - with musty {musty_hz:.0f} Hz at its antennae. All {KC_CELLS:,} Kenyon cells and all 96 MBONs '
+            f'are 0.1% of that cell\'s input, and 20 punishments move it by 1 Hz. That Hz is its busier cell '
+            f'under everything reaching it this instant, not musty alone. It leans the same way whichever '
+            f'antenna the smell is on, so it cannot say which side the smell came from, and what it does to the '
+            f'body is unknown: this connectome stops at the neck.[/]')
+def gut_line(crop, gut_hz, eat):
+    """What the screen says when food is under her and her gut has taken her mouth below FEED_HZ.
+
+    THE CAVEATS COME FIRST AND THEY SHIP IN THIS STRING. Crop fullness -> an ENS rate is a LABELLED RULE this
+    project invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014
+    recorded from is BY ANATOMY AND NOT SHOWN; and no ENS cell has a measured transmitter, so the sign that
+    makes this work at all is a prediction - made inhibitory instead, the brake disappears. What is wiring is
+    everything after the ENS cells: 0 synapses onto MN9, three hops through CB0219/CB0022 onto CB0553.
+    MEASURED REACHABLE BEFORE IT SHIPPED (experiments/gut.py, the game-side arm): counted over the real loop."""
+    return (f'[{AMBER}]Its crop is {100 * crop:.0f}% full and its gut is telling its brain so: '
+            f'{gut_hz:.0f} Hz on 79 enteric sensory cells, and its feeding motor neuron is down to '
+            f'{eat:.0f} Hz, under the {FEED_HZ:.0f} it needs to bite. It stops because the wiring says stop - '
+            f'those cells make no synapse onto the mouth and reach it three hops away. How full the crop is is '
+            f'a rule this game invents; so is calling them a gut, and their sign is a guess the connectome '
+            f'has not measured.[/]')
 
 
 class LabScreen(Screen):
@@ -1214,7 +1440,7 @@ class LabScreen(Screen):
         if 'escape' in events:
             self.flash = f'[b {VOID}]It ran! Its escape neuron fired at {run:.0f} Hz and it jumped clear of the shadow.[/]'
         self.paint_boxes(eat, w.run_100)                 # RUN: the 100 ms mean the jump is decided on
-        self.query_one('#why', Static).update(self.explain(eat, run))
+        self.query_one('#why', Static).update(self.explain(eat, run, b.type_rate(rates, 'DNp32')))
         self.draw_signals(int((rates > 0).sum()))
         self.draw_memory()
         self.slow += 0.2 * (max(1.0, spent / (CHUNK_MS / 1000)) - self.slow)
@@ -1234,11 +1460,12 @@ class LabScreen(Screen):
         f = self.world.frustration
         box('#frus', f >= 0.2, f'{100 * f:3.0f}%', f, YELLOW, '')
 
-    def explain(self, eat, run):
+    def explain(self, eat, run, dnp32=0.0):
         w = self.world
         tastes = w.contact()
+        threat = w.shadow is not None and bool({'sugar', 'salt'} & set(tastes))
         lines = [f'[b]It is {w.doing}.[/]']
-        if w.shadow is not None:
+        if w.shadow is not None and not threat:          # threat_line says it better when there is food under her
             lines.append('A shadow is coming at it: its looming detectors fire and drive the escape neuron.')
         if tastes:
             lines.append(f'Its feet touch [b]{" and ".join(tastes)}[/].')
@@ -1251,8 +1478,10 @@ class LabScreen(Screen):
             lines.append(f'[{YELLOW}]It is frustrated ({100 * w.frustration:.0f}%): restless, and tastes matter less to it.[/]')
         if 'bitter' in tastes and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
-        if w.shadow is not None and ('sugar' in tastes or 'salt' in tastes) and eat < FEED_HZ:
-            lines.append(f'[{BLOOD}]Fear beats food: the threat shuts down the urge to eat.[/]')
+        if threat:
+            lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
+        if w.crop and 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ:
+            lines.append(gut_line(w.crop, w.gut_hz(), eat))   # the gut, not a counter, shut the mouth: see gut_line
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')
         if self.hurt >= 0.2:
@@ -1264,7 +1493,13 @@ class LabScreen(Screen):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means pain, so it turns away before touching anything.[/]')
         elif w.doing.startswith('following the'):
             lines.append(f'[b {GREEN}]It remembers: it learned that smell means food, so it heads toward it.[/]')
+        musty_hz = SMELL_HZ * max(w.odor_sides().get('musty', (0.0,))) * w.arousal()   # receptor Hz, as senses()
+        if musty_hz > 0 and dnp32 >= DNP32_HZ:        # the innate arm, beside the memory: see innate_line
+            lines.append(innate_line(dnp32, musty_hz))
         reward, punish = self.teach
+        pair = w.smell_pair()
+        if pair and (reward or punish):     # two smells, lopsided, and the dopamine is on: see overshadow_line
+            lines.append(overshadow_line(*pair))
         if punish:
             lines.append(f'[{RED}]Punishment dopamine fires: it is learning that the smell around it means pain.[/]')
         elif reward and w.odor_levels():
@@ -1421,6 +1656,20 @@ def check():
         w.react(0, 0)
         scares += (w.shadow == 0)
     assert scares >= 3, 'keep scaring: the shadow keeps coming back'
+    # what the screen says about a shadow over food - the whole of the 'threat' scene, so it is pinned here. Both
+    # branches, through explain() itself (a LabScreen needs no terminal for this: it reads the world and the hist).
+    w.scene('threat')
+    scr = LabScreen.__new__(LabScreen)
+    scr.world, scr.joy, scr.hurt, scr.flash, scr.teach = w, 0.0, 0.0, '', (0.0, 0.0)
+    scr.hist, scr.scene_note = {'shadow': deque([0.0, 19.0])}, SCENE_NOTE['threat']
+    w.scare()
+    # the 19 Hz below is not a fixture: scare() puts the shadow at level 0, so the rule's own drive is
+    # STIM_HZ x 1/8 = 18.8 Hz, the ramp's first rung and the same scale as MOUTH_STOPS_HZ.
+    eating, quiet = scr.explain(100.0, 0.0), scr.explain(0.0, 0.0)
+    assert STIM_HZ * w.loom() == 18.75 and 'Food is winning' in eating and 'still going (100 Hz)' in eating, eating
+    assert 'driving its looming cells at 19 Hz' in eating, eating
+    assert 'silent for this instant (0 Hz)' in quiet and 'not one spike' in quiet, quiet
+    assert f'past about {MOUTH_STOPS_HZ} Hz' in eating and 'A shadow is coming at it' not in eating, eating
     w.reset()
     moved = sum(w.step() and w.doing == 'walking' for _ in range(5))
     assert moved >= 3 and len(w.trail) >= 3, 'it walks on its own and leaves a trail'
@@ -1530,6 +1779,77 @@ def check():
     assert abs(w.mote_sides()[0] - w.mote_sides()[1]) < 1e-9, w.mote_sides()
     w.react(0, 0)
     assert w.mote == MOTE_SPIN * CHUNK_MS / 1000, 'the mote moves (it circles her)'
+    # overshadowing: both branches of overshadow_line, through explain() itself, and the cases it must NOT fire in.
+    # New blocks go at the END of check() so nothing above moves (its figures are quoted in the README).
+    w.reset()
+    w.hunger, w.thirst, w.asleep, w.pressure = HUNGER_START, THIRST_START, False, 0.2
+    fx, fy = w.fly
+    w.place(fx, fy, 'sugar')                                     # under her feet: fruity at the full SMELL_HZ
+    assert w.smell_pair() is None, 'one smell is not a pair'
+    scr = LabScreen.__new__(LabScreen)
+    scr.world, scr.joy, scr.hurt, scr.flash, scr.teach = w, 0.0, 0.0, '', w.teaching()
+    scr.hist, scr.scene_note = {}, SCENE_NOTE['feast']
+    assert scr.teach == (1.0, 0.0), 'her feet are on sugar, so the reward teaching signal is on'
+    w.place(fx + 1, fy, 'bitter')                                # 1 cell off: musty 64.4 Hz, ratio 0.73 - no line
+    assert w.smell_pair() is None, 'two smells, but not lopsided: the gate is a gate'
+    assert 'louder of them' not in scr.explain(100.0, 0.0), 'and no line without the gate'
+    w.place(fx + 1, fy, 'erase')
+    w.place(fx + 3, fy, 'bitter')                                # 3 cells off: musty at 87.8 x exp(-3/3) = 33.1 Hz,
+    loud, loud_hz, quiet, quiet_hz = w.smell_pair()              # the CLOSEST placement over OVERSHADOW_MIN_HZ
+    assert (loud, quiet) == ('fruity', 'musty') and quiet_hz / loud_hz <= OVERSHADOW_RATIO, w.smell_pair()
+    assert quiet_hz >= OVERSHADOW_MIN_HZ, (quiet_hz, 'the masking branch needs a memory to take')
+    masked = scr.explain(100.0, 0.0)
+    assert 'only the louder of them is being learned' in masked and 'PREDICTION of this model' in masked, masked
+    assert 'musty keeps 1 of its own 23' in masked and 'fruity 10 of its own 82' in masked, masked
+    assert 'Kenyon-cell threshold' not in masked, masked
+    scr.teach = (0.0, 0.0)                                       # no dopamine: nothing is being learned, so no line
+    assert 'only the louder' not in scr.explain(100.0, 0.0), 'the line needs a teaching signal'
+    scr.teach = w.teaching()
+    w.place(fx + 3, fy, 'erase')
+    w.place(fx + 8, fy, 'bitter')                                # 8 cells off: musty 6.3 Hz, no Kenyon cells at all
+    assert w.smell_pair()[3] < OVERSHADOW_MIN_HZ, w.smell_pair()
+    thin = scr.explain(100.0, 0.0)
+    assert 'NOT the overshadowing prediction doing it' in thin and 'Kenyon-cell threshold' in thin, thin
+    assert f'0 of her {KC_CELLS:,} Kenyon cells at 10 Hz, 8 at 20, 17 at 25' in thin, thin
+    assert 'fruity 2, 25, 59' in thin and 'PREDICTION of this model' not in thin, thin
+    # the 20-30 Hz band is reachable (nine placements) and the trained-alone value in it was never measured,
+    # so the branch must say so rather than claim there is nothing there to teach.
+    assert 'between 20 and 30 Hz the memory it would take is not measured' in thin, thin
+    assert 'of its own 23' not in thin, 'the masking branch must not claim cells that are not there'
+    # THE OTHER DIRECTION, musty loud and fruity quiet: the masking branch fires for either odour, so pin both.
+    w.place(fx + 8, fy, 'erase')
+    w.place(fx, fy, 'bitter')                                    # poison under her feet now, sugar 3 cells off
+    w.place(fx + 3, fy, 'sugar')
+    scr.teach = w.teaching()
+    assert scr.teach == (0.0, 1.0), 'her feet are on poison, so the punishment teaching signal is on'
+    rev = w.smell_pair()
+    assert (rev[0], rev[2]) == ('musty', 'fruity') and rev[3] >= OVERSHADOW_MIN_HZ, rev
+    both = scr.explain(0.0, 0.0)
+    assert 'fruity smell does have Kenyon cells of its own' in both and 'musty keeps 1' in both, both
+    # arousal: senses() scales every rate, so smell_pair has to as well or the floor is read on the wrong scale
+    w.asleep = True
+    assert w.teaching() == (0.0, 1.0) and w.smell_pair() is not None, 'asleep on poison still teaches'
+    assert abs(w.smell_pair()[3] - rev[3] * AROUSAL_ASLEEP) < 1e-9, (w.smell_pair(), 'asleep drives at 30%')
+    assert w.smell_pair()[3] < OVERSHADOW_MIN_HZ, 'so asleep it takes the threshold branch, not the masking one'
+    assert 'Kenyon-cell threshold' in scr.explain(0.0, 0.0), scr.explain(0.0, 0.0)
+    # DNp32, the innate line: it shows only with musty on her AND the cell over DNP32_HZ, and says neither
+    # a behaviour nor a side. Measured reachable (148 of 1,573 musty chunks, 0 of 9,227 without) in dnp32.py.
+    w.asleep = False
+    innate = scr.explain(0.0, 0.0, DNP32_HZ)
+    assert 'a line its memory cannot touch' in innate and 'stops at the neck' in innate, innate
+    # the caveats have to be in the STRING a player reads, not only in innate_line's docstring
+    assert 'busier cell under everything reaching it this instant, not musty alone' in innate, innate
+    assert 'leans the same way' in innate and 'cannot say which side' in innate, innate
+    assert 'spikes in this 50 ms step' in innate, 'the shipped Hz is quantised to 20: say so, it is 2 spikes'
+    # the one property this whole readout hangs on: v783 stops at the neck, so no behaviour may be implied.
+    # ON innate_line's OWN STRING, not on explain()'s whole output: explain() legitimately says "turns away"
+    # for the LEARNED-memory line above, so the ban only passed here by luck of which branches were live.
+    _innate = innate_line(DNP32_HZ, SMELL_HZ)
+    assert not any(x in _innate.lower() for x in ('avoid', 'escape', 'flee', 'turn', 'reject')), _innate
+    assert 'DNp32' not in scr.explain(0.0, 0.0, DNP32_HZ - 1), 'under the floor it must not show'
+    w.place(fx, fy, 'erase')
+    w.place(fx + 3, fy, 'erase')
+    assert not w.odor_levels() and 'DNp32' not in scr.explain(0.0, 0.0, 150.0), 'no musty, no line, at any rate'
     print('lab world OK')
 
 
