@@ -1229,15 +1229,19 @@ def innate_line(dnp32, musty_hz):
     wired into the game, this gate stops being musty-specific. AS SHIPPED the other five scenes have no musty
     source at all, so the line cannot show in them - but the poison brush (TOOLS) paints bitter and ODOR_OF
     makes bitter smell musty, so a player can put a musty source, and this line, into any scene.
-    THE Hz IS QUANTISED TO 20. It comes off one CHUNK_MS step, so the only values this can print are 0, 20, 40,
-    60 and 80: the gate is 2 spikes in 50 ms, and the line prints that spike count beside the rate.
+    THE Hz IS QUANTISED TO 20. It comes off one CHUNK_MS step, so every value it can print is a MULTIPLE OF 20:
+    the gate is 2 spikes in 50 ms, and the line prints that spike count beside the rate. At the shipped dose all
+    10,800 loop chunks measured in dnp32.py land in 0..80, but 80 is no ceiling of this readout - fastbrain's
+    2.2 ms refractory leaves room for about 22 spikes in a 50 ms chunk, which would print 440 Hz.
     WHY THE LINE SAYS "not musty alone": that is ANATOMY, not a measured excess. 2,653 edges reach this cell and
     most are not olfactory, so the rate is whatever everything reaching it does. Dose-matched, the loop shows no
     excess the test could see - the 36 chunks at musty 55-66 Hz average 51.1 Hz against 52.7 Hz for musty 60 Hz
     alone from rest - BUT THAT IS A WEAK TEST AND NOT "none": n = 36, sd 13.0 Hz, 95% CI -5.8..+2.7 Hz, so the
     smallest excess it could have found is about 6.1 Hz. The loop's 80 Hz peak is no evidence of extra drive
-    either: it is 4 spikes in 50 ms, the quantisation ceiling of this readout, reached in 3 of 1,573 chunks. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges and
-    MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto it."""
+    either: it is 4 spikes in 50 ms, and the most seen in those chunks - reached in 3 of the 1,573 with musty on
+    her antennae - not a ceiling. The wiring behind the memory claim: KC* -> DNp32 is +3 synapses over 3 edges
+    and MBON* -> DNp32 +6 over 13, against 6,602 excitatory and -3,064 inhibitory over the 2,653 edges onto
+    it."""
     return (f'[#c8b84a]That musty smell is also on a line its memory cannot touch: DNp32 at {dnp32:.0f} Hz - '
             f'{dnp32 * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, which is all the resolution there '
             f'is - with musty {musty_hz:.0f} Hz at its antennae. All {KC_CELLS:,} Kenyon cells and all 96 MBONs '

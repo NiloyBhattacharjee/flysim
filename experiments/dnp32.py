@@ -175,20 +175,25 @@ fruity + vinegar at 150 reaches L24/28/23. If the game ever wired CO2 in, this l
 (Counted on the LEFT cell alone, as an earlier version of this file did, and re-measured here: the 40 Hz counts
 are the same 148 and 0 - the right cell never crosses 40 without musty - but the 20 Hz count in 'pain' is 58
 against the busier cell's 59, so the left cell was not the quantity that fires and is no longer what is
-counted.) The dose ladder behind it (1 s from rest): musty 30 Hz gives L39/33/23,
-45 L47/46/46, 60 L54/50/54, 90 L59/63/60, 150 L72/74/75.
+counted.) The dose ladder behind it (1 s from rest): musty 30 Hz gives L39/33/23, 45 L47/46/46, 60 L54/50/54,
+90 L59/63/60, 150 L72/74/75.
 IS THE SHIPPED Hz A PURE MUSTY READOUT? NOT MEASURABLY SO EITHER WAY, and this file used to claim an excess from
 a bad measurement. The loop's 80 Hz peak is NOT evidence of extra drive: a 50 ms chunk reports counts x 20, so
-80 Hz is 4 spikes - the QUANTISATION CEILING of the readout, reached in 3 of the 1,573 chunks. (It is not "the
-expected sampling peak" either; this file used to say that with no model behind the word "expected".) Matched on
+80 Hz is 4 spikes, and it is THE MOST SEEN in these 10,800 chunks, reached in 3 of the 1,573 with musty on her.
+IT IS NOT A CEILING OF THE READOUT, and "the QUANTISATION CEILING" is withdrawn with "the expected sampling
+peak" that this file withdrew before it - two unjustified words in one sentence's history is enough. fastbrain's
+refractory period is 2.2 ms, so a 50 ms chunk has room for about 22 spikes, which would print 440 Hz. Matched on
 dose instead, the 36 chunks with musty 55-66 Hz at her antennae average 51.1 Hz on the busier cell against the
 ladder's 52.7 Hz at musty 60 from rest: -1.6 Hz. THAT IS A WEAK TEST AND IT IS NOT "NO EXCESS": n = 36, sd 13.0
 Hz, 95% CI -5.8..+2.7 Hz, so the smallest excess it could have found is about 6.1 Hz. It rules out a LARGE
-excess and nothing smaller. What survives is anatomy, not a measurement: 2,653 edges reach this cell and most are not olfactory, so the Hz on screen is the busier cell under
-everything reaching it that instant. The shipped line says exactly that and claims no more.
-AND THE SHIPPED NUMBER IS QUANTISED TO 20 Hz. lab.py reads DNp32 off one 50 ms step, so innate_line can only ever
-print 0, 20, 40, 60 or 80: THE 40 Hz GATE IS "2 SPIKES IN 50 ms" and the 80 Hz it shows at its loudest is 4. The
-line now prints the spike count beside the Hz, because a player reading "80 Hz" should know what it rests on.
+excess and nothing smaller. What survives is anatomy, not a measurement: 2,653 edges reach this cell and most
+are not olfactory, so the Hz on screen is the busier cell under everything reaching it that instant. The shipped
+line says exactly that and claims no more.
+AND THE SHIPPED NUMBER IS QUANTISED TO 20 Hz. lab.py reads DNp32 off one 50 ms step, so every value innate_line
+can print is A MULTIPLE OF 20: THE 40 Hz GATE IS "2 SPIKES IN 50 ms" and the 80 Hz it shows at its loudest is 4.
+At the shipped dose all 10,800 loop chunks measured here land in 0..80 - the multiple of 20 is the readout, the
+0..80 is the dose. The line now prints the spike count beside the Hz, because a player reading "80 Hz" should
+know what it rests on.
 
     set PYTHONPATH=. && .venv\\Scripts\\python experiments\\dnp32.py
 """
@@ -217,7 +222,7 @@ print('\nWhat DNp32 does to the BODY is unknown here - the ventral nerve cord is
 import numpy as np
 
 from brain import annotation
-from fastbrain import FastBrain, W_SYN, _seed
+from fastbrain import DT, FastBrain, REFRACTORY, W_SYN, _seed
 from lab import SENSOR_TYPES, ODOR_ORNS, FRUITY, MUSTY, VINEGAR, CVA, CHUNK_MS, SMELL_HZ, DNP32_HZ
 
 SEEDS = (1, 2, 3)                      # POISSON REPLICATES OF ONE BRAIN (see the docstring), not three flies
@@ -720,10 +725,12 @@ print(f'    (on the LEFT CELL ALONE, as this file first counted: the >= {DNP32_H
       f'{left(_on, DNP32_HZ)} and {left(_off, DNP32_HZ)} - the right cell\n    never crosses {DNP32_HZ:.0f} '
       f'without musty - but in \'pain\' the >= 20 Hz count is {left(pain_on, 20)} against the busier cell\'s '
       f'{hi(pain_on, 20)}, so the left cell\n    was not the quantity that fires and is not what is counted.)')
-# A 50 ms chunk can only report a multiple of 20 Hz (counts x 20), so the loop's 80 Hz peak is 4 spikes in 50 ms:
-# the QUANTISATION CEILING of this readout, and not evidence of extra drive. (It is not "the expected sampling
-# peak" either - an earlier version of this file said that with no model behind the word "expected".)
+# A 50 ms chunk can only report a multiple of 20 Hz (counts x 20), so the loop's 80 Hz peak is 4 spikes in 50 ms
+# and is no evidence of extra drive. IT IS NOT A CEILING OF THE READOUT: fastbrain's refractory period leaves
+# room for far more spikes than 4 in a chunk (computed below). It is only the MOST SEEN at the shipped dose, and
+# "the expected sampling peak" was withdrawn before it - two unjustified words in one sentence's history is enough.
 # The dose-matched mean is the test: compare the loop's own chunks near a ladder rung against that rung.
+CAP = int(CHUNK_MS / (REFRACTORY * DT))                             # spikes a chunk can hold: the real bound
 LO, UP = 55.0, 66.0
 band = _on[(_on[:, 2] >= LO) & (_on[:, 2] <= UP)]
 lad = d32(dose[60.0])[0].mean()
@@ -736,15 +743,19 @@ print(f'    IS IT A PURE MUSTY READOUT? Matched on dose, not on the peak: the {l
       f'AND IT IS NOT "NO EXCESS": n = {len(band)}, sd {busier(band).std(ddof=1):.1f} Hz, 95% CI '
       f'{ci[0]:+.1f}..{ci[1]:+.1f} Hz, so the smallest excess it\n    could have detected is about {mde:.1f} Hz. '
       f'It rules out a LARGE excess and nothing smaller. The loop\'s '
-      f'{busier(_on).max():.0f} Hz peak settles\n    nothing either way: a 50 ms chunk reports counts x 20, so '
-      f'that is 4 spikes - the quantisation ceiling of this readout -\n    and it is reached in '
-      f'{hi(_on, 80)} of the {len(_on):,} chunks. What does hold whatever this comes to: 2,653 edges reach this '
-      f'cell\n    and most of them are not olfactory, so the Hz on screen is its busier cell under EVERYTHING '
-      f'reaching it that\n    instant - which is why the shipped line says so.')
+      f'{busier(_on).max():.0f} Hz peak settles\n    nothing either way: a {CHUNK_MS} ms chunk reports counts '
+      f'x 20, so that is 4 spikes, and it is the MOST SEEN in these {len(allrows):,}\n    chunks - reached in '
+      f'{hi(_on, 80)} of the {len(_on):,} - not a ceiling of the readout. THE READOUT\'S OWN BOUND IS FAR '
+      f'HIGHER: fastbrain\'s\n    refractory period is {REFRACTORY * DT:.1f} ms, so a chunk has room for about '
+      f'{CAP} spikes, which would print {20 * CAP:,} Hz. What does hold\n    whatever this comes to: 2,653 '
+      f'edges reach this cell and most of them are not olfactory, so the Hz on screen is its\n    busier cell '
+      f'under EVERYTHING reaching it that instant - which is why the shipped line says so.')
 print(f'    AND THE SHIPPED NUMBER IS QUANTISED THE SAME WAY: lab.py reads DNp32 off one {CHUNK_MS} ms step, so '
-      f'innate_line can\n    only ever print a multiple of 20 - the {DNP32_HZ:.0f} Hz gate IS "2 spikes in '
-      f'{CHUNK_MS} ms" and the 80 Hz it shows at its loudest is 4.\n    Every one of the {len(allrows):,} loop '
-      f'values measured here is in {sorted(set(np.unique(allrows[:, :2]).astype(int).tolist()))}.')
+      f'innate_line can\n    only ever print a MULTIPLE OF 20 - the {DNP32_HZ:.0f} Hz gate IS "2 spikes in '
+      f'{CHUNK_MS} ms" and the 80 Hz it shows at its loudest is 4.\n    AT THE SHIPPED DOSE every one of the '
+      f'{len(allrows):,} loop chunks measured here lands in '
+      f'{sorted(set(np.unique(allrows[:, :2]).astype(int).tolist()))}; the multiple of 20 is\n    the readout, '
+      f'the 0..80 is the dose.')
 k = int(np.argmax(busier(_on)))                     # ONE real chunk, not two maxima from different chunks
 print('    THE SHIPPED LINE (lab.innate_line, gated on musty at her antennae AND the busier DNp32 cell over '
       f'lab.DNP32_HZ\n    = {DNP32_HZ:.0f} Hz) therefore shows in {hi(_on, DNP32_HZ):,} of {len(allrows):,} '

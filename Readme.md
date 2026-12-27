@@ -703,24 +703,28 @@ What is added on top, and labelled as such in the game:
   **The game side ships a line, measured reachable before it shipped.** *As shipped*, five of the eight scenes
   have no musty source at all, so the line cannot show in them -- but the poison brush (`lab.TOOLS`) paints
   bitter and `lab.ODOR_OF` makes bitter smell musty, so a player can put a musty source, and this line, into
-  any scene. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over
-  3 seeds x 1,200 chunks of the shipped loop each, DNp32's busier cell -- the quantity the shipped gate actually
-  reads -- reaches 40 Hz (`lab.DNP32_HZ`) in **148 of the 1,573 chunks with musty on her antennae and in 0 of
-  the 9,227 with none**; that zero is what lets a line about musty be true at this floor -- *within the sensor
-  set the game drives*. An earlier version said the floor meant it "cannot fire on anything else", which the
+  any scene. In the other three (*Pain zone*, *Mixed buffet*, *Learning test*), over 3 seeds x 1,200 chunks of
+  the shipped loop each, DNp32's busier cell -- the quantity the shipped gate actually reads -- reaches 40 Hz
+  (`lab.DNP32_HZ`) in **148 of the 1,573 chunks with musty on her antennae and in 0 of the 9,227 with none**;
+  that zero is what lets a line about musty be true at this floor -- *within the sensor set the game
+  drives*. An earlier version said the floor meant it "cannot fire on anything else", which the
   tuning table above contradicts: **CO2 at 150 Hz gives the left cell 40/41/40**, exactly on the floor.
   `lab.SENSOR_TYPES` never drives CO2, geosmin or cVA, and inside it every non-musty type at 150 Hz *at once*
   reaches only 25 Hz (fruity+vinegar 28). The shipped Hz is also **quantised to 20** -- it comes off one 50 ms
-  step, so the 40 Hz gate is literally *2 spikes*, and the line now prints that spike count beside the rate. The line also tells
-  the player that the Hz is **its busier cell under everything reaching it that instant, not musty alone**, and
-  that is in the string on screen, not only in a docstring. That caveat is **anatomy** -- 2,653 edges reach the
+  step, so every value it can print is a multiple of 20, the 40 Hz gate is literally *2 spikes*, and the line
+  now prints that spike count beside the rate. At the shipped dose all 10,800 loop chunks land in 0..80; the
+  multiple of 20 is the readout, the 0..80 is the dose. The line also tells the player that the Hz is **its
+  busier cell under everything reaching it that instant, not musty alone**, and that is in the string on
+  screen, not only in a docstring. That caveat is **anatomy** -- 2,653 edges reach the
   cell and most are not olfactory -- and *not* a measured excess. Dose-matched, the 36 chunks at musty 55-66 Hz
   average **51.1 Hz against the ladder's 52.7 Hz** for musty 60 Hz alone from rest, -1.6 Hz. **That is a weak
   test, and it is not "none":** n = 36, sd 13.0 Hz, 95% CI -5.8..+2.7 Hz, so the smallest excess it could have
   found is about **6.1 Hz**. It rules out a large excess and nothing smaller. An earlier version of this page
-  inferred an excess from the loop's 80 Hz peak instead, which is 4 spikes in a 50 ms chunk -- the quantisation
-  ceiling of this readout, reached in 3 of the 1,573 chunks -- and that inference is withdrawn. (It was not
-  "the expected sampling peak" either; this page used to call it that with no model behind the word.)
+  inferred an excess from the loop's 80 Hz peak instead, which is 4 spikes in a 50 ms chunk and simply **the
+  most seen** in those 10,800 chunks, reached in 3 of the 1,573 with musty on her -- and that inference is
+  withdrawn. It is **not a ceiling of the readout**: fastbrain's refractory period is 2.2 ms, so a 50 ms chunk
+  has room for about 22 spikes, which would print 440 Hz. ("The quantisation ceiling" is the second
+  unjustified word in that sentence's history; "the expected sampling peak" was the first.)
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
