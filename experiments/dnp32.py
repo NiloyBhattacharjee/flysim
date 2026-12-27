@@ -444,11 +444,11 @@ oset = set(optic.tolist())
 on32 = sorted({str(lab_of[pre_of[e]]) for e in into if int(pre_of[e]) in oset})
 on32_w = round(sum(float(b.w0[e] / W_SYN) for e in into if int(pre_of[e]) in oset))
 print(f'\n    THE SHAM, REBUILT - THE OLD ONE WAS NOT A SHAM. Of the {len(optic):,} cells FlyWire calls "optic", '
-      f'{len(lit)} FIRE under\n    musty {HI:.0f} Hz (up to {base.mean(0)[lit].max():.0f} Hz: '
+      f'exactly {len(lit)} FIRES under\n    musty {HI:.0f} Hz (up to {base.mean(0)[lit].max():.0f} Hz: '
       f'{", ".join(sorted({str(lab_of[i]) for i in lit}))}), and {len(on32)} optic type synapses DIRECTLY onto '
       f'DNp32\n    ({", ".join(on32)}, {on32_w:+} synapse-equivalent). "Optic cells with no path to DNp32 under '
       f'a smell" was therefore\n    FALSE, and it is withdrawn. The sham below is the {len(dark):,} optic cells '
-      f'that DO NOT FIRE - a genuine null - and the\n    {len(lit)} that do are run separately.')
+      f'that DO NOT FIRE - a genuine null - and the\n    one that does is run separately.')
 print(f'\n    NOT REGISTERED, AND IT IS THE ARM THAT SETTLES (b): the same lesions, PAIRED BY SEED (identical '
       f'input spike\n    trains), at 20 seeds x 1 s and at TWO SEPARATE BLOCKS of 6 seeds x 10 s. The registered '
       f'clause is judged on\n    its own 3 seeds x 1 s and stays FAILED; this says what the effect actually is.')
@@ -468,7 +468,7 @@ for label, seeds, ms in SETTLE:
         whole[label, name] = float(np.abs(a - ref).max())   # the SILENCED cells included: for 'lit' that is the
         n = len(ix) if ix is not None else len(set(np.concatenate([b.groups[t] for t in ts])))   # lesion itself
         print(f'        {name} paired, left cell: mean {d.mean():+.2f} Hz, sd {d.std(ddof=1):.2f}, worst '
-              f'{max(abs(d)):.1f} Hz, >= 3 Hz in {int((abs(d) >= 3).sum())}/{len(d)} seeds   ({n:6,} cells, '
+              f'{max(abs(d)):.1f} Hz, >= 3 Hz in {int((abs(d) >= 3).sum())}/{len(d)} seeds   ({n:6,} silenced, '
               f'biggest change in ANY of the {b.n:,} cells {whole[label, name]:5.2f} Hz)')
 bound10 = max(abs(settle[l, n].mean()) for l in TEN for n in ('KC*  ', 'MBON*', 'both '))
 sham10 = max(abs(settle[l, 'sham '].mean()) for l in TEN)   # the null's OWN 10 s drift, for comparison
