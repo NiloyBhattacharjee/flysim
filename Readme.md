@@ -936,9 +936,12 @@ What is added on top, and labelled as such in the game:
   taste and noise all produce. The dose in the game's own units (1 s from rest, beside its 106 Hz sugar, bites
   taken BACK TO BACK with the decay ignored, so these overstate what the same bite count does in play): 20 bites
   = 2.3 Hz of gut and MN9 54/56/58, 40 bites 9.4 Hz and 57/55/60, 60 bites 21.1 Hz and 43/51/51, 80 bites (ONE
-  WHOLE PILE) 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. **That ladder is
-  not monotonic** - MN9's mean reads 63/56/57/48 over the first four rungs - so it is a dose RANGE and not a
-  dose-response curve; 1 Hz is one spike from two cells and the sd of these conditions is 6.5 Hz.
+  WHOLE PILE) 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. With the decay
+  running during the meal, as it does in play, a bite is worth `1/CROP_BITES - CROP_EMPTY` = 1/200 of a crop, so
+  the same bite counts are 20 bites 1.5 Hz, 40 bites 6.0, one whole pile 24.0 and 110 bites 45.4 - the first
+  point over `GUT_BRAKE_HZ`. **That ladder is also not monotonic** - MN9's mean reads 63/56/57/48 over the first
+  four rungs - so it is a dose RANGE and not a dose-response curve; 1 Hz is one spike from two cells and the sd
+  of these conditions is 6.5 Hz.
   Counted over all eight scenes x 3 seeds x 1,200 chunks of the real loop, as items 28-30 require: the line fires
   in 1,371 of 28,800 chunks, 25% of the 5,459 with food under her, **and its causal form fires in 0 of them**.
   WHICH OF THOSE CONTROLS ARE REAL: only `frustrate` - 2,768 chunks with food under her, 0 bites, 0 lines, so the
