@@ -860,26 +860,42 @@ What is added on top, and labelled as such in the game:
   unjustified word in that sentence's history; "the expected sampling peak" was the first.)
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
-- **A full gut switches the mouth off, and the sign that makes it work is a guess.** Olds & Xu 2014
+- **A full gut switches the mouth off in the sweep, and NEVER IN THE SHIPPED GAME.** Olds & Xu 2014
   (eLife 3:e04402, https://doi.org/10.7554/eLife.04402) changed the activity of adult flies' posterior enteric
   neurons and moved food intake about sixfold; knocking the mechanosensory channel PPK1 down in those cells raised
-  intake and re-expressing wild-type PPK1 in the same cells rescued it. **Four caveats come before every number.**
+  intake and re-expressing wild-type PPK1 in the same cells rescued it. **Five caveats come before every number,
+  and the fifth is a negative result this project shipped a false sentence over for a while.**
   (1) Matching FlyWire's enteric group to that paper's PENs is BY ANATOMY AND NOT SHOWN: ENS1-5 are the 79 enteric
   sensory cells entering on the pharyngeal nerve (ENS1 10, ENS2 10, ENS3 29, ENS4 12, ENS5 18, all super_class
   sensory, cell_class unknown_sensory, nerve PhN), while the paper's are a subset defined by a driver line.
   (2) How full the crop is is A LABELLED RULE this game invents, like `SMELL_HZ` or SAG's 40 Hz: a bite fills
   1/160 of it, it empties at 1/800 a 50 ms chunk, and it drives all 79 cells at 150 Hz x crop squared (squared
-  because a stretch receptor reports distension). Those two constants are a calibration knob set against the game,
-  not against biology. (3) NO ENS CELL HAS A MEASURED TRANSMITTER (`known_nt` empty for all 79); 73 of them are
-  excitatory only because the published file predicts a monoamine, at confidence 0.34-0.84, mean 0.56 - and
-  **with every ENS output made inhibitory instead the brake is GONE**: MN9 reads 64/64/66 Hz at 150 Hz of gut
-  rather than 0/0/0, and the whole sweep is flat. (4) Seeds are Poisson replicates of one brain, not three flies.
-  Everything after the ENS cells is wiring. ENS makes **0 direct synapses onto MN9**; the route the measured drive
-  ranking finds is three hops, ENS -> CB0219 (+224 synapses) and CB0022 (-16) -> CB0553 (-47 and -45), MN9's top
-  excitatory driver (+900 onto it). Under gut drive those two become the dominant inhibitory drive onto CB0553
-  (-3,729 and -2,760, against DNge031 -5,533 with the gut off). `experiments/gut.py` registered four clauses
-  before measuring anything (commit `d001425`, byte-identical since) and judged them on held-out seeds 7-9, 1 s
-  from rest, beside the game's own 106 Hz sugar, MN9 = its busier cell. **(a) PASS:** MN9 68/62/59 Hz with the gut
+  because a stretch receptor reports distension). `CROP_BITES`, `CROP_EMPTY` and the quadratic are UNANCHORED
+  CALIBRATION CHOICES - rules, not wiring - set against how a meal should feel and against nothing in the paper
+  or the connectome. (3) NO ENS CELL HAS A MEASURED TRANSMITTER (`known_nt` empty for all 79); 73 of them are
+  excitatory only because the published file predicts a monoamine, and the confidences the file reports, 0.34-0.84
+  mean 0.56, are over all 79 cells, not over those 73 - and **with every ENS output made inhibitory instead the
+  brake is GONE**: MN9 reads 64/64/66 Hz at 150 Hz of gut rather than 0/0/0, and the whole sweep is flat
+  (55/72/54 at ENS 0 through 64/64/66 at 150). (4) Seeds are Poisson replicates of one brain, not three flies.
+  **(5) THE BRAKE IS UNREACHABLE IN PLAY.** It is real in the sweep - clause (a) below passes 3/3 and MN9 reads
+  0/0/0 at 150 Hz of gut - but the sweep needs about 45 Hz of it, a crop of 0.548, and ONE PILE IS `FOOD_UNITS`
+  = 80 bites against `CROP_BITES` = 2 x `FOOD_UNITS`, so a whole pile eaten straight through reaches crop 0.5, 37.5 Hz.
+  With the decay it takes about 110 continuous bites - more than one pile - to reach 0.55. Over all eight shipped
+  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40 Hz), so it never once reaches the
+  dose that brakes and **is the cause of 0 of her stops**. THE GAP BETWEEN 0.5 AND 0.55 IS A CONSEQUENCE OF THAT
+  ARBITRARY `CROP_BITES`, NOT A FACT ABOUT FLIES, and the fix was NOT to retune it: a constant moved to make a
+  sentence land is a fitted claim.
+  Everything after the ENS cells is wiring. ENS makes **0 direct synapses onto MN9** (948 cells one hop out, -759
+  signed synapse-equivalents onto MN9 over two hops); the route the measured drive ranking finds is three hops,
+  ENS -> CB0219 (+224 synapses) -> CB0553 (-47), MN9's top excitatory driver (+900 onto it). **CB0022 is NOT on
+  that route** and this README used to say it was: ENS's direct synapses onto CB0022 are **net -16, INHIBITORY**,
+  so the gut cannot be driving it up through that edge. It does rise, 0/0/0 -> 80/81/77 Hz, and ranked by the
+  change in measured drive onto it the biggest term is CB0874 +23,411 against ENS's own -425 (ENS2) and +158
+  (ENS3) - so CB0022's rise is real, it carries part of the brake, and it is NOT explained by a direct ENS edge.
+  Under gut drive both become the dominant inhibitory drive onto CB0553 (-3,729 and -2,760, against DNge031
+  -5,533 with the gut off). `experiments/gut.py` registered four clauses before measuring anything (commit
+  `d001425`, byte-identical since) and judged them on held-out seeds 7-9, 1 s from rest, beside the game's own
+  106 Hz sugar, MN9 = its busier cell. **(a) PASS:** MN9 68/62/59 Hz with the gut
   off, 0/0/0 at ENS 150 Hz, and CB0553 57/54/48 -> 0/0/0 with it. The sweep: ENS 15 Hz 58/59/47, 30 Hz 39/45/42,
   45 Hz 6/27/24, 60 Hz 4/1/1, 90 and 150 Hz 0/0/0. **(b) FAIL as registered, not falsified:** the bar was MN9
   >= 30 at ENS 30 (met) and <= 20 at ENS 45 in 3/3, and two seeds read 27 and 24. The falsifiers are nowhere near
@@ -888,27 +904,55 @@ What is added on top, and labelled as such in the game:
   **(c) FAIL as registered, not falsified, on one seed of one control:** four other sensory families at the same
   150 Hz beside the same sugar give aPhM1 (25 cells) 43/35/48, BM_Vib (37) 57/52/64, ORN_DM1 (68) 48/53/50 and
   JO-FV (166, not the 170 the registration said) 59/59/66, against a >= 40 bar; the falsifier was a drop below
-  FEED_HZ and the lowest control reading anywhere is 35 Hz. So it is not a spike count - but aPhM1, the SMALLEST
-  control and a pharyngeal one, still costs MN9 33% of its rate, and "nothing else touches the mouth" would be
+  FEED_HZ and no control draw in either seed block goes under it - 35 Hz is the lowest, in the judged block and
+  in the 13-draw aPhM1 block (35-54 Hz) alike. So it is not a spike count - but aPhM1, the SMALLEST control and
+  a pharyngeal one, costs MN9 **24-33% of its rate depending on the seed block** (33% on seeds 7-9, 24% on seeds
+  10-19, 26% pooled; this README used to publish the 33% alone), and "nothing else touches the mouth" would be
   false. **(d) PASS:** with the gut at 150 Hz a looming shadow still gives DNp01 168/172/170 -> 173/169/170 and
   poison gives the bitter DN DNp42 32/30/33 -> 31/34/32. At the game's own bitter rate (98 Hz) the same pair reads
-  12/9/12 -> 10/12/10, which would FAIL the same 15% bar on three spikes; both are printed, and the judged row is
-  the 150 Hz one because the bar was written against a 150 Hz pilot and 15% of a 10 Hz reading is one spike.
-  Also measured, none of it registered: the brake is not spread evenly - ENS5 alone (18 cells) gives 1/0/0 and
-  ENS4 12/24/19, while ENS2 and ENS3 barely move MN9 (53/59/58 and 63/69/58); the result is identical under all
-  three wirings; and silencing CB0219 + CB0022 rescues the meal where the brake is not saturated (ENS 45 Hz
-  6/27/24 -> 32/45/40, ENS 60 Hz 4/1/1 -> 10/24/28) but not at 150 Hz, where MN9 stays at 0/0/0 without them. The
+  12/9/12 -> 10/12/10, which misses the same 15% bar by three spikes on these three seeds - **but that is seed
+  noise and this README used to publish it as a fact ("would FAIL")**: on seeds 10-19 the same pair reads
+  10/12/10/13/12/10/12/10/8/11 -> 11/11/10/12/12/8/11/9/10/12 and 7 of those 10 clear the bar. 15% of a 9-12 Hz
+  reading is one spike.
+  The judged row is the 150 Hz one because the bar was written against a 150 Hz pilot.
+  Also measured, none of it registered: the brake is not spread evenly - ENS5 alone (18 cells) gives 1/0/0,
+  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27** - the second-strongest brake, at or near FEED_HZ on its own, and
+  the one this README's subgroup list used to leave out while publishing the other four - while ENS2 and ENS3
+  barely move MN9 (53/59/58 and 63/69/58); and silencing CB0219 + CB0022 rescues the meal where the brake is not
+  saturated (ENS 45 Hz 6/27/24 -> 32/45/40, ENS 60 Hz 4/1/1 -> 10/24/28) but not at 150 Hz, where MN9 stays at
+  0/0/0 without them. **The three-wiring control is uninformative by construction and is published as such:** the
+  result is identical under `published`, `il3LN6` and `all` (68/62/59 -> 0/0/0 in each), but of the 2,919 cells the
+  `all` fix flips, **0 are any of the 87 cells on that route** (the 79 ENS, CB0219, CB0022, CB0553, MN9) and only
+  8 of the 1,744 that synapse onto it are flipped - so it could not have come out any other way, and is not evidence. The
   gut also drives DNp65 and DNpe036 from 0 to about 100 Hz; neither has a published function and the ventral nerve
   cord is not in v783, so they are charted as readouts and nothing here says what they do.
-  **In the game**, a 'gut (ENS)' chart row and a Mind line show it, and the eating stop now comes from MN9 falling
-  under FEED_HZ rather than from a counter running out. The dose in the game's own units (1 s from rest, beside
-  its 106 Hz sugar): 20 bites = 2.3 Hz of gut and MN9 54/56/58, 40 bites 9.4 Hz and 57/55/60, 60 bites 21.1 Hz and
-  43/51/51, 80 bites 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. The line was
-  measured reachable before it shipped, as items 28-30 require: over all eight scenes x 3 seeds x 1,200 chunks of
-  the real loop it fires in 1,698 of 28,800 chunks, 29% of the 5,766 with food under her, in 0 chunks of the four
-  scenes where she never eats, and in none of the 906 chunks where her mouth is shut on food with an EMPTY crop.
+  **In the game**, a 'gut (ENS)' chart row and a Mind line show it, and the line has TWO FORMS: over
+  `GUT_BRAKE_HZ` (45 Hz, the lowest rate in the sweep whose MN9 mean falls under FEED_HZ) it may say the gut shut
+  the mouth; under it, which is every chunk the shipped game can reach, it reports the crop and the rate and says
+  plainly that this is NOT what stopped her. It has to: `eat < FEED_HZ` is two MN9 cells over a 50 ms chunk, so
+  one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow, a bitter
+  taste and noise all produce. The dose in the game's own units (1 s from rest, beside its 106 Hz sugar, bites
+  taken BACK TO BACK with the decay ignored, so these overstate what the same bite count does in play): 20 bites
+  = 2.3 Hz of gut and MN9 54/56/58, 40 bites 9.4 Hz and 57/55/60, 60 bites 21.1 Hz and 43/51/51, 80 bites (ONE
+  WHOLE PILE) 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. **That ladder is
+  not monotonic** - MN9's mean reads 63/56/57/48 over the first four rungs - so it is a dose RANGE and not a
+  dose-response curve; 1 Hz is one spike from two cells and the sd of these conditions is 6.5 Hz.
+  Counted over all eight scenes x 3 seeds x 1,200 chunks of the real loop, as items 28-30 require: the line fires
+  in 1,371 of 28,800 chunks, 25% of the 5,459 with food under her, **and its causal form fires in 0 of them**.
+  WHICH OF THOSE CONTROLS ARE REAL: only `frustrate` - 2,768 chunks with food under her, 0 bites, 0 lines, so the
+  gate is live and stays silent. `roam`, `obstacles` and `pain` have **zero** chunks with food under her at all,
+  so their 0s are vacuous, and the 910 chunks with her mouth shut on food and an EMPTY crop are disjoint from the
+  gate by construction (it needs a crop, they have none) - this README used to publish both as if they were
+  evidence. The one that is not vacuous: 20 chunks hold a crop too thin to report (5.8% or less, the 46 chunks of
+  decay at the end of a meal) where the old bare-`if w.crop` gate printed "its crop is 0% full ... 0 Hz ... it
+  stops because the wiring says stop" and the new one says nothing.
   She still eats herself full: on an endless pile hunger passes under 0.25 by chunk 153-164, against 114-128 with
   the crop held at 0, and the 'Full up' mission still completes in `sim.py`.
+  **One undisclosed side effect, now disclosed:** `lab.py` does `SENSOR_TYPES += ENS` at import time, and
+  `live_start`'s target array decides the order of every Poisson draw, so adding a type moves per-build figures
+  all over the repo. It is why `sim.py`'s MBON band was re-pinned (NOT because feeding changed: taking the ENS
+  cells back out of `live_start` moves those rows 75.8 -> 68.3, 21.7 -> 16.7, 27.5 -> 34.2 on their own) and why
+  mbon06's player-facing figure has read 10, then 8, then 17 across merges. No rule changed with any of it.
 - **Thirst.** Water drives Shiu et al.'s 18 water taste neurons (all on one side), not FlyWire's LB3a type.
   Thirst is a rule: it sets their input at 150 Hz x (0.3 + 1.4 x thirst), 45 Hz quenched to 255 Hz parched.
   Drinking is the wiring: they reach the feeding neuron MN9 only above about 190 Hz
