@@ -91,24 +91,35 @@ print('\nThe ENS cells\' EXCITATORY SIGN IS A PREDICTION, not a measurement (no 
 #       10 Hz of FEED_HZ - but over 13 draws ENS 45 spans 6-32 Hz (sd 6.5), so 3 seeds cannot resolve a 20 Hz
 #       bar there. The bar does not move and the verdict stays FAIL.
 #   (c) FAIL AS REGISTERED, NOT FALSIFIED, FOR ONE SEED OF ONE CONTROL. aPhM1 reads 43/35/48 against a >= 40
-#       bar; BM_Vib 57/52/64, ORN_DM1 48/53/50, JO-FV 59/59/66. The falsifier is a drop below FEED_HZ and the
-#       lowest control reading anywhere is 35 Hz. But aPhM1 - 25 PHARYNGEAL cells, the smallest control - costs
-#       MN9 33% of its rate, so "not a spike count" is right and "no other sensory family touches the mouth" is
-#       NOT: a pharyngeal family does, and this file says so.
+#       bar; BM_Vib 57/52/64, ORN_DM1 48/53/50, JO-FV 59/59/66. The falsifier is a drop below FEED_HZ and no
+#       control draw in either seed block goes under it (35 Hz is the lowest). But aPhM1 - 25 PHARYNGEAL cells,
+#       the smallest control - costs MN9 24-33% of its rate depending on the block (a RANGE, not the one 33%
+#       this file used to pin an assert on), so "not a spike count" is right and "no other sensory family
+#       touches the mouth" is NOT: a pharyngeal family does, and this file says so.
 #   (d) PASS on the judged row. DNp01 168/172/170 -> 173/169/170 under a loom with the gut at 150 Hz, DNp42
-#       32/30/33 -> 31/34/32 under poison. The game's own bitter rate was run too and WOULD FAIL the same bar
-#       on 2-3 spikes; both rows print, and the reason the 150 Hz row is the judged one is stated where it
-#       prints.
+#       32/30/33 -> 31/34/32 under poison. The game's own bitter rate was run too and misses the same bar on
+#       these three seeds by 3 spikes - BUT THAT IS SEED NOISE, not a result: 7 of the next 10 draws clear it.
+#       Both rows print, and the reason the 150 Hz row is the judged one is stated where it prints.
 #   THE SIGN ARM, which the second caveat owes: WITH EVERY ENS OUTPUT INHIBITORY THE BRAKE IS GONE. MN9 reads
 #       64/64/66 at ENS 150 instead of 0/0/0, and the whole sweep is flat. The headline rests on a predicted
-#       sign that 73 of these 79 cells carry at a mean confidence of 0.56 and none of them has measured.
+#       sign that 73 of these 79 cells carry at a mean confidence of 0.56 (over all 79) and none has measured.
+#   AND THE NEGATIVE FINDING THE FIRST VERSION OF THIS FILE MISSED, added when the shipped line was reviewed:
+#       THE BRAKE IS REAL IN THE SWEEP AND UNREACHABLE IN PLAY. (a) passes 3/3, but over the eight shipped
+#       scenes the gut never reaches the dose that brakes - the fullest crop any of them gets to is 52%,
+#       40 Hz, against the ~45 Hz the sweep needs - so the line the game shipped, which said
+#       "it stops because the wiring says stop" whenever the crop held anything at all, was attributing every
+#       stop to a brake that had caused none of them. `eat < FEED_HZ` is 2 cells over a 50 ms chunk and so
+#       means EXACTLY ZERO SPIKES, which satiety, a shadow and noise all produce. The cause is arithmetic, not
+#       biology: one pile is FOOD_UNITS = 80 bites and CROP_BITES = 160, so a whole pile straight through is
+#       crop 0.5. lab.gut_line now has two forms and only claims a cause over lab.GUT_BRAKE_HZ; the game-side
+#       arm below counts how often that form fires over the shipped scenes, and the answer is 0.
 
 import numpy as np
 
 from brain import annotation
 from fastbrain import FastBrain, W_SYN, _seed
 from lab import (World, SENSOR_TYPES, BITTER, FEED_HZ, STIM_HZ, ENS, GUT_HZ, CROP_EMPTY, CHUNK_MS,
-                 FOOD_UNITS, CROP_BITES, SCENES, SPEEDS, TOUCH, ODOR_ORNS, gut_line)
+                 FOOD_UNITS, CROP_BITES, GUT_BRAKE_HZ, SCENES, SPEEDS, TOUCH, ODOR_ORNS, gut_line)
 
 SEEDS = (7, 8, 9)                       # HELD OUT: the pilot used 4-6. Poisson replicates of ONE brain.
 MORE = tuple(range(10, 20))             # 10 more draws, for the noise-floor arms the two FAILs need
@@ -243,17 +254,24 @@ for name, base_r, cell in (('loom   -> DNp01', LOOM, 'DNp01'), ('bitter -> DNp42
     spec[cell] = (hz(off, cell.rstrip('*')), hz(on, cell.rstrip('*')))
     o, g = spec[cell]
     print(f'    {name:34s} no gut {per(o):12s} -> gut {HI:.0f} Hz {per(g):12s}  '
-          f'{100 * (g.mean() / o.mean() - 1):+5.1f}% on the means, worst seed '
+          f'{100 * (g.mean() / np.maximum(o.mean(), 1e-9) - 1):+5.1f}% on the means, worst seed '
           f'{100 * max(abs(g - o) / np.maximum(o, 1e-9)):.0f}%')
 within = lambda cell, pct: bool((abs(spec[cell][1] - spec[cell][0]) <= pct / 100 * spec[cell][0]).all())
 d_pass = within('DNp01', 10) and within('DNp42', 15)
 _g = spec['DNp42*']
-print(f'    SAID PLAINLY, BECAUSE THE CHOICE WAS MADE AFTER BOTH WERE RUN: the game-rate row WOULD FAIL the '
-      f'same 15% bar (worst\n    seed {100 * max(abs(_g[1] - _g[0]) / _g[0]):.0f}%, which is '
-      f'{max(abs(_g[1] - _g[0])):.0f} spikes on a {_g[0].mean():.0f} Hz reading). The judged row is the '
-      f'{HI:.0f} Hz one because the bar was written\n    against the pilot\'s 31/31/31, which is a '
-      f'{HI:.0f} Hz reading, and because 15% of 9-12 Hz is 1-2 spikes - under what two cells\n    read over '
-      f'{MS} ms can resolve. Both rows are printed and neither is hidden.')
+# AND WHETHER THAT ROW CLEARS THE BAR IS SEED NOISE, which this file used to publish as a fact ("it WOULD
+# FAIL"). Same pair on the 10 extra draws, so the claim is measured over blocks and not over one block of 3:
+_gm = [hz(run({t: BITTER_HZ for t in BITTER}, seeds=MORE), 'DNp42'),
+       hz(run({**{t: BITTER_HZ for t in BITTER}, **gut(HI)}, seeds=MORE), 'DNp42')]
+_worst = lambda o, g: 100 * max(abs(g - o) / np.maximum(o, 1e-9))
+print(f'    SAID PLAINLY, BECAUSE THE CHOICE WAS MADE AFTER BOTH WERE RUN: on these three seeds the game-rate '
+      f'row misses the same\n    15% bar (worst seed {_worst(*_g):.0f}%, which is '
+      f'{max(abs(_g[1] - _g[0])):.0f} spikes on a {_g[0].mean():.0f} Hz reading) - BUT THAT IS NOISE, NOT A '
+      f'RESULT: on seeds\n    {MORE} the same pair reads {per(_gm[0])} -> {per(_gm[1])}, worst seed '
+      f'{_worst(*_gm):.0f}%, and clearing or missing 15% of a {_g[0].mean():.0f} Hz reading\n    is a '
+      f'one-spike difference either way. The judged row is the {HI:.0f} Hz one because the bar was written '
+      f'against the\n    pilot\'s 31/31/31, which is a {HI:.0f} Hz reading. Both rows are printed and neither '
+      f'is hidden.')
 
 print('\n' + '=' * 112 + '\nVERDICTS, against the bars registered in commit d001425 and NOT MOVED. '
       'Each is judged per seed, 3/3, as registered.')
@@ -277,16 +295,28 @@ print(f'\n    NOT REGISTERED, and it is what (b) and (c) need: MN9 is TWO CELLS 
       f'ONE SPIKE.\n    The same three conditions over {len(SEEDS) + len(MORE)} draws (seeds '
       f'{SEEDS + MORE}):')
 floor = {}
-for name, r in (('ENS 45 (bar <= 20)', {**SUGAR, **gut(45.0)}), ('ENS 30 (bar >= 30)', {**SUGAR, **gut(30.0)}),
-                ('aPhM1 150 (bar >= 40)', {**SUGAR, 'aPhM1': HI}), ('no gut, nothing added', SUGAR)):
-    floor[name] = v = np.concatenate([hz(run(r, seeds=MORE), 'MN9'),
-                                      hz(sweep[45.0] if '45' in name else sweep[30.0] if '30' in name
-                                         else ctrl['aPhM1'] if 'aPhM1' in name else sweep[0.0], 'MN9')])
+# the cached block is NAMED, not sniffed out of the row label: this used to pick it with `'45' in name` and
+# `'aPhM1' in name`, so renaming a row would have silently concatenated the wrong condition's seeds.
+for name, r, cached in (('ENS 45 (bar <= 20)', {**SUGAR, **gut(45.0)}, sweep[45.0]),
+                        ('ENS 30 (bar >= 30)', {**SUGAR, **gut(30.0)}, sweep[30.0]),
+                        ('aPhM1 150 (bar >= 40)', {**SUGAR, 'aPhM1': HI}, ctrl['aPhM1']),
+                        ('no gut, nothing added', SUGAR, sweep[0.0])):
+    floor[name] = v = np.concatenate([hz(run(r, seeds=MORE), 'MN9'), hz(cached, 'MN9')])
     print(f'    {name:22s} MN9 {v.min():3.0f}-{v.max():3.0f} Hz, mean {v.mean():5.1f}, sd {v.std(ddof=1):4.1f}, '
           f'spread {np.ptp(v):3.0f} Hz over {len(v)} draws')
 print(f'    So the bars (b) and (c) failed on sit INSIDE the spread of their own conditions. THE BARS DO NOT '
       f'MOVE and the verdicts\n    stay FAIL; what this says is that 3 seeds cannot resolve them, and that '
       f'neither falsifier is anywhere near.')
+# and the same for "aPhM1 costs MN9 about a third": that is a RANGE over blocks, not the one figure this file
+# used to assert a 0.60-0.72 band on (a fresh block reads outside it).
+cost = lambda a, base: 100 * (1 - a.mean() / base.mean())
+APHM1 = [cost(hz(ctrl['aPhM1'], 'MN9'), m0),
+         cost(floor['aPhM1 150 (bar >= 40)'][:len(MORE)], floor['no gut, nothing added'][:len(MORE)]),
+         cost(floor['aPhM1 150 (bar >= 40)'], floor['no gut, nothing added'])]
+print(f'    AND WHAT aPhM1 COSTS MN9 IS A RANGE, not the {APHM1[0]:.0f}% this file used to pin: seeds {SEEDS} '
+      f'{APHM1[0]:.0f}%, seeds {MORE[0]}-{MORE[-1]}\n    {APHM1[1]:.0f}%, all {len(SEEDS) + len(MORE)} draws '
+      f'together {APHM1[2]:.0f}%. The claim "a pharyngeal family of 25 cells also touches the mouth" '
+      f'survives;\n    any one number for it does not.')
 
 # ---- NOT REGISTERED: which part of the gut does it
 print(f'\n    NOT REGISTERED: each ENS subgroup alone at {HI:.0f} Hz beside the same sugar - is "the gut" one '
@@ -333,10 +363,23 @@ from_ens = {t: round(sum(float(b.w0[e] / W_SYN) for e in out_e if int(b.post[e])
             for t in BRAKE}
 to_mn9 = round(sum(float(b.w0[e] / W_SYN) for e in into9 if lab_of[pre_of[e]] == 'CB0553'))
 print(f'    by SYNAPSES alone (wiring, no rates): ' + ', '.join(f'{t} {syn.get(t, 0):+,.0f}' for t in BRAKE)
-      + f' onto that CB0553 cell, and CB0553 {to_mn9:+,} onto MN9.\n    AND BOTH TAKE ENS SYNAPSES DIRECTLY: '
-      + ', '.join(f'{t} <- ENS {from_ens[t]:+,}' for t in BRAKE) + '. So the route the drive ranking finds is '
-      f'THREE HOPS -\n    ENS -> CB0219/CB0022 -> CB0553 -> MN9 - which is exactly what "0 direct synapses" '
-      f'left room for.')
+      + f' onto that CB0553 cell, and CB0553 {to_mn9:+,} onto MN9.\n    ENS -> those two: '
+      + ', '.join(f'{t} {from_ens[t]:+,}' for t in BRAKE) + '. ONLY THE CB0219 HALF IS A THREE-HOP ROUTE: '
+      f'ENS -> CB0219 ({from_ens["CB0219"]:+,})\n    -> CB0553 -> MN9. ENS\'s direct synapses onto CB0022 are '
+      f'NET {from_ens["CB0022"]:+,}, so the gut CANNOT be driving CB0022 up through that edge, and this file '
+      f'used to\n    publish "ENS -> CB0219/CB0022 -> CB0553" as if it were. What does drive CB0022 up, ranked '
+      f'by the CHANGE in measured drive onto\n    its busier cell between gut 0 and gut {HI:.0f} Hz:')
+# which is the honest version of the half-route above: CB0022 rises, but not off an ENS synapse.
+c22 = int(b.groups['CB0022'][int(np.argmax(sweep[HI].mean(0)[b.groups['CB0022']]))])
+_on0, _on150 = dict(onto(c22, sweep[0.0].mean(0))), dict(onto(c22, sweep[HI].mean(0)))
+_gain = sorted(((k, _on150.get(k, 0.0) - _on0.get(k, 0.0)) for k in {**_on0, **_on150}),
+               key=lambda kv: -abs(kv[1]))
+print(f'    CB0022 itself {per(hz(sweep[0.0], "CB0022"))} -> {per(hz(sweep[HI], "CB0022"))} Hz.  biggest '
+      f'drive changes onto it: ' + ', '.join(f'{k} {v:+,.0f}' for k, v in _gain[:4])
+      + f'\n    (ENS itself contributes ' + ', '.join(f'{t} {_on150.get(t, 0.0) - _on0.get(t, 0.0):+,.0f}'
+                                                      for t in ENS) + f'). THE BIGGEST CHANGE IS '
+      f'{_gain[0][0]} {_gain[0][1]:+,.0f}, not an ENS edge,\n    so the route this file publishes is CB0219\'s '
+      f'and CB0022\'s rise is NOT explained by a direct synapse from the gut.')
 print(f'    SILENCING {" + ".join(BRAKE)} at three gut rates. The pilot reports a partial rescue; here it '
       f'depends entirely on WHERE\n    on the sweep it is tried:')
 resc = {}
@@ -377,7 +420,18 @@ for bites in (0, 20, 40, 60, 80, 100, 120, CROP_BITES):
     crop = min(1.0, bites / CROP_BITES)
     ladder[bites] = a = hz(run({**SUGAR, **gut(GUT_HZ * crop ** 2)}), 'MN9')
     print(f'    {bites:3d} bites  crop {100 * crop:3.0f}%  ENS {GUT_HZ * crop ** 2:5.1f} Hz   MN9 {per(a):11s}  '
-          f'{"EATS" if a.mean() >= FEED_HZ else "STOPS"}')
+          f'{"EATS" if a.mean() >= FEED_HZ else "STOPS"}'
+          f'{"   <- the most ONE PILE can reach" if bites == FOOD_UNITS else ""}')
+print(f'    THIS LADDER IS NOT MONOTONIC - MN9\'s mean goes '
+      + '/'.join(f'{ladder[x].mean():.0f}' for x in (0, 20, 40, 60))
+      + f' over the first four rungs - so read it as a dose RANGE,\n    not a dose-response curve: 1 Hz is one '
+      f'spike from two cells over {MS} ms, and the sd of these conditions is '
+      f'{floor["ENS 45 (bar <= 20)"].std(ddof=1):.1f} Hz (the noise-floor block\n    above). '
+      f'AND THE ROW THAT MATTERS IS {FOOD_UNITS} BITES: one pile is lab.FOOD_UNITS = {FOOD_UNITS} '
+      f'bites against CROP_BITES = {CROP_BITES}, so eating a whole pile\n    straight through reaches crop 0.5 '
+      f'and {GUT_HZ * 0.25:.1f} Hz - UNDER the ~{GUT_BRAKE_HZ:.0f} Hz the sweep needs. The bites counted here '
+      f'are also back-to-back and ignore\n    CROP_EMPTY; with the decay it takes about 110 continuous bites, '
+      f'more than one pile, to reach crop 0.55.')
 
 
 def play(scene, seed, chunks, endless=False, no_gut=False):
@@ -411,37 +465,57 @@ def play(scene, seed, chunks, endless=False, no_gut=False):
 
 
 print(f'\n    THEN THE SHIPPED LOOP: every scene, {len(LOOP_SEEDS)} seeds x {CHUNKS:,} chunks of {CHUNK_MS} ms '
-      f'({CHUNKS * CHUNK_MS / 1000:.0f} s of her life each).\n    "line" = the exact gate '
-      f'LabScreen.explain uses: food under her that is not poison or water, MN9 under FEED_HZ, and a crop with\n'
-      f'    anything in it. "mouth shut, empty crop" is the same thing with crop 0 - the chunks where the line '
-      f'must NOT show.')
-tot, scene_fire = {'line': 0, 'food': 0, 'shut0': 0, 'chunks': 0}, {}
+      f'({CHUNKS * CHUNK_MS / 1000:.0f} s of her life each).\n    "line" = the exact gate LabScreen.explain '
+      f'and Sim.explain both use, which is lab.gut_line returning anything: food under her that is not poison\n'
+      f'    or water, MN9 under FEED_HZ, and a gut rate that does not round to 0 Hz. "CAUSAL" is the subset '
+      f'where the gut is over\n    GUT_BRAKE_HZ ({GUT_BRAKE_HZ:.0f} Hz, crop '
+      f'{(GUT_BRAKE_HZ / GUT_HZ) ** 0.5:.3f}) and the line may say the gut stopped her. "tail" is the chunks '
+      f'with a crop\n    too thin to report, where the old bare-`if w.crop` gate printed "0% full, 0 Hz" and '
+      f'this one says nothing.')
+say = lambda crop, eat: gut_line(crop, GUT_HZ * crop ** 2, eat)
+tot, scene_fire = {'line': 0, 'causal': 0, 'food': 0, 'shut0': 0, 'tail': 0, 'chunks': 0}, {}
+peak_crop = {}
 for name, _ in SCENES:
-    fire = food = shut0 = bites = 0
+    fire = causal = food = shut0 = tail = bites = 0
+    top = 0.0
     for sd in LOOP_SEEDS:
         a = play(name, sd, CHUNKS)
-        on_food = a[:, 4] > 0
-        fire += int((on_food & (a[:, 0] < FEED_HZ) & (a[:, 1] > 0)).sum())
-        shut0 += int((on_food & (a[:, 0] < FEED_HZ) & (a[:, 1] == 0)).sum())
-        food += int(on_food.sum())
+        shut = (a[:, 4] > 0) & (a[:, 0] < FEED_HZ)             # food under her, mouth shut: the gate's other half
+        shown = np.array([bool(say(c, e)) for c, e in zip(a[:, 1], a[:, 0])]) & shut
+        fire += int(shown.sum())
+        causal += int((shown & (GUT_HZ * a[:, 1] ** 2 >= GUT_BRAKE_HZ)).sum())
+        shut0 += int((shut & (a[:, 1] == 0)).sum())
+        tail += int((shut & (a[:, 1] > 0) & ~shown).sum())
+        food += int((a[:, 4] > 0).sum())
         bites += int(a[-1, 3])
-    scene_fire[name] = (fire, food, bites)
-    tot['line'] += fire
-    tot['food'] += food
-    tot['shut0'] += shut0
-    tot['chunks'] += CHUNKS * len(LOOP_SEEDS)
-    print(f'    {name:10s} line fires in {fire:5,} chunks of the {CHUNKS * len(LOOP_SEEDS):,}; '
-          f'{food:5,} had food under her, {shut0:5,} of those had her mouth shut on an EMPTY crop '
-          f'(no line); {bites:4,} bites over {len(LOOP_SEEDS)} seeds')
+        top = max(top, float(a[:, 1].max()))
+    scene_fire[name], peak_crop[name] = (fire, food, bites, causal), top
+    for k, v in (('line', fire), ('causal', causal), ('food', food), ('shut0', shut0), ('tail', tail),
+                 ('chunks', CHUNKS * len(LOOP_SEEDS))):
+        tot[k] += v
+    print(f'    {name:10s} line {fire:5,} of {CHUNKS * len(LOOP_SEEDS):,} chunks, CAUSAL FORM {causal:5,}; '
+          f'{food:5,} had food under her, {bites:4,} bites, fullest crop {100 * top:3.0f}%')
 print(f'    ALL SCENES: the line fires in {tot["line"]:,} of {tot["chunks"]:,} chunks, which is '
-      f'{100 * tot["line"] / max(1, tot["food"]):.0f}% of the {tot["food"]:,} with food under her;\n    '
-      f'{tot["shut0"]:,} chunks have the mouth shut on food with an empty crop and correctly show nothing. '
-      f'The line {"IS" if tot["line"] else "IS NOT"} REACHABLE.')
-import re
-print('    THE SENTENCE ITSELF, printed from lab.gut_line so the file and the game cannot drift apart, at a '
-      f'crop of {100 * 100 / CROP_BITES:.0f}% - 100 bites, the ladder row above:\n    '
-      + re.sub(r'\[[^\]]*\]', '', gut_line(100 / CROP_BITES, GUT_HZ * (100 / CROP_BITES) ** 2,
-                                            ladder[100].mean())))
+      f'{100 * tot["line"] / max(1, tot["food"]):.0f}% of the {tot["food"]:,} with food under her.\n'
+      f'    THE CAUSAL FORM FIRES IN {tot["causal"]:,} OF THEM. The fullest crop reached in ANY shipped scene '
+      f'is {100 * max(peak_crop.values()):.0f}% ({GUT_HZ * max(peak_crop.values()) ** 2:.0f} Hz), '
+      f'under\n    the {GUT_BRAKE_HZ:.0f} Hz the sweep needs, so AS SHIPPED THE GUT IS NEVER WHAT STOPS A MEAL '
+      f'and the line says so {tot["line"]:,} times instead of\n    claiming otherwise. That is a consequence '
+      f'of CROP_BITES = 2 x FOOD_UNITS, a calibration choice, not a fact about flies.')
+print(f'    THE CONTROLS, AND WHICH OF THEM ARE REAL. '
+      + ', '.join(f'{n} {scene_fire[n][1]:,} food chunks' for n in ('roam', 'obstacles', 'pain', 'frustrate'))
+      + f':\n    only `frustrate` is informative - food under her all day and never a bite, so the gate is '
+      f'live and stays silent. roam/obstacles/pain\n    reach the gate 0 times for an unrelated reason (no '
+      f'food under her at all), so their 0s are VACUOUS. So is the old\n    "{tot["shut0"]:,} chunks with the '
+      f'mouth shut on an EMPTY crop and no line": crop == 0 and the gate\'s crop > 0 are DISJOINT BY\n    '
+      f'CONSTRUCTION. The non-vacuous version is the tail: {tot["tail"]:,} chunks hold a crop too thin to '
+      f'report ({100 * (0.5 / GUT_HZ) ** 0.5:.1f}% or less,\n    the '
+      f'{round((0.5 / GUT_HZ) ** 0.5 / CROP_EMPTY)} chunks of decay at the end of every meal) where the old '
+      f'gate printed "0% full, 0 Hz ... it stops because the wiring\n    says stop" and this one is silent.')
+print('    THE SENTENCE ITSELF, printed from lab.gut_line so the file and the game cannot drift apart. BOTH '
+      f'FORMS, at the fullest crop\n    any shipped scene reaches and at the 120 bites it would take to brake:'
+      f'\n    IN PLAY ({100 * max(peak_crop.values()):.0f}%): ' + say(max(peak_crop.values()), 0.0)
+      + f'\n    NEVER IN PLAY ({100 * 120 / CROP_BITES:.0f}%): ' + say(120 / CROP_BITES, ladder[120].mean()))
 
 # ---- the regression the crop rule could cause: can she still eat herself full?
 print(f'\n    DOES SHE STILL EAT HERSELF FULL? The "Full up" mission needs hunger under 0.25 with her mouth '
@@ -470,18 +544,36 @@ assert a_pass and list(m0.round()) == [68, 62, 59] and list(m150) == [0, 0, 0], 
 assert not b_pass and (m30 >= 30).all() and int((m45 <= 20).sum()) == 1, '(b) FAILS on two seeds of ENS 45'
 assert drop > 0.5 and mid == [45.0], '(b) is NOT falsified: graded, and with a point at the threshold'
 assert not c_pass and int((hz(ctrl['aPhM1'], 'MN9') < 40).sum()) == 1, '(c) FAILS on one aPhM1 seed'
-assert min(hz(ctrl[t], 'MN9').min() for t in CONTROLS) == 35 >= FEED_HZ, '(c) is NOT falsified'
-assert 0.6 < hz(ctrl['aPhM1'], 'MN9').mean() / m0.mean() < 0.72, 'aPhM1 still costs MN9 about a third'
+# `== 35 >= FEED_HZ` used to be one chain, and its second half compared two literals and could never fail.
+assert min(hz(ctrl[t], 'MN9').min() for t in CONTROLS) == 35, "(c)'s lowest judged control reading"
+assert min(floor['aPhM1 150 (bar >= 40)'].min(), *(hz(ctrl[t], 'MN9').min() for t in CONTROLS)) >= FEED_HZ, \
+    '(c) is NOT falsified: no control draw, in either block, takes MN9 under FEED_HZ'
+assert 20 < min(APHM1) and max(APHM1) < 50, 'what aPhM1 costs MN9, as a range over blocks and not one figure'
 assert d_pass and list(spec['DNp01'][0].round()) == [168, 172, 170], '(d) PASS, and the loom is untouched'
-assert not bool((abs(spec['DNp42*'][1] - spec['DNp42*'][0]) <= 0.15 * spec['DNp42*'][0]).all()), \
-    'the game-rate bitter row WOULD fail the same bar - if it stops failing, say so instead of hiding it'
+# NOT `assert not (the game-rate row clears 15%)`: that pinned seed noise as a fact. On these three seeds it
+# misses by 3 spikes; of the next 10 draws 7 clear it and 3 do not. Pin the SIZE of the move, not the side, so
+# the README can say "too few spikes to judge either way" and stay true.
+assert max(abs(spec['DNp42*'][1] - spec['DNp42*'][0])) <= 6 and _g[0].mean() < 20, \
+    'the game-rate bitter row moves by a few spikes on a low reading: too few for a 15% bar either way'
 assert floor['ENS 45 (bar <= 20)'].min() == 6 and floor['ENS 45 (bar <= 20)'].max() == 32, "(b)'s own noise"
 assert (f150 >= FEED_HZ).all() and list(f150) == [64, 64, 66], 'INHIBITORY ENS: the brake is gone'
-assert tot['line'] == 1698 and tot['food'] == 5766 and tot['chunks'] == 28800, 'the shipped-loop counts'
-assert all(scene_fire[n][0] == 0 for n in ('roam', 'obstacles', 'pain', 'frustrate')), 'no meal, no line'
-assert scene_fire['frustrate'][1] > 2000 and scene_fire['frustrate'][2] == 0, \
-    'frustrate is the control that matters: food under her all day, never a bite, so never the line'
+# THE GAME-SIDE COUNTS DRIFT WHENEVER lab.py CHANGES, unlike every brain-side figure above, which depends only
+# on the connectome and the seeds and reproduces to the digit. These are counted over lab.World's own loop, so a
+# merge that adds a few hundred lines to lab.py moves them (1,698/5,766/906 when this file shipped, on a tree
+# ~440 lines of lab.py ago). Re-measure and re-pin them; never hand-edit them toward an older number.
+assert tot['line'] == 1371 and tot['food'] == 5459 and tot['shut0'] == 910 and tot['chunks'] == 28800, \
+    'the shipped-loop counts'
+assert tot['causal'] == 0 and GUT_HZ * max(peak_crop.values()) ** 2 < GUT_BRAKE_HZ, \
+    'THE NEGATIVE FINDING: the causal form of the line is unreachable at the shipped pile size'
+assert tot['tail'] == 20, 'the decay tail the old bare-truthiness gate used to print "0% full, 0 Hz" in'
+assert all(scene_fire[n][1] == 0 for n in ('roam', 'obstacles', 'pain')), \
+    'and their 0 lines are VACUOUS: no food under her at all, so the gate is never reached in them'
+assert scene_fire['frustrate'][1] > 2000 and scene_fire['frustrate'][2] == 0 and scene_fire['frustrate'][0] == 0, \
+    'frustrate is the ONLY real control: food under her all day, never a bite, so never the line'
 assert all(x[2] >= 0 and x[2] < 240 for x in full['with the gut']), 'she must still be able to eat herself full'
 assert all(x[2] < y[2] for x, y in zip(full['crop held at 0'], full['with the gut'])), 'and the gut must slow it'
-print(f'\n    PASS (a) and (d); FAIL (b) and (c), both as registered and neither falsified. Every figure above '
-      f'is from this one run,\n    and the asserts that pin them have just passed.')
+print(f'\n    PASS (a) and (d); FAIL (b) and (c), both as registered and neither falsified - AND THE BRAKE THAT '
+      f'(a) PASSES ON IS\n    UNREACHABLE IN THE SHIPPED GAME: its causal line fires {tot["causal"]} times in '
+      f'{tot["chunks"]:,} chunks, because CROP_BITES = 2 x FOOD_UNITS\n    puts one whole pile at crop 0.5 and '
+      f'the sweep needs {(GUT_BRAKE_HZ / GUT_HZ) ** 0.5:.3f}. Every figure above is from this one run, and the '
+      f'asserts that pin them\n    have just passed.')

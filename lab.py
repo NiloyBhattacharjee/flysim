@@ -1439,9 +1439,10 @@ def gut_line(crop, gut_hz, eat):
     return (f'{head}. THAT IS NOT WHAT STOPPED IT: this brain needs about {GUT_BRAKE_HZ:.0f} Hz of gut before '
             f'its feeding motor neuron falls under the {FEED_HZ:.0f} it needs to bite, and one whole pile of '
             f'food eaten straight through only reaches {GUT_HZ * (FOOD_UNITS / CROP_BITES) ** 2:.0f} Hz. Its '
-            f'mouth is shut for some other reason - its two MN9 cells managed 0 spikes in this {CHUNK_MS} ms '
-            f'step, which is all "under {FEED_HZ:.0f} Hz" means, and satiety, a shadow or noise all do that.'
-            f'{caveat}')
+            f'mouth is shut for some other reason - the busier of its two MN9 cells managed '
+            f'{eat * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, and one alone would already read '
+            f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow, a bitter '
+            f'taste and plain noise all do that.{caveat}')
 
 
 class LabScreen(Screen):
