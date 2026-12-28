@@ -887,7 +887,8 @@ What is added on top, and labelled as such in the game:
   sentence land is a fitted claim.
   Everything after the ENS cells is wiring. ENS makes **0 direct synapses onto MN9** (948 cells one hop out, -759
   signed synapse-equivalents onto MN9 over two hops); the route the measured drive ranking finds is three hops,
-  ENS -> CB0219 (+224 synapses) -> CB0553 (-47), MN9's top excitatory driver (+900 onto it). **CB0022 is NOT on
+  ENS -> CB0219 (+224 synapses) -> CB0553 (-47), MN9's go-cell (+900 onto it - not its biggest excitatory input
+  by synapses, DNge062's +1,209 is, but by far its biggest excitatory DRIVE on a meal). **CB0022 is NOT on
   that route** and this README used to say it was: ENS's direct synapses onto CB0022 are **net -16, INHIBITORY**,
   so the gut cannot be driving it up through that edge. It does rise, 0/0/0 -> 80/81/77 Hz, and ranked by the
   change in measured drive onto it the biggest term is CB0874 +23,411 against ENS's own -425 (ENS2) and +158
@@ -916,9 +917,10 @@ What is added on top, and labelled as such in the game:
   reading is one spike.
   The judged row is the 150 Hz one because the bar was written against a 150 Hz pilot.
   Also measured, none of it registered: the brake is not spread evenly - ENS5 alone (18 cells) gives 1/0/0,
-  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27** - the second-strongest brake, at or near FEED_HZ on its own, and
-  the one this README's subgroup list used to leave out while publishing the other four - while ENS2 and ENS3
-  barely move MN9 (53/59/58 and 63/69/58); and silencing CB0219 + CB0022 rescues the meal where the brake is not
+  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27**, the third-strongest and with one of its three seeds already
+  under FEED_HZ on its own - and the one this README's five-row subgroup list left out while publishing the
+  other four. ENS2 and ENS3, the two it did publish as weak, are the weak ones: they barely move MN9 at all
+  (53/59/58 and 63/69/58 against a 68/62/59 baseline). Silencing CB0219 + CB0022 rescues the meal where the brake is not
   saturated (ENS 45 Hz 6/27/24 -> 32/45/40, ENS 60 Hz 4/1/1 -> 10/24/28) but not at 150 Hz, where MN9 stays at
   0/0/0 without them. **The three-wiring control is uninformative by construction and is published as such:** the
   result is identical under `published`, `il3LN6` and `all` (68/62/59 -> 0/0/0 in each), but of the 2,919 cells the
