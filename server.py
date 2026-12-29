@@ -32,7 +32,9 @@ PORT = int(os.environ.get('FLYBRAIN_PORT', 47800))
 # int, and float() or math.isfinite() on it raises (the mote, room and wind handlers); json.loads also turns 1e400
 # and Infinity into inf, and int(inf) raises too. An ArithmeticError is not caught by main()'s (ConnectionError,
 # OSError) either and used to kill the server. sim.self_check replays it.
-BAD_COMMAND = (ValueError, TypeError, KeyError, ArithmeticError)   # ArithmeticError: OverflowError's parent
+# RecursionError: json.loads raises it (a RuntimeError, caught by none of the above) on a deeply nested array or
+# object, so a line of 10,000 '[' used to kill the server from the client side. sim.self_check replays that too.
+BAD_COMMAND = (ValueError, TypeError, KeyError, ArithmeticError, RecursionError)  # ArithmeticError: OverflowError's parent
 
 
 def send(conn, obj):

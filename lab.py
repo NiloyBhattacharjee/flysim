@@ -287,20 +287,31 @@ PROTEIN_START, PROTEIN_RISE, PROTEIN_PER_BITE = 0.5, HUNGER_RISE / 4, 0.01
 # OLDS & XU'S PENs IS BY ANATOMY AND NOT SHOWN (the paper's are a subset defined by a driver line). The crop is A
 # LABELLED RULE like hunger: it fills a bite at a time and empties over CROP_EMPTY, and a full crop drives all 79 at
 # GUT_HZ. Everything after that is wiring - ENS makes 0 synapses onto MN9 and reaches it in three hops, through
-# CB0219/CB0022 onto MN9's go-cell CB0553 - and it is what stops the meal: at the game's 106 Hz sugar MN9 goes
-# 68/62/59 Hz with the gut off to 0/0/0 at 150 Hz of it, crossing FEED_HZ around 45 (experiments/gut.py).
+# CB0219 onto MN9's go-cell CB0553 (ENS -> CB0022 is -16 synapses, NET INHIBITORY, so the CB0022 half of that
+# route is not a direct ENS edge: experiments/gut.py traces what does drive it) - and in the SWEEP it is what
+# stops the meal: at the game's 106 Hz sugar MN9 goes 68/62/59 Hz with the gut off to 0/0/0 at 150 Hz of it,
+# crossing FEED_HZ around GUT_BRAKE_HZ. IT IS UNREACHABLE IN PLAY AT THE SHIPPED PILE SIZE (see GUT_BRAKE_HZ).
 # THE SIGN IS A PREDICTION. No ENS cell has a known_nt; 73 of the 79 are excitatory on a low-confidence monoamine
-# call (mean 0.56). Made inhibitory instead, the brake is GONE (MN9 64/64/66 at 150 Hz), so this whole rule rests on
-# an unmeasured sign and gut_line says so to the player.
+# call (0.34-0.84, mean 0.56 - that spread is over all 79, which is what gut.py measures). Made inhibitory instead,
+# the brake is GONE (MN9 64/64/66 at 150 Hz), so this whole rule rests on an unmeasured sign and gut_line says so.
 ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
 # The rate is GUT_HZ x crop SQUARED: what a stretch receptor reports is distension, and a crop with a little in it
-# is not distended. CROP_BITES and CROP_EMPTY are a CALIBRATION KNOB set by how a meal should feel, not by biology:
-# they fix how much solid eating it takes to put MN9 under FEED_HZ (about 90-100 bites, crop ~0.55, ENS ~45 Hz) and
-# how fast she can keep eating after that (CROP_EMPTY x CROP_BITES = 0.2 bites a chunk). Measured against the
-# shipped loop in experiments/gut.py: on an endless pile she still eats herself full (hunger under 0.25 by chunk
-# 153-164, against 114-128 with the crop held at 0), and the gut line below shows in 1,698 of 28,800 loop chunks.
+# is not distended. CROP_BITES, CROP_EMPTY and the square are UNANCHORED CALIBRATION CHOICES - rules, not wiring,
+# and no measurement in the paper or the connectome sets any of them. What they fix is how much solid eating it
+# takes to put MN9 under FEED_HZ (about 110 continuous bites with the decay, crop ~0.55, ENS ~GUT_BRAKE_HZ) and how
+# fast she can keep eating after that (CROP_EMPTY x CROP_BITES = 0.2 bites a chunk).
 GUT_HZ, CROP_BITES, CROP_EMPTY = STIM_HZ, 2 * FOOD_UNITS, 1 / 800
+# AND THAT CHOICE PUTS THE BRAKE OUT OF REACH OF THE SHIPPED GAME. One pile is FOOD_UNITS bites and CROP_BITES is
+# twice that, so eating a whole pile straight through tops out at crop 0.5, which is GUT_HZ x 0.25 = 37.5 Hz -
+# under the GUT_BRAKE_HZ the sweep needs. The gap between 0.5 and ~0.55 is a consequence of CROP_BITES, not a fact
+# about flies. GUT_BRAKE_HZ itself is measured, not chosen: it is the lowest rate in experiments/gut.py's sweep
+# whose MN9 mean falls under FEED_HZ (ENS 30 Hz -> 39/45/42, ENS 45 -> 6/27/24, mean 19). Under it gut_line still
+# REPORTS the gut but may not say the gut stopped her, and over the shipped scenes it never gets over it.
+GUT_BRAKE_HZ = 45.0
 SENSOR_TYPES += ENS                     # the gut is a sense: live_start has to wire it like any other receptor
+# ...AND THAT IS AN IMPORT-TIME GLOBAL THAT RESHUFFLES FIGURES REPO-WIDE: live_start's target array decides the
+# Poisson draw order, so adding a type moves every per-build number downstream (it is why sim.py's MBON band was
+# re-pinned). Disclosed in the README's limits section; nothing about any rule changed with it.
 # LB3c 30 (not 60): alone it gives MN9 0-3 Hz, so the pegs decide; with pegs 40 it hovers at FEED_HZ (13-20), with
 # pegs 80 it eats (32-45). At LB3c 60 the fly ate yeast as hard sated as starved (35-47 vs 41-52).
 YEAST_HZ = {'LB3c': 30, 'claw_tpGRN': 40, 'dorsal_tpGRN': 40}
@@ -370,7 +381,8 @@ class World:
         self.escaped = 0
         self.run_prev = self.run_100 = 0.0   # escape neuron: last chunk's rate, and its mean over ESCAPE_MS (the meters)
         self.eaten = 0
-        self.crop = 0.0            # how full its crop is, 0..1: a bite fills 1/CROP_BITES of it (see ENS)
+        self.crop = 0.0            # how full its crop is, 0..1: a bite fills 1/CROP_BITES of it (see ENS). Zeroed
+        # with the scene, unlike hunger/thirst/protein_hunger, which __init__ sets once and reset() leaves alone.
         self.probing = False
         self.motor = None          # 'back' (MDN) or 'fwd' (DNp09) while a walking command neuron fires
         self.turning = None        # 'left' / 'right' while one DNa02 outfires the other
@@ -534,6 +546,7 @@ class World:
         under sleep pressure. senses() scales every rate by this, so anything that reports a receptor rate in Hz
         (smell_pair, and every threshold calibrated against it) has to multiply by it too."""
         return AROUSAL_ASLEEP if self.asleep else 1 - 0.4 * min(1.0, max(0.0, self.pressure - 1.0))
+
     def gut_hz(self):
         """How hard a crop this full drives the 79 ENS cells (a LABELLED RULE: see ENS). Squared, because what a
         stretch receptor reports is distension and a crop with a little in it is not distended."""
@@ -696,7 +709,7 @@ class World:
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
         self.thirst = min(1.0, self.thirst + THIRST_RISE * (2 if self.dry_air() else 1))
         self.protein_hunger = min(1.0, self.protein_hunger + PROTEIN_RISE)
-        self.crop = max(0.0, self.crop - CROP_EMPTY)     # the crop empties while she walks (a rule, like hunger)
+        self.crop = max(0.0, self.crop - CROP_EMPTY)     # the crop empties a chunk at a time (a rule, like hunger)
         self.anger = max(0.0, self.anger - CHUNK_MS / 1000 / ANGER_SECONDS)
         self.touch = max(0, self.touch - 1)
         self.escaped = max(0, self.escaped - 1)
@@ -1390,21 +1403,46 @@ def innate_line(dnp32, musty_hz):
             f'under everything reaching it this instant, not musty alone. It leans the same way whichever '
             f'antenna the smell is on, so it cannot say which side the smell came from, and what it does to the '
             f'body is unknown: this connectome stops at the neck.[/]')
-def gut_line(crop, gut_hz, eat):
-    """What the screen says when food is under her and her gut has taken her mouth below FEED_HZ.
 
-    THE CAVEATS COME FIRST AND THEY SHIP IN THIS STRING. Crop fullness -> an ENS rate is a LABELLED RULE this
-    project invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014
-    recorded from is BY ANATOMY AND NOT SHOWN; and no ENS cell has a measured transmitter, so the sign that
-    makes this work at all is a prediction - made inhibitory instead, the brake disappears. What is wiring is
-    everything after the ENS cells: 0 synapses onto MN9, three hops through CB0219/CB0022 onto CB0553.
-    MEASURED REACHABLE BEFORE IT SHIPPED (experiments/gut.py, the game-side arm): counted over the real loop."""
-    return (f'[{AMBER}]Its crop is {100 * crop:.0f}% full and its gut is telling its brain so: '
-            f'{gut_hz:.0f} Hz on 79 enteric sensory cells, and its feeding motor neuron is down to '
-            f'{eat:.0f} Hz, under the {FEED_HZ:.0f} it needs to bite. It stops because the wiring says stop - '
-            f'those cells make no synapse onto the mouth and reach it three hops away. How full the crop is is '
-            f'a rule this game invents; so is calling them a gut, and their sign is a guess the connectome '
-            f'has not measured.[/]')
+
+def gut_line(crop, gut_hz, eat):
+    """What the screen says about her gut when food is under her and her mouth is shut. '' = say nothing.
+
+    TWO FORMS, AND ONLY ONE OF THEM CLAIMS A CAUSE. The first version of this line said "it stops because the
+    wiring says stop" whenever the crop held anything at all, and THAT WAS NOT MEASURED: over the eight shipped
+    scenes the gut never gets near the dose that brakes, so the line was reporting a true gut state and
+    attributing a stop to it that it had not caused. Above GUT_BRAKE_HZ - the lowest rate in experiments/gut.py's
+    sweep whose MN9 mean falls under FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
+    rate and says plainly that this is not what shut the mouth. `eat < FEED_HZ` is two MN9 cells over a 50 ms
+    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow,
+    a bitter taste and plain noise all produce (see threat_line, which documents the same quantisation).
+    THE STRONG FORM IS UNREACHABLE AS SHIPPED and gut.py counts it: one pile is FOOD_UNITS bites against
+    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37 Hz. That gap is a
+    consequence of CROP_BITES, an unanchored calibration choice, and not a fact about flies.
+    THE REST OF THE CAVEATS SHIP IN THE STRING TOO. Crop fullness -> an ENS rate is a LABELLED RULE this project
+    invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014 recorded
+    from is BY ANATOMY AND NOT SHOWN; and no ENS cell has a measured transmitter, so the sign is a prediction -
+    made inhibitory instead, the brake disappears. What is wiring is everything after the ENS cells: 0 synapses
+    onto MN9, three hops through CB0219 onto CB0553."""
+    if round(gut_hz) < 1:            # nothing to report: this is the decay tail, where the line read "0 Hz" - and
+        return ''                    # under 0.5% of a crop, "0% full" as well. `if w.crop` let both of them ship.
+    caveat = (f' How full the crop is is a rule this game invents; so is calling them a gut, and their sign is a '
+              f'prediction the connectome has never measured: make those cells inhibitory instead and the brake '
+              f'disappears entirely.')
+    head = (f'Its crop is {100 * crop:.0f}% full and its gut is telling its brain so: {gut_hz:.0f} Hz on 79 '
+            f'enteric sensory cells')
+    if gut_hz >= GUT_BRAKE_HZ:
+        return (f'{head}, past the {GUT_BRAKE_HZ:.0f} Hz where this brain\'s own sweep takes its feeding motor '
+                f'neuron under the {FEED_HZ:.0f} it needs to bite - and it is down to {eat:.0f} Hz. It stops '
+                f'because the wiring says stop: those cells make no synapse onto the mouth and reach it three '
+                f'hops away.{caveat}')
+    return (f'{head}. THAT IS NOT WHAT STOPPED IT: this brain needs about {GUT_BRAKE_HZ:.0f} Hz of gut before '
+            f'its feeding motor neuron falls under the {FEED_HZ:.0f} it needs to bite, and one whole pile of '
+            f'food eaten straight through only reaches {GUT_HZ * (FOOD_UNITS / CROP_BITES) ** 2:.0f} Hz. Its '
+            f'mouth is shut for some other reason - the busier of its two MN9 cells managed '
+            f'{eat * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, and one alone would already read '
+            f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow, a bitter '
+            f'taste and plain noise all do that.{caveat}')
 
 
 class LabScreen(Screen):
@@ -1592,8 +1630,10 @@ class LabScreen(Screen):
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
         if threat:
             lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
-        if w.crop and 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ:
-            lines.append(gut_line(w.crop, w.gut_hz(), eat))   # the gut, not a counter, shut the mouth: see gut_line
+        # the gut. NOT "the gut shut the mouth" - gut_line decides that from the dose and says so either way, and
+        # returns '' while the rate it would print rounds to 0 Hz, instead of reporting the whole decay tail.
+        if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
+            lines.append(f'[{AMBER}]{g}[/]')
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')
         if self.hurt >= 0.2:
@@ -2001,6 +2041,30 @@ def check():
     w.place(fx, fy, 'erase')
     w.place(fx + 3, fy, 'erase')
     assert not w.odor_levels() and 'DNp32' not in scr.explain(0.0, 0.0, 150.0), 'no musty, no line, at any rate'
+    # the gut. The crop fills a bite at a time and decays a chunk at a time, gut_hz is GUT_HZ x crop squared, and
+    # gut_line is allowed to claim a cause ONLY over GUT_BRAKE_HZ. Under it the line still reports the gut and
+    # says plainly that the gut is not what stopped her - which is the only form the shipped game can reach.
+    w.reset()
+    fx, fy = w.fly
+    w.place(fx, fy, 'sugar')
+    w.react(eat_hz=80, run_hz=0)
+    assert w.crop == 1 / CROP_BITES, (w.crop, 'a bite fills the crop')
+    w.react(eat_hz=0, run_hz=0)
+    assert abs(w.crop - (1 / CROP_BITES - CROP_EMPTY)) < 1e-12, (w.crop, 'and it empties a chunk at a time')
+    w.crop = FOOD_UNITS / CROP_BITES                       # one whole pile eaten straight through: the game's most
+    assert w.gut_hz() == GUT_HZ / 4 < GUT_BRAKE_HZ, (w.gut_hz(), 'half a crop is a QUARTER of GUT_HZ (squared), '
+                                                                 'and a whole pile cannot reach the braking dose')
+    weak = scr.explain(FEED_HZ - 1, 0.0)
+    assert 'THAT IS NOT WHAT STOPPED IT' in weak and '79 enteric sensory cells' in weak, weak
+    assert 'because the wiring says stop' not in weak, 'under the braking dose it may not claim a cause'
+    w.crop = 1.0
+    strong = scr.explain(FEED_HZ - 1, 0.0)
+    assert 'because the wiring says stop' in strong and 'NOT WHAT STOPPED IT' not in strong, strong
+    for s in (weak, strong):                               # the caveats ship in the string, not in the docstring
+        assert 'rule this game invents' in s and 'inhibitory instead and the brake disappears' in s, s
+    assert 'enteric' not in scr.explain(FEED_HZ, 0.0), 'her mouth is open: no gut line at all'
+    w.crop = 4 * CROP_EMPTY                                # the decay tail: it used to read "0% full, 0 Hz"
+    assert gut_line(w.crop, w.gut_hz(), 0.0) == '' and 'enteric' not in scr.explain(FEED_HZ - 1, 0.0), w.crop
     print('lab world OK')
 
 

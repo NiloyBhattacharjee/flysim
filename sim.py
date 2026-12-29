@@ -20,7 +20,7 @@ from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
                  DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS, GAIN_TYPE,
-                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME)
+                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -196,9 +196,14 @@ MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
 # (0 -> 69 Hz, -251 synapses onto CB0553 and -320 onto its driver DNge059), with LPLC2 making 0 synapses onto any of
 # them. Charted, not a command: nothing of CB0553 descends (experiments/threat_meal.py).
 # the gut: lab.World.crop drives FlyWire's 79 enteric sensory cells (ENS1-5) at lab.GUT_HZ x how full the crop
-# is - a LABELLED RULE - and the wiring does the rest, 0 synapses onto MN9 and three hops through CB0219/CB0022
-# onto its go-cell CB0553. Charted, not a command: they are sensory cells, nothing of them descends
-# (experiments/gut.py).
+# is - a LABELLED RULE - and the wiring does the rest, 0 synapses onto MN9 and three hops through CB0219 onto
+# its go-cell CB0553 (ENS -> CB0022 is -16 synapses, net inhibitory, so that half of the route is not a direct
+# edge: experiments/gut.py traces what does drive it). THE WHOLE RESULT RESTS ON AN UNMEASURED SIGN: no ENS cell
+# has a known_nt, 73 of the 79 are excitatory only on a low-confidence monoamine prediction, and with every ENS
+# output made inhibitory instead the brake is GONE - MN9 reads 64/64/66 Hz at 150 Hz of gut rather than 0/0/0.
+# AND IT IS UNREACHABLE AT THE SHIPPED PILE SIZE: one pile fills the crop half way, 37 Hz, under the ~45 Hz the
+# sweep needs, so in the shipped scenes the gut never is what stops a meal (lab.GUT_BRAKE_HZ, lab.gut_line).
+# Charted, not a command: they are sensory cells, nothing of them descends (experiments/gut.py).
 # nor are pC1d and aIPg1 (only DNa11 descends), LC10d (an eye cell), APL or the Kenyon-cell share, nor
 # PFL3/PFL2 (central: DNa02 and MDN descend), nor CB0553 and the ENS cells (the two comments above)
 CHART_ONLY = DAN_ROWS + MBON_ROWS + ('pc1d', 'aipg1', 'lc10d_l', 'lc10d_r', 'apl', 'kc_share', 'go_cell',
@@ -842,13 +847,11 @@ class Sim:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
         if {'sugar', 'bitter'} <= set(tastes) and eat < FEED_HZ:
             out.append('The bitter taste cancels the urge to eat.')
-        if w.crop and 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ:
-            out.append(f'Its crop is {100 * w.crop:.0f}% full and its gut says so: {self.cmds["gut"]:.0f} Hz on '
-                       f'79 enteric sensory cells, and its feeding motor neuron is down to {eat:.0f} Hz, under '
-                       f'the {FEED_HZ:.0f} it needs to bite. It stops because of the wiring, not a counter - those '
-                       'cells make no synapse onto the mouth and reach it three hops away. How full the crop is '
-                       'is a rule this game invents, so is calling them a gut, and their sign is a prediction the '
-                       'connectome has never measured: make them inhibitory instead and the brake disappears.')
+        # ONE SOURCE OF TRUTH: lab.gut_line, the same string the lab screen prints (it used to be hand-copied
+        # here, with different wording and a different Hz - the commanded drive there, the measured group mean
+        # here). It decides from the dose whether the gut may be called the cause, and returns '' to say nothing.
+        if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
+            out.append(g)
         if w.doing.startswith('avoiding the'):
             out.append('It remembers that smell means pain, so it turns away before touching anything.')
         elif w.doing.startswith('following the'):
@@ -1176,32 +1179,44 @@ def self_check():
     assert taste == 0 and smell >= 20, ('dopamine on taste/smell', taste, smell)
     print(f'sugar taste: every dopamine row 0 Hz; fruity smell: PPL106 {smell:.0f} Hz (through the Kenyon cells)')
     s.world.smells[s.world.fly] = 'musty'       # musty drives PPL107 alone: explain() must not claim the KC route too
-    # READ OVER A WINDOW, not one 50 ms chunk. From a clean start musty leaves PPL106 and PPL101 at 0 in 40 of 40
-    # chunks and PPL107 fires in 12-17 of them, so which of the three a SINGLE chunk shows is a coin toss - this
-    # assert used to read chunk 10 and pass on the draw. The dopamine claim is judged on the means; explain() is
-    # judged on the chunk it actually read, which is the invariant that matters and the one the aggression rows
-    # below are already held to.
-    dan = {k: [] for k in DAN_ROWS}
+    # READ OVER A WINDOW, not one 50 ms chunk, AND CHECK explain() ON EVERY CHUNK OF IT. Re-measured on this tree:
+    # over 40 chunks from a clean start PPL107 fires in 29 of them (mean 37.2 Hz, peak 80) while PPL106 and PPL101
+    # manage ONE spike each, in one chunk apiece (mean 0.5 Hz) - the comment here used to say "0 in 40 of 40" and
+    # "PPL107 in 12-17", and the print rounded 0.5 Hz to 0. A SINGLE chunk is a coin toss either way, which is how
+    # the old assert passed on the draw at chunk 10. The dopamine claim is judged on the means. explain() is judged
+    # on all 40, because on one chunk it can pass with every row silent and nothing checked at all.
+    dan, named = {k: [] for k in DAN_ROWS}, 0
     for _ in range(40):
         s.step()
         for k in DAN_ROWS:
             dan[k].append(s.cmds[k])
-    says, mean = s.explain(0, 0), {k: float(np.mean(v)) for k, v in dan.items()}
-    assert mean['ppl107'] > max(mean['ppl106'], mean['ppl101']), mean
-    for k, n in (('ppl107', 'PPL107'), ('ppl106', 'PPL106'), ('ppl101', 'PPL101')):
-        assert (f'{n} ({s.cmds[k]:.0f} Hz)' in says) == (s.cmds[k] > 0), (k, s.cmds[k], says)
+        says = s.explain(0, 0)         # pure: it draws no randomness and writes no state, so 40 reads cost nothing
+        for k, n in (('ppl107', 'PPL107'), ('ppl106', 'PPL106'), ('ppl101', 'PPL101')):
+            assert (f'{n} ({s.cmds[k]:.0f} Hz)' in says) == (s.cmds[k] > 0), (k, s.cmds[k], says)
+        named += f'PPL107 ({s.cmds["ppl107"]:.0f} Hz)' in says
+    mean = {k: float(np.mean(v)) for k, v in dan.items()}
+    assert mean['ppl107'] > 20 and max(mean['ppl106'], mean['ppl101']) < 2, mean
+    assert named >= 20, (named, 'and explain() must have had PPL107 to name in most of them, or it checked nothing')
     # and the forgetting line quotes the dopamine really arriving at musty's own MBONs; a row reading 0.0 Hz there must
     # be named as quiet, never dressed up as a drive (the standing defect: musty dopamine, aggression twice)
     da = s.b.da_hz['musty']
     assert f'the musty memory ({da:.1f} Hz per synapse)' in says and ('no dopamine is arriving' in says) == (da < 0.05), \
         (s.b.da_hz, says)
     s.world.smells.clear()
-    print(f'musty smell: PPL107 {mean["ppl107"]:.0f} Hz over 40 chunks against PPL106 {mean["ppl106"]:.0f} and '
-          f'PPL101 {mean["ppl101"]:.0f}, and explain() names exactly the rows that fired in the chunk it read')
+    print(f'musty smell: PPL107 fired in {sum(1 for x in dan["ppl107"] if x)} of 40 chunks, mean '
+          f'{mean["ppl107"]:.1f} Hz, against PPL106 {mean["ppl106"]:.1f} and PPL101 {mean["ppl101"]:.1f} (one '
+          f'spike each, not none), and explain() named exactly the rows that fired in every one of the 40')
     print(f'extinction dopamine at musty\'s own output neurons {da:.2f} Hz per synapse')
     # aggression: provoking her drives pC1d (a rule) and the wiring carries it to aIPg1 and DNa11; with anger gone the
     # loop keeps nothing (experiments/aggression.py (d)), which is why the lasting part is lab.ANGER_SECONDS, not wiring
     assert all(s.command(bad) is None for bad in ([], 5, 'x', None)), 'non-object JSON must not reach command()'
+    import json                 # the other half of that trust boundary, which never reaches command() at all:
+    import server               # json.loads raises RecursionError (a RuntimeError) on deeply nested input, and
+    try:                        # unless server.BAD_COMMAND lists it, it escapes serve() and kills the server
+        json.loads('[' * 100000)
+        raise AssertionError('deeply nested JSON parsed without raising: this check no longer tests anything')
+    except server.BAD_COMMAND:
+        pass
     for bad in ({'cmd': 'lesion', 'i': 10 ** 9}, {'cmd': 'inspect', 'i': -1}, {'cmd': 'pin', 'i': s.b.n},
                 {'cmd': 'pin', 'i': float('inf')}, {'cmd': 'lesion', 'i': float('nan')}):
         try:                            # out of range must raise ValueError, which serve() ignores, not IndexError
@@ -1216,23 +1231,29 @@ def self_check():
     says = s.explain(0, 0)
     s.world.anger = 0.0
     s.step()                                                          # the chunk the last spikes still land in
-    # ONE SPIKE IN A CHUNK IS THE BAR, not zero. This used to assert exactly 0 Hz over the next four chunks, which
-    # is STRICTER THAN THE REGISTERED CLAIM it cites: experiments/aggression.py (d) reads "nothing above 10 Hz past
-    # the first 100 ms chunk", and says in so many words that 10 Hz is one spike in such a chunk. Over 8 fresh
-    # seeds of this scene the three rows keep a one-spike background for at least 500 ms after anger is removed, so
-    # the old 0 held on the window it happened to read. What the claim needs is that nothing SUSTAINS.
+    # 20 IS THE TIGHTEST BAR THAT HOLDS, AND IT IS NOT "one spike": MEASURED ON THIS TREE, because the previous
+    # comment got the arithmetic wrong. s.cmds is a GROUP MEAN over the chunk, so on the 2-cell rows pc1d and
+    # DNa11 a reading of 20 Hz is BOTH cells firing once, and on 7-cell aIPg1 (=CB2131) the same 20 would permit
+    # all seven - which is exactly what this clause forbids, and why aIPg1 carries its own `== 0` below instead
+    # of leaning on the group bound. Over the four chunks after anger is removed this tree reads pc1d 0/20/0/10
+    # and DNa11 0/20/0/20 with aIPg1 0/0/0/0, so the old `quiet == 0` is simply false here; shortening the musty
+    # window above from 40 chunks back to 10 only moves it to pc1d 10/0/0/10, still not 0, so that bar was a draw
+    # on both trees. This is LOOSER than the 10 Hz in experiments/aggression.py (d), which is measured on its own
+    # scene and window; what the clause needs and what is checked here is that nothing SUSTAINS and that the cell
+    # which would hold the anger, aIPg1, never fires at all.
     after = [(s.step(), {k: s.cmds[k] for k in peak})[1] for _ in range(4)]
     quiet = max(max(d.values()) for d in after)
     aipg = max(d['aipg1'] for d in after)          # item 19's own invariant, kept beside main's: aIPg1
     # is the cell that would HOLD the anger, it is sparse, and it fires only while pC1d drives it. The
-    # one-spike background main's comment describes is on pC1d and DNa11, which a never-provoked control
-    # has shown at 30 Hz - so the bound belongs on all three and the zero belongs on aIPg1 alone.
+    # background described above is on pC1d and DNa11, which a never-provoked control has shown at 30 Hz -
+    # so the bound belongs on all three and the zero belongs on aIPg1 alone.
     assert peak['pc1d'] > 30 and peak['aipg1'] > 0 and peak['dna11'] > 0 and quiet <= 20 and aipg == 0, \
         (peak, quiet, aipg)
     assert 'She is provoked' in says and 'holds nothing past 100 ms' in says, says
     print(f'provoked: pC1d {peak["pc1d"]:.0f} Hz -> aIPg1 {peak["aipg1"]:.0f} Hz, DNa11 {peak["dna11"]:.0f} Hz; '
-          f'anger back to 0 -> all three down to {quiet:.0f} Hz, at most one spike in a 50 ms chunk, from the '
-          f'second chunk on (the loop sustains nothing)')
+          f'anger back to 0 -> aIPg1 exactly {aipg:.0f} Hz and the group mean of all three at or under '
+          f'{quiet:.0f} Hz from the second chunk on - both of two cells firing once in a 50 ms chunk, not one '
+          f'(the loop sustains nothing)')
     print('explain() on the aggression rows: ' + says[says.index('She is provoked'):][:120] + '...')
     # drugs: picrotoxin removes most inhibition, so the same stimulus spreads much further
     s.command({'cmd': 'scene', 'name': 'roam'})
@@ -1308,10 +1329,14 @@ def self_check():
     # assert moved with it and was then rewritten scale-free (above): MBON06's drop is 10 -> 3.3 on this build
     # against 15 -> 2 on the last, which left "down by at least 65%" with 6% headroom - a threshold fitted to one
     # build. The memory claim is unchanged; MBON06 is still driven down with MBON14 without being punishment-fed.
-    # Re-transcribed a THIRD time merging main (the gut: item 31): feeding changed on main's side and
-    # the chain that reaches here with it, so neither side's band held. Same rule as before - the
-    # relational asserts above are the claim, these are the figures the player reads, and they are
-    # re-measured from the merged tree, never hand-edited toward either side's numbers.
+    # Re-transcribed a THIRD time merging main (the gut: item 31). THE CAUSE NAMED HERE USED TO BE WRONG -
+    # it said "feeding changed on main's side and the chain that reaches here with it", which is not what
+    # moves these rows. Both controls, run on the current tree: take the 79 ENS cells back out of
+    # live_start's target array (the SAME target-array effect as PFL3 and PFL2 above, nothing to do with
+    # what the gut does) and these rows go 75.8 -> 68.3, 21.7 -> 16.7, 16.7 -> 11.7, 27.5 -> 34.2; put the
+    # musty window 14 lines up back to the 10 chunks it was before this same commit lengthened it to 40 and
+    # they go 75.8 -> 71.7, 21.7 -> 8.3, 27.5 -> 33.3, valence 3.2 -> -3.0. So it is the target array plus
+    # ~30 extra simulated chunks, both bookkeeping, and NOT a change in how she feeds.
     # Re-transcribed a FOURTH time merging main again, where the gut met item 20's dopamine-driven
     # extinction (PR #8). Extinction is ACTIVE during these untrained reads, so it moves them on its own -
     # main measured MBON11 18 -> 27 Hz from that change alone. Same rule as the three times above: the
