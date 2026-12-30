@@ -2340,3 +2340,119 @@ wt-2026-12-25 at 10:00:44, so it was handed over by cross-session message with t
 3. Backlog items 32 (aimed grooming, the biggest win, fully piloted) and 33 (food texture, register but do not
    ship - its veto is hair-triggered) are ready in the 2026-12-27 13:40 backlog block above.
 4. Items 8, 15, 16 still pending the user's decision since 2026-12-14.
+
+### [14:45] All five PRs are merged; main is 430b05d and green
+PR #11 was finished by the peer session and merged. main now carries items 19, 20, 21, 24, 26, 27, 28, 29, 30
+and 31; `python lab.py` exits 0 and `python sim.py` exits 0 at score 2650 with 15 missions.
+The peer's three merge passes (f06b9b0, 204665b, 0fa8c5c) each re-measured rather than copying: its final MBON
+band is MBON14 76 -> 6, MBON11 22 -> 0, MBON06 17 -> 0, MBON07 28 -> 24, MBON02 55 -> 52, index +0.03 -> +0.37,
+and APL's intact Kenyon share moved 2.8% -> 3.8% so the player-facing sentence says FOUR times as many cells,
+not five. CHART_ONLY is one assignment with 11 names; COMMANDS is 39 rows and godot/main.gd's comment says 39.
+**Two findings from the peer worth keeping.** (1) It checked WHY the APL share moved and its first explanation
+was wrong: built against a brain with PFL3/PFL2 left out of live_start, both shares come out BIT-IDENTICAL, so
+for that readout the live_start target array does nothing - what moved it was POSITION, about 80 brain steps of
+new self-checks running before the APL block. The MBON rows behave the opposite way. Do not attribute the next
+share move to live_start without the control; it is one cheap script. (2) A structural check it added, worth
+running on any future merge of lab.py and sim.py BEFORE the 150 s sim.py run: compare the merged file against
+BOTH parents for the set of functions and constants each defines - the merge must be the exact union, nothing
+missing and nothing invented. That is precisely what PR #12's broken merge would have failed in one second.
+
+#### Added to the backlog by the peer, from PR #11's review
+**Item 34 (science, not a merge fix): the Codex P1 thread on experiments/aggression_loop.py.** It asks for the
+return edge to be cut AFTER the provocation rather than before, so the sweep tests MAINTENANCE of the up-state
+rather than only entry into it. That is a real point about item 24's persistence clause; it predates the merge
+and was deliberately left for whoever picks item 24 back up.
+
+## Run 2026-12-28 14:38 -> 2026-12-30 (session da2583) — item 31 reviewed and CLOSED on auto/2026-12-28
+Gate: 14:38 OK, no lock. Branch **auto/2026-12-28** cut from origin/main 430b05d, worktree
+C:\Users\Niloy\flybrain-auto\wt-2026-12-28, data hard-linked. PR **https://github.com/NiloyBhattacharjee/flysim/pull/16**.
+**The 5-hour token limit killed this run at 16:28 on 12-28, mid re-check** (the reviewer died with partial
+output, the judge finished). It resumed on 12-30 at 13:47 — lock 45 h stale, so taken. Lock refreshed at 15:13
+and again on resume: a long run must refresh it, not write it once.
+
+### Item 31: a full gut switches the mouth off — CLOSED, code 81 / sim 84 (was 52 / 58)
+Score history: **code 52 / sim 58** (first review, of the code the user had already merged), then after the
+developer's fix round **sim 84**, reviewer killed by the token limit; re-run on the finished tree **code 81**;
+then three more reviewer must-fixes applied and verified. Commits (all pushed): 16882d5, b8b22cd, 5c9b586,
+a08e97e, a32564f, 4583bf5, c4e9351 (developer), **8d43775** (the judge's six), **df64aa9** (the reviewer's three).
+
+**THE DEFECT, found independently by both reviewers.** The shipped Mind line said "It stops because the wiring
+says stop" whenever `w.crop` was truthy. Nothing in that gate tested that the gut caused the stop, and the gut
+never reaches the braking dose in play: the line fired in 1,391 chunks and NOT ONE was at a braking dose.
+`eat < FEED_HZ` is 2 MN9 cells over 50 ms, so "under FEED_HZ" means EXACTLY ZERO SPIKES — satiety, a shadow or
+noise all produce it. A true state with a false cause attached, which is exactly what items 28-30 banned.
+**Fixed the honest way:** CROP_BITES / CROP_EMPTY / the quadratic UNTOUCHED (a constant moved to make a sentence
+land is a fitted claim); `gut_line` got two forms gated on the dose, and the result is published as a NEGATIVE
+FINDING — the brake is real in the sweep ((a) passes 12/12 seeds over four blocks) and **unreachable in play,
+causal form 0 of 28,800 chunks**, missing by 19.6 Hz / ~25 net bites / 33%. The endless-pile arm does NOT close
+the gap and is not the worst case: it peaks LOWER (47.3%) than the richest shipped scene (51.9%, `learn`),
+because it sates her and the crop then decays.
+
+**GUT_BRAKE_HZ WAS ITSELF FITTED — the best catch of the second pass.** It was 45.0, defined as "the lowest sweep
+rate whose MN9 MEAN falls under FEED_HZ", and gut.py's OWN 13-draw block of that identical condition reads
+6-32 Hz, **mean 20.3, ABOVE FEED_HZ 20**. The constant gating the player-facing causal sentence did not survive
+re-measurement of its own defining property, and nothing asserted it. Moved to **60.0**, the lowest rate under
+FEED_HZ on EVERY draw (4/1/1): the causal form is now HARDER to earn, the only direction a disputed threshold
+may move. All dependent figures re-measured with it.
+
+**Other substantive fixes.** experiments/gut.py was RED ON MAIN (a pinned game-side count had drifted when
+lab.World gained ~440 lines in the merges) and because the assert raised, the four after it never ran — re-pinned
+1,371 / 5,459 / 910 / 25%, with the game-side counts marked as the ones that drift. The published three-hop route
+was HALF WRONG: ENS -> CB0022 is net -16, INHIBITORY, so the gut cannot drive it up through that edge; the route
+is now CB0219's alone in all four places. Six asserts fixed (a band that failed on a fresh block; one pinning
+seed noise as fact; a TAUTOLOGY that re-derived the f-string expression it was checking; one whose second half
+compared two literals; an unguarded division; a cached block picked by sniffing a row label). server.py's
+BAD_COMMAND omitted RecursionError, which json.loads raises on deeply nested input and which KILLED THE SERVER —
+fixed and verified on a live socket against 200,000 nested brackets. lab.check() gained the first coverage any of
+this had, including that the decay runs on EATING chunks too (the rule the in-play 24.0 Hz and the 127-bite
+figure both rest on), which the first version of the check could not see because it only ever bit from crop 0.
+The player string quoted 37.5 Hz for one pile — the decay-free arithmetic the README itself calls an
+overstatement; in play a bite nets 1/200 and one pile is 24.0 Hz. The weak form offered "a bitter taste" as an
+alternative cause while the gate it ships behind excludes bitter outright.
+
+**Figures corrected:** 1,698 -> 1,371, 5,766 -> 5,459, 29% -> 25%, 906 -> 910, 7 of 10 -> 8 of 10, one pile
+37.5 -> 24.0 Hz in play. ENS1 31/15/27 was ADDED to a five-row subgroup list that published the other four and
+omitted the inconvenient one — and then the fix round's own "ENS1 is the third-strongest" was ITSELF seed noise
+(6 Hz apart, condition sd 6.5, a fresh block reversed it), so the README now ranks only ENS5. That is the second
+time in this item that fixing seed-noise-as-fact introduced a new one: WATCH FOR IT. Vacuous controls labelled
+vacuous (three scenes have 0 food chunks; the empty-crop count is disjoint from a gate needing a crop; the
+three-wiring control flips 0 of the route's 87 cells). The 13-draw aPhM1 block CONTAINS the three judged draws,
+so its 35 Hz floor is not independent confirmation. `SENSOR_TYPES += ENS` — an import-time global that reorders
+every Poisson draw repo-wide — disclosed for the first time.
+
+**WHERE THE REVIEWERS WERE WRONG, recorded because it cost real time:** the judge's "the endless pile misses by
+ONE BITE (54.5% = 44.6 Hz)" DID NOT REPRODUCE — measured 47.3% = 33.5 Hz from gut.py's own arm, and the arm is
+not the worst case at all. Three of the first reviewer's claims were overturned by the developer's measurement
+(the musty PPL107 count, the `quiet <= 20` bar, and the MBON live_start control). **Lesson: a reviewer's scratch
+re-implementation is a hypothesis, not a measurement — make the developer re-measure in the file's own loop
+before publishing a reviewer's number.**
+
+**Verified at close:** `python lab.py`, `python sim.py` (15 missions, score 2650, UNMOVED), `python vision.py`,
+`python fastbrain.py` and `PYTHONPATH=. python experiments/gut.py` all exit 0, every pin in gut.py passing, and
+gut.py's printed margin matches the README to the decimal. Readme.md, lab.py, sim.py, experiments/gut.py and
+godot/main.gd all still CRLF.
+
+#### OPEN — the next run starts here
+1. **df64aa9 (the GUT_BRAKE_HZ move, the in-play 24.0 Hz and the check() line) was applied AFTER both scores and
+   has not been seen by a second pair of eyes.** It was verified by running everything green, and every change in
+   it is in the conservative direction, but a re-check should confirm it. Nits the reviewer left open and nobody
+   has acted on: the strong form carries none of the quantisation caveat the weak form spends four clauses on;
+   `gut.py`'s `20 < min(APHM1) and max(APHM1) < 50` is still a band drawn round three observed points, just
+   wider; `tot['tail'] == 20` drifts with lab.py like the other game-side counts but the "these drift" comment
+   does not cover it; `sim.py`'s RecursionError replay does not assert the exception TYPE, and `'[' * 100000` is
+   also malformed JSON, so a parser that hit EOF before recursing would pass it vacuously; `server.py:53`
+   `buf += data` is unbounded if a client never sends a newline (pre-existing, same trust boundary).
+2. **Item 32 (aimed grooming, Seeds et al. 2014 + Eichler et al. 2024) is the next backlog item and is the
+   biggest win available** — fully piloted in the 2026-12-27 13:40 backlog block, sense -> DN in ONE synapse,
+   somatotopy decodable, the suppression hierarchy running Seeds' way, and it exposes a game rule with no wiring
+   (all four TOUCH types at 150 Hz leave MDN at 0, so "backing off an obstacle" is a rule, not the brain).
+   Not started this run: the review of item 31 took both sessions.
+3. **Item 33 (food texture)**: registered, DO NOT SHIP — its veto is hair-triggered (20 Hz of labellar bristle
+   input already stops the mouth) and clause (d) is expected to FAIL.
+4. **Item 34**: the Codex P1 thread on experiments/aggression_loop.py — cut the return edge AFTER the
+   provocation, so the sweep tests MAINTENANCE of the up-state and not only entry into it.
+5. **The two-line interaction (journal item 2 of the 12-28 block) is now MEASURED, not open:** in `threat`,
+   3 of 3 chunks where threat_line fires with a silent mouth also print gut_line, and they attribute the stop to
+   different causes. The gut side now says "THAT IS NOT WHAT STOPPED IT", so the contradiction is gone, but
+   nothing arbitrates which line should speak — decide whether threat_line should suppress the gut report.
+6. Items 8, 15, 16 still pending the user's decision since 2026-12-14. PR #16 awaits the user; never merge it.
