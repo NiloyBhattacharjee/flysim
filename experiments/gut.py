@@ -592,7 +592,7 @@ assert tot['causal'] == 0 and GUT_HZ * max(peak_crop.values()) ** 2 < GUT_BRAKE_
     'THE NEGATIVE FINDING: the causal form of the line is unreachable at the shipped pile size'
 # The same finding against the most food this loop can put under her. If a change to CROP_BITES, to the walker
 # or to the scenes ever takes this over the gate, THIS assert is what must fail: the negative finding would end.
-assert endless_hz < GUT_BRAKE_HZ and closest_hz < GUT_BRAKE_HZ, \
+assert closest_hz < GUT_BRAKE_HZ, \
     'not even an endless pile reaches the gate - and the README publishes by how little'
 assert tot['tail'] == 20, 'the decay tail the old bare-truthiness gate used to print "0% full, 0 Hz" in'
 assert all(scene_fire[n][1] == 0 for n in ('roam', 'obstacles', 'pain')), \

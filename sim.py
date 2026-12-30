@@ -201,8 +201,9 @@ MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
 # edge: experiments/gut.py traces what does drive it). THE WHOLE RESULT RESTS ON AN UNMEASURED SIGN: no ENS cell
 # has a known_nt, 73 of the 79 are excitatory only on a low-confidence monoamine prediction, and with every ENS
 # output made inhibitory instead the brake is GONE - MN9 reads 64/64/66 Hz at 150 Hz of gut rather than 0/0/0.
-# AND IT IS UNREACHABLE AT THE SHIPPED PILE SIZE: one pile fills the crop half way, 37.5 Hz, under the 45 Hz the
-# sweep needs, so in the shipped scenes the gut never is what stops a meal (lab.GUT_BRAKE_HZ, lab.gut_line).
+# AND IT IS UNREACHABLE AT THE SHIPPED PILE SIZE: one pile fills the crop half way, 37.5 Hz - and 24.0 Hz in play,
+# where the crop decays on eating chunks too - under the 60 Hz the sweep needs on every draw, so in the shipped
+# scenes the gut never is what stops a meal (lab.GUT_BRAKE_HZ, lab.gut_line).
 # Charted, not a command: they are sensory cells, nothing of them descends (experiments/gut.py).
 # nor are pC1d and aIPg1 (only DNa11 descends), LC10d (an eye cell), APL or the Kenyon-cell share, nor
 # PFL3/PFL2 (central: DNa02 and MDN descend), nor CB0553 and the ENS cells (the two comments above)
