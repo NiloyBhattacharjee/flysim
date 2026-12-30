@@ -1049,28 +1049,49 @@ What is added on top, and labelled as such in the game:
   33 with sugar and bitter, far below TURN_HZ 60): the wiring makes no retreat.
   What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
   row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
-- **Aimed grooming: she can tell which part was touched, and touch never reaches her legs.** Seeds et al. 2014
-  (eLife 3:e02951) found the cleaning movements run in a fixed order because the earlier ones suppress the later
-  ones; Eichler et al. 2024 (eLife 12:RP87602) mapped the head's mechanosensors at synaptic resolution **in FAFB,
-  the same EM volume FlyWire segments** - that map and this connectome are reconstructions of the same individual
-  animal, which is provenance this project gets almost nowhere else. In the wiring, four head-bristle classes
-  reach four descending neurons in ONE synapse (BM_InOm -> DNg84 +2,763 ipsilateral and +1 contralateral, BM_Ant
-  -> DNg15 +658/+1,075, BM_Hau -> DNge067 +480, BM_Taste -> DNge036 +1,635), and at 150 Hz each class puts a
-  different one on top with the side kept: eye bristles on the left give the left DNg84 213/214/213 Hz and the
-  right 0/0/0 (`experiments/groom.py`, held-out seeds 7-9, 1 s from rest). **None of those DNs has a published
-  function** - they are readouts, like DNp32 and DNa11, and nothing in the game says what they do. Adding eye
-  bristles to antennal drive cuts the antennal channel *on that side* by 82-94% while the eye channel moves +8%,
-  which is the direction Seeds reports - but the eye bristles are 555 cells a side against the antennal 20, and a
-  random 35 of them suppress 12% where 35 taste bristles suppress 5%, so **most of that is population size, not
-  identity**: per cell their path to the inhibitory cell that carries it (CB0443, silencing which gives the
-  channel back) is +1.3 synapses against the antennal bristles' +15.2. **And the negative finding: the game's
-  "backing off an obstacle" is a rule, not the brain.** `lab.TOUCH` at 150 Hz, either side or both, leaves MDN at
-  exactly 0 Hz and the DNa02 left-right difference at 31 Hz at worst against gates of 30 and 60; all 15 bristle
-  types at once reach MDN 10-16 Hz over 13 draws; and the two-hop route through DNge132 is +19 synapses over 6
-  edges and carries nothing even with DNge132 held at twice the rate the bristles drive it to. The rule reads the
-  bristles' *own* rate (`touch_hz >= TOUCH_HZ`), which is a real measured sensory rate, so what is scripted is the
-  step from afferent to action. The nerve cord is not in v783: that is touch not reaching MDN or DNa02 **inside
-  the brain**, and says nothing about a real fly's cord.
+- **Aimed grooming: four head-bristle classes separate into four descending channels, and inside the brain -
+  which is all v783 contains - touch reaches neither MDN nor DNa02.** The ventral nerve cord is not in this
+  dataset, so what any descending neuron does to the legs cannot be read here at all, and nothing below says
+  it can. Seeds et al. 2014 (eLife 3:e02951) found the cleaning movements run in a fixed order because the
+  earlier ones suppress the later ones; Eichler et al. 2024 (eLife 12:RP87602) mapped the head's
+  mechanosensors at synaptic resolution **in FAFB, the same EM volume FlyWire segments** - that map and this
+  connectome are reconstructions of the same individual animal, which is provenance this project gets almost
+  nowhere else. In the wiring, four bristle classes reach a descending neuron in ONE synapse (ipsilateral /
+  contralateral, signed synapse-equivalents: BM_InOm -> DNg84 +2,763/+1, BM_Ant -> DNg15 +658/+1,075, BM_Hau
+  -> DNge067 +323/+157, BM_Taste -> DNge036 +1,586/+49), and at 150 Hz each class puts a different channel on
+  top - DNg15, **DNge132**, DNge067, DNge036, which is not the same list, because BM_InOm's busiest channel is
+  DNge132 and not the DNg84 its strongest single synapse goes to. **None of those DNs has a published
+  function** - they are readouts, like DNp32 and DNa11, and nothing in the game says what they do. The side is
+  kept where the wiring keeps it and NOT otherwise: eye bristles on the left give the left DNg84 213/214/213
+  Hz and the right 0/0/0, but antennal bristles on the left give the *contralateral* DNg15 113/112/112 against
+  68/74/67 on the near side, exactly as +658 ipsi / +1,075 contra predicts (`experiments/groom.py`, held-out
+  seeds 7-9, 1 s from rest, every figure below bounded over a second block of 10 and, for the one verdict that
+  inverts, a third of 13). **One registered clause failed as written and a second passed under the wrong
+  name; both are reported rather than reworded.** (d), the spike-matched control, reads 103/99/82% of the
+  undisturbed antennal channel against an 85% bar and **fails as registered** - but on held-out seeds 50-52
+  the same arm under the same rule reads 93/90/97% and passes, so the verdict is a coin flip at the bar and
+  what ships is the 26-draw bound, 79-117% (3 of 26 under it). The bar was not moved. (c) passed its bar -
+  adding eye bristles to antennal drive cuts the antennal channel *on that side* by 82-99% over 13 draws -
+  but **it is not Seeds' hierarchy, it is population size**, and the file's own dose curve rules the other
+  reading out: 8 random eye-bristle subsets at each size cut 6% of the channel at 5 cells, 5-9% at 18-27, 13%
+  at 35, 28% at 72, 33% at 100, 67% at 200 and 91% at 400, where 400 already does what all 555 do; at every
+  cell count one of the five other classes actually has, a matched eye subset sits inside or below that
+  class's own range. Drive the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
+  synapse-equivalents of drive onto CB0443, the inhibitory cell the suppression lands on - and the channel comes back to 21-47%
+  instead of 6-18%. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
+  they win the total (+1,470 to +624) only by being 27 times as many. **Seeds' hierarchy is neither confirmed
+  nor refuted here**: it motivated the clause and is not the result of it. The one-sidedness is two mechanisms
+  and not one - the near DNg15 is inhibited through CB0443 while **the far one is directly excited**
+  (BM_InOm -> DNg15 is +10 ipsilateral and +1,045 contralateral, the only class with a thousand synapses onto
+  DNg15 and effectively none of them near-side), which is why the contralateral channel *rises* 40-51% and
+  why BM_Vib (+523/+882 onto DNg15) raises it instead of cutting it. **And the negative finding: the game's
+  "backing off an obstacle" is a rule, not the brain.** `lab.TOUCH` at 150 Hz, either side or both, leaves
+  MDN at exactly 0 Hz and the DNa02 left-right difference at 31 Hz at worst against gates of 30 and 60; all
+  15 bristle types at once reach MDN 10-16 Hz over 13 draws; and the two-hop route through DNge132 is +19
+  synapses over 6 edges and carries nothing even with DNge132 held at twice the rate the bristles drive it
+  to. The rule reads the bristles' *own* rate (`touch_hz >= TOUCH_HZ`), which is a real measured sensory
+  rate, so what is scripted is the step from afferent to action. Again: that is touch not reaching MDN or
+  DNa02 **inside the brain**, and says nothing about a real fly's cord.
 - **Salt both ways.** Real flies eat low salt and refuse high salt: low salt excites sweet GRNs (Gr64f, plus weak
   IR94e), high salt also excites bitter (Gr66a) and Ppk23-glut GRNs, the VGlut+ taste cells, and switching Ppk23-glut
   on cuts feeding in salt-fed flies (Jaeger et al. 2018, eLife 7:e37167,
