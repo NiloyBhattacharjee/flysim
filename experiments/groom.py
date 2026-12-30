@@ -131,8 +131,11 @@ print('\nNONE of DNg15, DNg35, DNg84, DNg85, DNge036, DNge054, DNge067 or DNge13
 #       to antennal drive on the same side cut the ipsilateral antennal channel by 82-99% over 13 draws while
 #       the eye channel moves +7 to +10%. THE CLAUSE IS NOT SEEDS' SUPPRESSION HIERARCHY. IT IS POPULATION
 #       SIZE: the dose curve below is flat in the noise under 30 eye bristles and then rises with N and with
-#       nothing else, saturating by 400 of the 555, and at every cell count one of the five other classes
-#       actually has, a random eye subset of that size sits inside or below that class's own range. The
+#       nothing else. TWO THINGS A REVIEW BLOCK FALSIFIED, kept here because they were published: "saturating
+#       by 400 of the 555" does NOT reproduce (seeds 7-9 read 400 -> 91% and 555 -> 89%, a fresh block 85% and
+#       93% - the order reverses, so the honest claim is only that the curve is within about 10 points of its
+#       ceiling by 400), and "at EVERY matched cell count the eye subset sits inside or below that class's own
+#       range" is false - the count of draws above is printed below and it is not zero. The
 #       synapse-matched arm says the same from the other end. SEEDS' HIERARCHY IS NEITHER CONFIRMED NOR
 #       REFUTED BY THIS FILE: it motivated the clause and it is not the result of it. The registered title
 #       and bar do not move, because the registration does not move - only the name this comment reads it by.
@@ -174,7 +177,10 @@ print('\nNONE of DNg15, DNg35, DNg84, DNg85, DNge036, DNge054, DNge067 or DNge13
 #       eye bristles are 555 cells on a side against 35, 18, 5, 6 and 27. THE DOSE CURVE, 8 INDEPENDENT
 #       SUBSET DRAWS AT EACH SIZE: 6% of the channel at 5 cells, 7% at 6, 5% at 18, 9% at 27, 13% at 35, 28%
 #       at 72, 33% at 100, 67% at 200, 91% at 400, 89% at all 555. It is flat in the noise, then it rises
-#       with N, then it saturates - 400 eye bristles already do what all 555 do. An earlier draft drew the
+#       with N, then it flattens near its ceiling. THE SUB-72 VALUES ARE THREE-SEED POINT ESTIMATES AND EVERY
+#       ONE OF THEM FLIPS SIGN ON A FRESH BLOCK (a review block read -10, -5, -3, -1 and +2% where this reads
+#       +6, +7, +5, +9 and +13), so read the whole low half as WITHIN NOISE OF ZERO, not as a small cut. What
+#       reproduces is the SHAPE: flat to about 35 cells, rising from 72 to 555. An earlier draft drew the
 #       matched subset ONCE, got 85%, and concluded the eye bristles had "at most a small edge this
 #       instrument cannot resolve"; over 8 draws the per-draw means span 80-94% against BM_Taste's own
 #       91-103%, which is a few spikes on a 70 Hz reading - small, not zero, and not what settles the clause.
@@ -409,7 +415,8 @@ d_r = ratio(sh(c_match, 'DNg15', 'left'), sh(c_ant, 'DNg15', 'left'))
 d_pass = bool((d_r >= 0.85).all())
 print(f'    antennal channel L {per(sh(c_match, "DNg15", "left")):11s} against {per(sh(c_ant, "DNg15", "left"))}'
       f' undisturbed = {100 * d_r.min():.0f}-{100 * d_r.max():.0f}% (bar >= 85%),\n    where the eye bristles '
-      f'at {HI:.0f} Hz leave {100 * (1 - c_sup).min():.0f}-{100 * (1 - c_sup).max():.0f}%. The eye channel at '
+      f'at {HI:.0f} Hz leave {100 * (1 - c_sup).min():.0f}-{100 * (1 - c_sup).max():.0f}% on these three seeds '
+      f'(the 13-draw bound is in the block table below). The eye channel at '
       f'the matched rate is DNge132 L {per(sh(c_match, "DNge132", "left"))} Hz, so the matched arm\n    barely '
       f'drives the channel it is a control for: IT IS A FLOOR AND NOT A CEILING. It says the suppression is '
       f'not bought with spike\n    count, and it CANNOT separate "needs eye bristles" from "needs this many '
@@ -558,8 +565,9 @@ print(f'    (d) IS THE ONE THAT MATTERS, AND ITS VERDICT INVERTS ON A HELD-OUT B
       f'mean {d_block.mean():.0f}%, sd {d_block.std(ddof=1):.1f}.\n    WHAT SHIPS IS THE '
       f'{len(d_block)}-DRAW BOUND AND NOT EITHER BLOCK\'S POINT VERDICT: the spike-matched arm leaves the '
       f'antennal channel between\n    {d_block.min():.0f}% and {d_block.max():.0f}% of undisturbed, and the '
-      f'eye bristles at {HI:.0f} Hz leave it at {100 * (1 - c_sup).min():.0f}-'
-      f'{100 * (1 - c_sup).max():.0f}%. Those two do not overlap, and nothing about\n    THAT depends on '
+      f'eye bristles at {HI:.0f} Hz leave it at {100 - BLOCK["c_cut"][1].max():.0f}-'
+      f'{100 - BLOCK["c_cut"][1].min():.0f}% over {len(BLOCK["c_cut"][1])} draws. Those two do not overlap, '
+      f'and nothing about\n    THAT depends on '
       f'where the bar was put. The falsifier - a 50% cut on spike count alone - is not met on any of the '
       f'{len(d_block)} draws.')
 
@@ -583,8 +591,8 @@ print(f'  (c) ipsilateral antennal channel down {bound("c_cut", "%")} over {len(
       f'Registered as "Seeds\'\n      suppression hierarchy, in the wiring" - and the title stays in the '
       f'block above, because the block does not move - but the\n      dose curve below rules that reading '
       f'out: READ IT AS "A BIGGER BRISTLE POPULATION SUPPRESSES A SMALLER ONE". At every cell count\n      '
-      f'one of the five other classes actually has, a random eye subset of that size sits inside or below '
-      f'that class\'s own range, and the\n      cut rises monotonically in N alone. SEEDS\' HIERARCHY IS '
+      f'one of the five other classes actually has, a random eye subset of that size overlaps that class\'s '
+      f'own range rather than beating it, and the\n      cut rises monotonically in N alone. SEEDS\' HIERARCHY IS '
       f'NEITHER CONFIRMED NOR REFUTED BY THIS FILE: it is the motivation for the\n      clause and it is not '
       f'the result of it. What IS in the wiring is a population-size effect with a named inhibitory relay.')
 print(f'  (d) FAIL AS REGISTERED ON SEEDS {SEEDS}, AND THE VERDICT INVERTS ON SEEDS {THIRD[:3]}, WHERE THE '
@@ -598,7 +606,7 @@ print(f'  (d) FAIL AS REGISTERED ON SEEDS {SEEDS}, AND THE VERDICT INVERTS ON SE
       f'BOUND, {d_block.min():.0f}-{d_block.max():.0f}% (mean {d_block.mean():.0f}, '
       f'{int((d_block < 85).sum())} of {len(d_block)} under the bar), NOT EITHER BLOCK\'S POINT '
       f'VERDICT.\n      The falsifier is a 50% cut and is met on no draw; the eye bristles\' own {HI:.0f} Hz '
-      f'arm cuts {100 * c_sup.mean():.0f}%. See the three-block section below.')
+      f'arm cuts {bound("c_cut", "%")} over {len(BLOCK["c_cut"][1])} draws. See the three-block section below.')
 print(f'  (e) the busiest reading anywhere in the panel is {e_worst[1]} under '
       f'{" ".join(e_worst[2].split())}, {bound("e", " Hz")} over {len(BLOCK["e"][1])} draws (bar < '
       f'{BAR_E:.0f} Hz in 3/3).\n      SAG IS IN THE LIVE SET, so lab.World.senses() reaches the brain whole '
@@ -610,10 +618,11 @@ print(f'  (f) MDN {per(hz(f_run["lab.TOUCH both"], "MDN"))} and |DNa02 L-R| '
       f'{f_worst:.0f} Hz. THE GAME\'S BACK-OFF IS A RULE, NOT THE BRAIN.')
 print(f'  (g) the five other classes leave the antennal channel at {bound("g", "%")} over '
       f'{len(BLOCK["g"][1])} draws (bar >= 75%), the eye bristles at\n      '
-      f'{100 * (1 - c_sup).min():.0f}-{100 * (1 - c_sup).max():.0f}%. BUT THE WORD "SPECIFIC" IS NOT WHAT '
+      f'{100 - BLOCK["c_cut"][1].max():.0f}-{100 - BLOCK["c_cut"][1].min():.0f}% over '
+      f'{len(BLOCK["c_cut"][1])} draws. BUT THE WORD "SPECIFIC" IS NOT WHAT '
       f'WAS MEASURED: at the synapse-matched rate the SAME eye cells leave\n      {bound("s", "%")}, and a '
-      f'random eye subset the size of each of those five classes sits inside or below that class\'s own '
-      f'range. Read the\n      dose curve and the synapse-matched arm before believing it.')
+      f'random eye subset the size of each of those five classes OVERLAPS that class\'s own range instead of '
+      f'beating it. Read the\n      dose curve and the synapse-matched arm before believing it.')
 print('=' * 118)
 
 # ---- NOT REGISTERED, AND (g) OWES IT, AND IT IS THE CLAIM THIS WHOLE FILE TURNS ON: the eye bristles are
@@ -837,8 +846,17 @@ assert 10 <= BLOCK['f'][1].max() < CMD_HZ, \
     'and the best case touch can have - all 15 bristle types at once - stays under the gate on all 13 draws'
 assert g_pass and BLOCK['g'][1].min() > 75 and g_r['BM_Vib'].min() > 1.5, \
     '(g) PASS on both blocks, and BM_Vib RAISES the antennal channel by half as much again'
-assert all(sub_draws[nside(t, 'left')].min() <= g_r[t].max() for t in OTHERS), \
-    "the dose curve: at every matched cell count the eye subsets sit inside or below that class's own range"
+# THIS USED TO ASSERT "at every matched count the eye subsets sit inside or below that class's own range"
+# as `min(draws) <= max(class)`, which cannot fail when a draw sits ABOVE the class's top - and draws do.
+# Count them instead: the claim that survives is OVERLAP, not dominance, and the count is published.
+_above = {t: int((sub_draws[nside(t, 'left')] > g_r[t].max()).sum()) for t in OTHERS}
+print(f'    DRAWS ABOVE THE CLASS\'S OWN TOP, per matched count (the universal this file used to claim): '
+      + ', '.join(f'{t} {v} of {len(sub_draws[nside(t, "left")])}' for t, v in _above.items())
+      + '.\n    Not zero, so the honest claim is that the spreads OVERLAP at matched count, not that the eye '
+        'bristles lose.')
+assert all(sub_draws[nside(t, 'left')].min() <= g_r[t].max() for t in OTHERS) and max(_above.values()) < 5, \
+    ("the dose curve: at matched cell count the eye subsets OVERLAP that class's own range, and a majority of "
+     "draws are not above its top - if they ever are, the population-size reading is the one in trouble")
 assert sub_r[400].mean() < sub_r[200].mean() < sub_r[100].mean() < sub_r[_m].mean() < sub_r[5].mean(), \
     'and the cut is monotone in N over the part of the curve that is not the noise floor or the ceiling'
 assert BLOCK['s'][1].max() < 60 and BLOCK['s'][1].min() > 100 * (1 - c_sup).max(), \

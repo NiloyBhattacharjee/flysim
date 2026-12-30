@@ -1073,12 +1073,18 @@ What is added on top, and labelled as such in the game:
   what ships is the 26-draw bound, 79-117% (3 of 26 under it). The bar was not moved. (c) passed its bar -
   adding eye bristles to antennal drive cuts the antennal channel *on that side* by 82-99% over 13 draws -
   but **it is not Seeds' hierarchy, it is population size**, and the file's own dose curve rules the other
-  reading out: 8 random eye-bristle subsets at each size cut 6% of the channel at 5 cells, 5-9% at 18-27, 13%
-  at 35, 28% at 72, 33% at 100, 67% at 200 and 91% at 400, where 400 already does what all 555 do; at every
-  cell count one of the five other classes actually has, a matched eye subset sits inside or below that
-  class's own range. Drive the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
+  reading out: 8 random eye-bristle subsets at each size cut 28% of the channel at 72 cells, 33% at 100, 67% at
+  200, 91% at 400 and 89% at all 555 - **the shape is what reproduces, flat to about 35 cells and then rising
+  with N**. Two things in that table do NOT survive a fresh seed block and are published as failures rather
+  than quietly dropped: the sub-72 point values (+6% at 5 cells, 5-9% at 18-27, 13% at 35) EACH FLIP SIGN on
+  another block, which reads -10 to +2%, so the whole low half is **within noise of zero**; and "400 already
+  does what all 555 do" reverses (400/555 read 91%/89% here and 85%/93% there), so the honest claim is only
+  that the curve is within about ten points of its ceiling by 400. At each cell count one of the five other
+  classes actually has, a matched eye subset **overlaps** that class's own range rather than beating it - the
+  file prints how many of the 8 draws sit above the class's top, and for one class it is 1 of 8, not 0. Drive
+  the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
   synapse-equivalents of drive onto CB0443, the inhibitory cell the suppression lands on - and the channel comes back to 21-47%
-  instead of 6-18%. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
+  instead of the 1-18% over 13 draws that the full 555 leave. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
   they win the total (+1,470 to +624) only by being 27 times as many. **Seeds' hierarchy is neither confirmed
   nor refuted here**: it motivated the clause and is not the result of it. The one-sidedness is two mechanisms
   and not one - the near DNg15 is inhibited through CB0443 while **the far one is directly excited**
