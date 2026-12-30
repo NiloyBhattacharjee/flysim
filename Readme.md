@@ -883,11 +883,14 @@ What is added on top, and labelled as such in the game:
   37.5 Hz - and only **24.0 Hz in play**, because the crop decays on eating chunks too and a bite NETS
   `1/CROP_BITES - CROP_EMPTY` = 1/200 of a crop, not 1/160. With that decay it takes about 127 continuous bites -
   more than one pile - to reach 0.63. Over all eight shipped
-  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40.4 Hz, the `learn` scene), so it
-  never once reaches the dose that brakes and **is the cause of 0 of her stops**. HOW CLOSE IT COMES, since
-  "unreachable" owes a margin: 19.6 Hz, about 25 net bites, 33% under the gate. An endless pile under her - more
-  food than any scene offers - does NOT close that gap and is not the worst case: it peaks LOWER, at 47.3%
-  (33.5 Hz), because it sates her in ~160 chunks and the crop then decays while she is not biting. THE GAP BETWEEN 0.5 AND 0.55 IS A CONSEQUENCE OF THAT
+  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40.4 Hz, the `learn` scene - and on
+  only ONE of its three seeds; on the other two she never ate), so it never once reaches the dose that brakes
+  and **is the cause of 0 of her stops**. HOW CLOSE IT COMES, since "unreachable" owes a margin, and WHICH FLOOR
+  YOU PUT THE FOOD ON DECIDES IT: an endless pile on `feast` reaches **crop 54.5% = 44.6 Hz**, the closest
+  anything gets - 15.4 Hz short, about 19 net bites, **26% under the gate**. The same endless pile on `roam`, an
+  EMPTY floor, peaks LOWER at 47.3% (33.5 Hz), because she sates in ~160 chunks and the crop then decays while
+  she is not biting - so the empty floor is NOT the worst case, and an earlier draft of this section published
+  its 33.5 Hz as though it were. The causal form fires in 0 chunks of either. THE GAP BETWEEN 0.5 AND 0.632 IS A CONSEQUENCE OF THAT
   ARBITRARY `CROP_BITES`, NOT A FACT ABOUT FLIES, and the fix was NOT to retune it: a constant moved to make a
   sentence land is a fitted claim.
   Everything after the ENS cells is wiring. ENS makes **0 direct synapses onto MN9** (948 cells one hop out, -759
@@ -941,14 +944,15 @@ What is added on top, and labelled as such in the game:
   `GUT_BRAKE_HZ` (60 Hz, the lowest rate in the sweep that takes MN9 under FEED_HZ on EVERY draw) it may say the
   gut shut the mouth; under it, which is every chunk the shipped game can reach, it reports the crop and the rate and says
   plainly that this is NOT what stopped her. It has to: `eat < FEED_HZ` is two MN9 cells over a 50 ms chunk, so
-  one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow, a bitter
-  taste and noise all produce. The dose in the game's own units (1 s from rest, beside its 106 Hz sugar, bites
+  one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow and noise
+  all produce. A bitter taste does too, but never where this line can see it: the gate it ships behind drops out
+  on poison, so the shipped string does not offer it as an alternative. The dose in the game's own units (1 s from rest, beside its 106 Hz sugar, bites
   taken BACK TO BACK with the decay ignored, so these overstate what the same bite count does in play): 20 bites
   = 2.3 Hz of gut and MN9 54/56/58, 40 bites 9.4 Hz and 57/55/60, 60 bites 21.1 Hz and 43/51/51, 80 bites (ONE
   WHOLE PILE) 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. With the decay
   running during the meal, as it does in play, a bite is worth `1/CROP_BITES - CROP_EMPTY` = 1/200 of a crop, so
-  the same bite counts are 20 bites 1.5 Hz, 40 bites 6.0, one whole pile 24.0 and 110 bites 45.4 - the first
-  point over `GUT_BRAKE_HZ`. **`GUT_BRAKE_HZ` was 45 Hz and a review moved it to 60**, which is worth saying
+  the same bite counts are 20 bites 1.5 Hz, 40 bites 6.0, one whole pile 24.0, 110 bites 45.4 and **127 bites
+  60.5 - the first point over `GUT_BRAKE_HZ`**, which is more than one and a half piles. **`GUT_BRAKE_HZ` was 45 Hz and a review moved it to 60**, which is worth saying
   plainly because it is the same error this section is full of corrections for. 45 was the lowest sweep rate
   whose MN9 **mean** fell under FEED_HZ (6/27/24, mean 19) - and that mean does not survive this file's own
   13-draw block of the identical condition, which reads 6-32 Hz, **mean 20.3, ABOVE FEED_HZ**. A mean that flips

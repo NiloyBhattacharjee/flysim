@@ -2420,12 +2420,17 @@ three-wiring control flips 0 of the route's 87 cells). The 13-draw aPhM1 block C
 so its 35 Hz floor is not independent confirmation. `SENSOR_TYPES += ENS` — an import-time global that reorders
 every Poisson draw repo-wide — disclosed for the first time.
 
-**WHERE THE REVIEWERS WERE WRONG, recorded because it cost real time:** the judge's "the endless pile misses by
-ONE BITE (54.5% = 44.6 Hz)" DID NOT REPRODUCE — measured 47.3% = 33.5 Hz from gut.py's own arm, and the arm is
-not the worst case at all. Three of the first reviewer's claims were overturned by the developer's measurement
-(the musty PPL107 count, the `quiet <= 20` bar, and the MBON live_start control). **Lesson: a reviewer's scratch
-re-implementation is a hypothesis, not a measurement — make the developer re-measure in the file's own loop
-before publishing a reviewer's number.**
+**RETRACTED — this entry accused the judge wrongly, and the retraction matters more than the original claim.**
+An earlier version of this block said the judge's "the endless pile misses by ONE BITE (54.5% = 44.6 Hz)" DID
+NOT REPRODUCE, on the strength of measuring 47.3% = 33.5 Hz. **Both numbers are right and they are different
+conditions:** gut.py lays its endless pile on `roam`, an EMPTY FLOOR where she sates and stops eating, and the
+judge laid it on `feast`, a mixed buffet that keeps her eating. The judge re-ran both on the final tree and each
+reproduced to the decimal. So the accusation was mine, not an error of theirs, and the lesson drawn from it was
+the wrong lesson. **The right one: before calling a reviewer's number irreproducible, reproduce THEIR condition,
+not your own — name the scene, the seeds and the arm.** gut.py now measures BOTH floors and takes the margin
+from the larger, because "unreachable" is a claim about the best case for the brake. Three of the FIRST
+reviewer's claims were genuinely overturned by measurement (the musty PPL107 count, the `quiet <= 20` bar, and
+the MBON live_start control), and those stand.
 
 **Verified at close:** `python lab.py`, `python sim.py` (15 missions, score 2650, UNMOVED), `python vision.py`,
 `python fastbrain.py` and `PYTHONPATH=. python experiments/gut.py` all exit 0, every pin in gut.py passing, and

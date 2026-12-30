@@ -107,7 +107,9 @@ print('\nThe ENS cells\' EXCITATORY SIGN IS A PREDICTION, not a measurement (no 
 #   AND THE NEGATIVE FINDING THE FIRST VERSION OF THIS FILE MISSED, added when the shipped line was reviewed:
 #       THE BRAKE IS REAL IN THE SWEEP AND UNREACHABLE IN PLAY. (a) passes 3/3, but over the eight shipped
 #       scenes the gut never reaches the dose that brakes - the fullest crop any of them gets to is 52%,
-#       40 Hz, against the ~45 Hz the sweep needs - so the line the game shipped, which said
+#       40 Hz, against the 60 Hz the sweep needs (see GUT_BRAKE_HZ, which was 45 until a review found that 45
+#       was the lowest rate whose MN9 MEAN fell under FEED_HZ, and that mean does not hold over 13 draws) - so
+#       the line the game shipped, which said
 #       "it stops because the wiring says stop" whenever the crop held anything at all, was attributing every
 #       stop to a brake that had caused none of them. `eat < FEED_HZ` is 2 cells over a 50 ms chunk and so
 #       means EXACTLY ZERO SPIKES, which satiety, a shadow and noise all produce. The cause is arithmetic, not
@@ -306,6 +308,10 @@ floor = {}
 for name, r, cached in (('ENS 45 (bar <= 20)', {**SUGAR, **gut(45.0)}, sweep[45.0]),
                         ('ENS 30 (bar >= 30)', {**SUGAR, **gut(30.0)}, sweep[30.0]),
                         ('aPhM1 150 (bar >= 40)', {**SUGAR, 'aPhM1': HI}, ctrl['aPhM1']),
+                        # THE GATE'S OWN CONDITION. GUT_BRAKE_HZ was 45 because 45's MEAN fell under FEED_HZ -
+                        # and this block is what showed that mean does not hold (20.3 over 13 draws). 60 has to
+                        # face the same test rather than rest on the sweep's 3 seeds, or it is fitted the same way.
+                        (f'ENS {GUT_BRAKE_HZ:.0f} (the gate)', {**SUGAR, **gut(GUT_BRAKE_HZ)}, sweep[60.0]),
                         ('no gut, nothing added', SUGAR, sweep[0.0])):
     floor[name] = v = np.concatenate([hz(run(r, seeds=MORE), 'MN9'), hz(cached, 'MN9')])
     print(f'    {name:22s} MN9 {v.min():3.0f}-{v.max():3.0f} Hz, mean {v.mean():5.1f}, sd {v.std(ddof=1):4.1f}, '
@@ -435,9 +441,11 @@ print(f'    THIS LADDER IS NOT MONOTONIC - MN9\'s mean goes '
       f'{floor["ENS 45 (bar <= 20)"].std(ddof=1):.1f} Hz (the noise-floor block\n    above). '
       f'AND THE ROW THAT MATTERS IS {FOOD_UNITS} BITES: one pile is lab.FOOD_UNITS = {FOOD_UNITS} '
       f'bites against CROP_BITES = {CROP_BITES}, so eating a whole pile\n    straight through reaches crop 0.5 '
-      f'and {GUT_HZ * 0.25:.1f} Hz - UNDER the ~{GUT_BRAKE_HZ:.0f} Hz the sweep needs. The bites counted here '
-      f'are also back-to-back and ignore\n    CROP_EMPTY; with the decay it takes about 110 continuous bites, '
-      f'more than one pile, to reach crop 0.55.')
+      f'and {GUT_HZ * 0.25:.1f} Hz - UNDER the {GUT_BRAKE_HZ:.0f} Hz the sweep needs. The bites counted here '
+      f'are also back-to-back and ignore\n    CROP_EMPTY; with the decay a bite nets '
+      f'1/{round(1 / (1 / CROP_BITES - CROP_EMPTY))} of a crop, so it takes about '
+      f'{(GUT_BRAKE_HZ / GUT_HZ) ** 0.5 / (1 / CROP_BITES - CROP_EMPTY):.0f} continuous bites, more than one '
+      f'pile, to reach crop {(GUT_BRAKE_HZ / GUT_HZ) ** 0.5:.3f}.')
 
 
 def play(scene, seed, chunks, endless=False, no_gut=False):
@@ -544,14 +552,22 @@ for label, no_gut in (('with the gut', False), ('crop held at 0', True)):
 # about 160 chunks, after which she stops biting and the crop decays, so it peaks LOWER than the richest shipped
 # scene. Print both and let the bigger one be the margin. One net bite is 1/CROP_BITES - CROP_EMPTY of a crop
 # and the rate goes as crop SQUARED, so near the peak a bite is worth about 2 x GUT_HZ x crop x that.
-endless_top = max(x[3] for x in full['with the gut'])
+# AND THE ENDLESS PILE HAS TO GO ON THE RIGHT FLOOR. The regression arm above lays it on `roam`, an empty
+# floor, where she sates and stops; a judge measuring the SAME arm on `feast` got a HIGHER crop, because a
+# mixed buffet keeps her eating after `roam` has sated her. Both numbers are right; they are different
+# conditions, and the margin belongs to the larger. "Unreachable" is a claim about the BEST case for the brake.
+endless_peak = {'roam': max(x[3] for x in full['with the gut'])}
+endless_peak['feast'] = max(float(play('feast', sd, CHUNKS, endless=True)[:, 1].max()) for sd in LOOP_SEEDS)
+print(f'    AN ENDLESS PILE ON EACH FLOOR, {len(LOOP_SEEDS)} seeds: '
+      + ', '.join(f'{k} peaks at crop {100 * v:.1f}% = {GUT_HZ * v ** 2:.1f} Hz' for k, v in endless_peak.items())
+      + f'.\n    `roam` sates her and the crop then decays; `feast` keeps her eating, so the EMPTY FLOOR IS NOT '
+        f'THE WORST CASE.')
+endless_top = max(endless_peak.values())
 endless_hz = GUT_HZ * endless_top ** 2
 closest = max(endless_top, max(peak_crop.values()))
 closest_hz = GUT_HZ * closest ** 2
 _bite = 2 * GUT_HZ * closest * (1 / CROP_BITES - CROP_EMPTY)
-print(f'    HOW CLOSE IT COMES. The endless pile is NOT the worst case: it reaches crop '
-      f'{100 * endless_top:.1f}% = {endless_hz:.1f} Hz, LESS than the richest shipped scene, because an endless'
-      f'\n    pile sates her and then the crop decays. The closest ANY arm gets to GUT_BRAKE_HZ '
+print(f'    HOW CLOSE IT COMES. The closest ANY arm here gets to GUT_BRAKE_HZ '
       f'{GUT_BRAKE_HZ:.0f} is crop {100 * closest:.1f}% = {closest_hz:.1f} Hz,\n    short by '
       f'{GUT_BRAKE_HZ - closest_hz:.1f} Hz - about {(GUT_BRAKE_HZ - closest_hz) / _bite:.0f} net bites, a margin '
       f'of {100 * (GUT_BRAKE_HZ - closest_hz) / GUT_BRAKE_HZ:.0f}%. That margin is a property of CROP_BITES,'
@@ -581,6 +597,12 @@ assert d_pass and list(spec['DNp01'][0].round()) == [168, 172, 170], '(d) PASS, 
 assert max(abs(spec['DNp42*'][1] - spec['DNp42*'][0])) <= 6 and _g[0].mean() < 20, \
     'the game-rate bitter row moves by a few spikes on a low reading: too few for a 15% bar either way'
 assert floor['ENS 45 (bar <= 20)'].min() == 6 and floor['ENS 45 (bar <= 20)'].max() == 32, "(b)'s own noise"
+# THE GATE, PINNED ON THE SAME 13 DRAWS THAT RETIRED 45 - not on the sweep's 3. 45's MEAN is 20.3 here, ABOVE
+# FEED_HZ, which is why it is no longer the gate; GUT_BRAKE_HZ has to be under FEED_HZ on EVERY one of them.
+assert floor[f'ENS {GUT_BRAKE_HZ:.0f} (the gate)'].max() < FEED_HZ, \
+    'GUT_BRAKE_HZ must take MN9 under FEED_HZ on every draw, not on average'
+assert floor['ENS 45 (bar <= 20)'].mean() > FEED_HZ, \
+    "and 45 must not: this is the measurement that retired it, so if it ever flips, say so"
 assert (f150 >= FEED_HZ).all() and list(f150) == [64, 64, 66], 'INHIBITORY ENS: the brake is gone'
 # THE GAME-SIDE COUNTS DRIFT WHENEVER lab.py CHANGES, unlike every brain-side figure above, which depends only
 # on the connectome and the seeds and reproduces to the digit. These are counted over lab.World's own loop, so a

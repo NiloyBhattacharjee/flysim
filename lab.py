@@ -1417,10 +1417,12 @@ def gut_line(crop, gut_hz, eat):
     wiring says stop" whenever the crop held anything at all, and THAT WAS NOT MEASURED: over the eight shipped
     scenes the gut never gets near the dose that brakes, so the line was reporting a true gut state and
     attributing a stop to it that it had not caused. Above GUT_BRAKE_HZ - the lowest rate in experiments/gut.py's
-    sweep whose MN9 mean falls under FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
+    sweep that takes MN9 under FEED_HZ on EVERY draw, not the lowest whose MEAN does, which is how it came to be
+    45 until a review found that mean is 20.3 over 13 draws and so ABOVE FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
     rate and says plainly that this is not what shut the mouth. `eat < FEED_HZ` is two MN9 cells over a 50 ms
-    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow,
-    a bitter taste and plain noise all produce (see threat_line, which documents the same quantisation).
+    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow
+    and plain noise all produce (see threat_line, which documents the same quantisation). A bitter taste does
+    too, but never where this line can see it: the gate it ships behind drops out on poison.
     THE STRONG FORM IS UNREACHABLE AS SHIPPED and gut.py counts it: one pile is FOOD_UNITS bites against
     CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37.5 Hz - and 24.0 Hz
     in play, where the crop decays on eating chunks too and a bite nets 1/200 of a crop rather than 1/160. That gap is a
