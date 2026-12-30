@@ -117,27 +117,49 @@ print('\nNONE of DNg15, DNg35, DNg84, DNg85, DNge036, DNge054, DNge067 or DNge13
       'here at all. Registered; not yet measured.')
 
 # RESULT, from one run of this file. The registration above is byte-identical to commit d19cfd1; this comment
-# and everything below it is what the measurement found, on held-out seeds 7-9 with a second block of 10.
+# and everything below it is what the measurement found, on held-out seeds 7-9, with a second block of 10 and
+# - for (d), whose verdict inverts - a third of 13. EVERY FIGURE HERE THAT MOVES BETWEEN BLOCKS IS THE BOUND
+# OVER ALL OF THEM, never the judged three's point value; the file prints both and the README quotes the bound.
 #   (a) PASS. BM_InOm at 150 Hz on the left puts the left DNg84 at 213/214/213 Hz and the right at 0/0/0; on
 #       the right, 203/204/202 and 0/0/0. The quiet side is SILENT, not merely low, both ways round. The
 #       wiring says why and it was re-measured: BM_InOm -> DNg84 is +2,763 ipsilateral and +1 contralateral.
 #   (b) PASS. Four bristle classes, four different channels on top, 3/3 seeds, and the same when the channels
 #       are read on the driven side alone: BM_Ant -> DNg15 112 Hz, BM_InOm -> DNge132 174, BM_Hau -> DNge067
-#       95, BM_Taste -> DNge036 213. Worst seed's margin over the runner-up channel: 55 Hz.
-#   (c) PASS. Eye bristles added to antennal drive on the same side cut the ipsilateral antennal channel by
-#       82/92/94% while the eye channel moves +7.4 to +8.1%. AND THE CONTRALATERAL ANTENNAL CHANNEL RISES BY
-#       47%: what was measured is not "the antennal channel is switched off" but "it is switched off on the
-#       touched side". The other direction was run too and the eye channel is not suppressed; it rises 8%.
-#   (d) FAIL AS REGISTERED, NOT FALSIFIED, AND THE BAR SITS INSIDE ITS OWN CONDITION'S NOISE. The spike-matched
-#       eye drive (5.41 Hz, the rate at which 555 eye bristles inject what 20 antennal bristles do) leaves the
-#       antennal channel at 103/99/82% of undisturbed against a >= 85% bar: one seed misses by 3 points, which
-#       is 12 spikes on a 70 Hz reading. Over 13 draws the same ratio spans 82-117% (sd 10.9), so 3 seeds
-#       cannot resolve that bar; 2 of 13 draws fall under it. THE BAR DOES NOT MOVE AND THE VERDICT STAYS FAIL.
-#       The falsifier - a 50% cut on spike count alone - is nowhere near: the eye bristles' own 150 Hz arm cuts
-#       89%. What survives as a bound is that 82-117% and 6-18% do not overlap.
-#   (e) PASS. The busiest reading in the whole panel under sugar, poison, a looming shadow or heat is DNg84 at
-#       38 Hz under the game's own sugar (33-39 Hz over 13 draws), against a 45 Hz bar. The cross-talk is real
-#       and it is published rather than rounded away.
+#       95, BM_Taste -> DNge036 213. The worst margin over a runner-up channel is 55-118 Hz over 52 class-
+#       draws on two seed blocks; the falsifier needs it at or under zero.
+#   (c) PASSED ITS BAR, AND ITS REGISTERED TITLE IS THE WRONG NAME FOR WHAT IT MEASURED. Eye bristles added
+#       to antennal drive on the same side cut the ipsilateral antennal channel by 82-99% over 13 draws while
+#       the eye channel moves +7 to +10%. THE CLAUSE IS NOT SEEDS' SUPPRESSION HIERARCHY. IT IS POPULATION
+#       SIZE: the dose curve below is flat in the noise under 30 eye bristles and then rises with N and with
+#       nothing else, saturating by 400 of the 555, and at every cell count one of the five other classes
+#       actually has, a random eye subset of that size sits inside or below that class's own range. The
+#       synapse-matched arm says the same from the other end. SEEDS' HIERARCHY IS NEITHER CONFIRMED NOR
+#       REFUTED BY THIS FILE: it motivated the clause and it is not the result of it. The registered title
+#       and bar do not move, because the registration does not move - only the name this comment reads it by.
+#       AND THE CONTRALATERAL ANTENNAL CHANNEL RISES +40 to +51%, which an earlier draft of this comment
+#       called "switched off on the touched side". That understates it by half. BM_InOm -> DNg15 is +10
+#       ipsilateral and +1,045 CONTRALATERAL - the only class with a thousand synapses onto DNg15 and
+#       essentially none of them near-side. THE NEAR DNg15 IS INHIBITED THROUGH CB0443 AND THE FAR ONE IS
+#       DIRECTLY EXCITED: two mechanisms, and the far side is driven, not merely spared. The same table is
+#       why BM_Vib RAISES the channel in (g) (+523/+882 onto DNg15). The other direction was run too and the
+#       eye channel is not suppressed; it rises 8% - which is also what population size predicts on its own.
+#   (d) FAIL AS REGISTERED ON SEEDS 7-9, AND THE VERDICT INVERTS ON SEEDS 50-52, WHERE THE SAME ARM UNDER THE
+#       SAME RULE PASSES 93/90/97%. The spike-matched eye drive (5.41 Hz, the rate at which 555 eye bristles
+#       inject what 20 antennal bristles do) reads 103/99/82% on the registered seeds against a >= 85% bar:
+#       one seed misses by 3 points, which is 12 spikes on a 70 Hz reading. THE BAR DOES NOT MOVE AND THE
+#       REGISTERED VERDICT STAYS FAIL - and a verdict that flips with the seed block is a coin flip at the
+#       bar, so WHAT SHIPS IS THE 26-DRAW BOUND, 79-117% (mean 97, sd 9.9, 3 of 26 under the bar), AND NOT
+#       EITHER BLOCK'S POINT VERDICT. The falsifier - a 50% cut on spike count alone - is met on no draw: the
+#       eye bristles' own 150 Hz arm cuts 89%, and 79-117% and 6-18% do not overlap.
+#       AND SPIKE COUNT WAS NEVER THE CONFOUND. SYNAPSE COUNT WAS: at 63.7 Hz, the rate at which the eye
+#       bristles put BM_Ant's own +624 of CB0443 drive on CB0443, the channel comes back to 21-47% of
+#       undisturbed instead of 6-18%. Match on the mediating variable and much of the effect returns.
+#   (e) PASS. The busiest reading in the whole panel under sugar, poison, a looming shadow or heat is DNg84
+#       under the game's own sugar, 30-39 Hz over 13 draws against a 45 Hz bar. SAG IS IN THE LIVE SET: as
+#       first shipped this clause said it drove taste, smell AND SAG and live_step dropped the SAG key
+#       silently, so SAG read 0 Hz. run() now asserts every rate key reaches cells. The verdict survives the
+#       fix (sugar DNg84 38 -> 39, poison DNg35 25 -> 10 and DNg84 20 -> 8) and (a)-(d), (f) and (g) do not
+#       move at all. The cross-talk is real and it is published rather than rounded away.
 #   (f) PASS, AND IT IS THE NEGATIVE FINDING. The game's own touch set at 150 Hz leaves MDN at EXACTLY ZERO on
 #       every seed and every side, and the DNa02 left-right difference at 31 Hz at worst against a 60 Hz gate.
 #       The best case touch can have - all 15 bristle types at once - puts MDN at 10-16 Hz over 13 draws,
@@ -145,32 +167,48 @@ print('\nNONE of DNg15, DNg35, DNg84, DNg85, DNge036, DNge054, DNge067 or DNge13
 #       not the +299 it reports, and holding DNge132 at twice the rate the bristles drive it to leaves MDN at
 #       0. SO THE GAME'S "backing off an obstacle" IS A RULE, NOT THE BRAIN - and the rule reads the BRISTLES'
 #       OWN rate (lab.py: `if touch_hz >= TOUCH_HZ`), which is a real measured sensory rate, so what is
-#       scripted is the step from afferent to action and nothing before it.
-#   (g) PASS, AND READ THE COUNT-MATCHED ARM BEFORE BELIEVING THE WORD "SPECIFIC". Five other bristle classes
-#       at 150 Hz leave the antennal channel at 84-165% of undisturbed where the eye bristles leave 6-18%. But
-#       the eye bristles are 555 cells on a side against 35, 18, 5, 6 and 27, and a RANDOM 35 of them suppress
-#       12% where 35 taste bristles suppress 5% - 5 spikes apart on a 70 Hz reading, spreads overlapping -
-#       while 200 of them suppress 70%. THE SUPPRESSION IS GRADED IN THE NUMBER OF EYE BRISTLES, so most of the
-#       92% wipe is population size, not identity. "Seeds' hierarchy is in this wiring" is NOT what was
-#       measured.
+#       scripted is the step from afferent to action and nothing before it. THE VENTRAL NERVE CORD IS NOT IN
+#       v783: this is touch not reaching MDN or DNa02 INSIDE THE BRAIN, and the legs cannot be read here.
+#   (g) PASS, AND THE WORD "SPECIFIC" IS NOT WHAT WAS MEASURED. Five other bristle classes at 150 Hz leave the
+#       antennal channel at 80-190% of undisturbed over 65 draws where the eye bristles leave 6-18%. But the
+#       eye bristles are 555 cells on a side against 35, 18, 5, 6 and 27. THE DOSE CURVE, 8 INDEPENDENT
+#       SUBSET DRAWS AT EACH SIZE: 6% of the channel at 5 cells, 7% at 6, 5% at 18, 9% at 27, 13% at 35, 28%
+#       at 72, 33% at 100, 67% at 200, 91% at 400, 89% at all 555. It is flat in the noise, then it rises
+#       with N, then it saturates - 400 eye bristles already do what all 555 do. An earlier draft drew the
+#       matched subset ONCE, got 85%, and concluded the eye bristles had "at most a small edge this
+#       instrument cannot resolve"; over 8 draws the per-draw means span 80-94% against BM_Taste's own
+#       91-103%, which is a few spikes on a 70 Hz reading - small, not zero, and not what settles the clause.
+#       SO MOST OF THE 89% CUT IS POPULATION SIZE, NOT IDENTITY. "Seeds' hierarchy is in this wiring" is NOT
+#       what was measured.
 #   WHERE IT LANDS, not registered: on CB0443, 2 cells with -228 synapses onto the left DNg15 cell. Silenced -
 #       and judged against its OWN undisturbed arm, because silencing an inhibitory cell raises the channel
-#       either way - the eye bristles take the antennal channel to 65% instead of 11%. CB0109, which the brief
-#       names as the eye bristles' gain control, has -104 real synapses onto the same cell and rescues
-#       nothing: that arm could have come out either way and did not.
-#   AND A METHODS NOTE THAT NEARLY COST THIS FILE ITS (f): NO READOUT MAY BE IN THE LIVE SET. live_start zeroes
-#       a type's refractory period, so a DNge132 listed there reads 297-301 Hz where the bristles drive it to
-#       174, and that alone moves the all-bristles MDN arm from 13 Hz to 23 Hz against a 30 Hz gate. It is
-#       measured at the bottom of this file rather than asserted from memory.
+#       either way - the eye bristles take the antennal channel to 52-71% over 13 draws instead of 11%.
+#       CB0109, which the brief names as the eye bristles' gain control, has -104 real synapses onto the same
+#       cell and rescues nothing: that arm could have come out either way and did not. Per cell onto CB0443
+#       the eye bristles are the WEAK path, +1.32 against BM_Ant's +15.22 and BM_Vib's +15.70; they win the
+#       total (+1,470 against +624) only by being 27 times as many.
+#   AND THE BRIEF'S GAIN CONTROL, RECONCILED BY MEASUREMENT RATHER THAN BY ASSERTION, because an earlier draft
+#       of this file claimed both figures were one-sided slices of its totals and only one of them is.
+#       BM_InOm <-> CB0109 reconciles exactly: +1,476 out and -2,243 back ARE the left->left pair. BM_Ant <->
+#       CB0496 does NOT: the side pairs out are +267/+266/+235/+275 (ipsi +542) and back -322/-256/-255/-369
+#       (ipsi -691, contra -511, left-source -578). No slice of mine is +541 and none is -624.
+#   AND A METHODS NOTE, WITHOUT THE DRAMA AN EARLIER DRAFT PUT ON IT: NO READOUT MAY BE IN THE LIVE SET.
+#       live_start zeroes a type's refractory period, so a DNge132 listed there reads 297-301 Hz where the
+#       bristles drive it to 174, and that alone moves the all-bristles MDN arm from 13 Hz to 23 against a 30
+#       Hz gate. But that row is NOT REGISTERED. All three of (f)'s registered rows are bit-identical under
+#       the bad live set (MDN 0/0/0 three times, |DNa02 L-R| moving at most 4 Hz on a 60 Hz gate), so (f)
+#       would have passed either way. Keep the rule; it is a reason, not a near miss. It is measured at the
+#       bottom of this file rather than asserted from memory.
 
 import numpy as np
 
 from brain import annotation
 from fastbrain import FastBrain, W_SYN, _seed, tonic_mv
-from lab import SENSOR_TYPES, TOUCH, STIM_HZ, TEMP_TYPES, World, CMD_HZ, TURN_HZ
+from lab import SENSOR_TYPES, TOUCH, STIM_HZ, TEMP_TYPES, World, CMD_HZ, TURN_HZ, SAG
 
 SEEDS = (7, 8, 9)                       # HELD OUT: my pilot used 1-3, the brief's used its own
 MORE = tuple(range(10, 20))             # the second block, for every verdict that lands near its bar
+THIRD = tuple(range(50, 63))            # a THIRD block, for (d) alone: its verdict inverts on it
 MS = 1000                               # 1 s per read from rest
 HI = float(STIM_HZ)                     # the game's full-strength rule, 150 Hz
 BAR_E = 45.0                            # clause (e)'s bar
@@ -185,7 +223,11 @@ BM = sorted(t for t in b.groups if str(t).startswith('BM_'))
 # ONE live set for every arm, and NO READOUT IS IN IT: live_start zeroes a type's refractory period, so a
 # DNge132 in the live set is a different cell (measured at the bottom: 299 Hz where the bristles drive it to
 # 174). The saturation arm uses set_bias instead, which leaves the refractory period alone.
-b.live_start(list(dict.fromkeys(SENSOR_TYPES + BM + HEAT + ['LPLC2'])))
+# SAG IS IN IT BECAUSE CLAUSE (e) PUTS IT IN THE CONDITION: lab.World.senses() returns a SAG rate with food,
+# SAG is lab.SAG = 'AN_SMP_2' and SENSOR_TYPES does not contain it, and live_step SILENTLY IGNORES a rate key
+# it has no slice for - so as first shipped (e) read SAG at 0 Hz while claiming to drive it. run() now asserts
+# every key reaches cells, so that cannot happen again; experiments/mated.py lists SAG the same way.
+b.live_start(list(dict.fromkeys(SENSOR_TYPES + BM + HEAT + ['LPLC2', SAG])))
 pre_of = np.repeat(np.arange(b.n), np.diff(b.ptr))
 lab_of = np.array([str(x) for x in b.label])
 per = lambda v: '/'.join(f'{x:.0f}' for x in v)
@@ -200,6 +242,8 @@ ratio = lambda on, off: on / np.maximum(off, 1e-9)          # per seed, paired: 
 def run(rates, seeds=SEEDS, ms=MS, silent=(), extra=None):
     """Every neuron's mean rate (Hz) per seed, `ms` from rest, driven by {type: Hz}. Reseeds per seed, so a
     block inserted anywhere in this file reads exactly the same."""
+    assert not [t for t in rates if t not in b.slices], \
+        f'rate keys that reach no cells - live_step DROPS THESE SILENTLY: {[t for t in rates if t not in b.slices]}'
     if silent:
         b.silence(list(silent))
     out = []
@@ -212,22 +256,33 @@ def run(rates, seeds=SEEDS, ms=MS, silent=(), extra=None):
     return np.array(out)
 
 
-def syn(pre_t, post_t):
-    """Signed synapse-equivalents pre_t -> post_t, as (ipsilateral, contralateral)."""
+def syn4(pre_t, post_t):
+    """Signed synapse-equivalents pre_t -> post_t, keyed by (source side, target side) - the four side pairs,
+    because a 'one-sided slice' is one of these and not a derived total."""
     src = set(b.groups[pre_t].tolist())
     out = {}
     for e in np.flatnonzero(np.isin(b.post, b.groups[post_t])):
         p = int(pre_of[e])
         if p in src:
-            k = 'ipsi' if b.side[p] == b.side[int(b.post[e])] else 'contra'
+            k = (b.side[p], b.side[int(b.post[e])])
             out[k] = out.get(k, 0.0) + float(b.w0[e] / W_SYN)
-    return round(out.get('ipsi', 0.0)), round(out.get('contra', 0.0))
+    return {k: round(v) for k, v in sorted(out.items())}
+
+
+def syn(pre_t, post_t):
+    """Signed synapse-equivalents pre_t -> post_t, as (ipsilateral, contralateral)."""
+    d = syn4(pre_t, post_t)
+    return (sum(v for k, v in d.items() if k[0] == k[1]), sum(v for k, v in d.items() if k[0] != k[1]))
 
 
 # ---- NOT REGISTERED: the census, re-measured rather than trusted
 mech = np.array([x == 'mechanosensory' for x in annotation(b.ids, 'cell_class')])
 BM_IX = np.concatenate([b.groups[t] for t in BM])
 sub = list(annotation(b.ids[BM_IX], 'cell_sub_class'))
+_mech_mix = {}                          # what the 2,655 are MADE OF, by label, so the brief's 2,667 is checkable
+for _x in lab_of[mech]:
+    _k = 'BM_*' if _x.startswith('BM_') else ('JO-*' if _x.startswith('JO') else _x)
+    _mech_mix[_k] = _mech_mix.get(_k, 0) + 1
 print(f'\nFLYWIRE\'S HEAD-BRISTLE TYPES, RE-MEASURED: {len(BM)} BM_* types, {len(BM_IX):,} cells - '
       + ', '.join(f'{t} {len(b.groups[t])}' for t in BM)
       + f'\n    super_class {sorted(set(annotation(b.ids[BM_IX], "super_class")))}, cell_class '
@@ -235,9 +290,13 @@ print(f'\nFLYWIRE\'S HEAD-BRISTLE TYPES, RE-MEASURED: {len(BM)} BM_* types, {len
       + ', '.join(f'{k} {sub.count(k)}' for k in sorted(set(sub)))
       + f'\n    THE BRIEF SAYS 14 CLASSES AND 2,667 MECHANOSENSORY CELLS. I measure {len(BM)} BM_* classes and '
       f'{len(BM_IX):,} cells in them; the whole\n    `mechanosensory` cell_class is {int(mech.sum()):,} cells, '
-      f'which is the figure 2,667 is near - but that class is Johnston\'s organ, the\n    pharyngeal and '
-      f'taste-peg mechanosensors and the bristles together, not the head bristles. Every clause is a rate and '
-      f'none of them moves.\n    known_nt: '
+      f'which is the figure 2,667 is near - and here is what it is made of, by label, so the\n    '
+      f'reconciliation is checkable: '
+      + ', '.join(f'{k} {v:,}' for k, v in sorted(_mech_mix.items(), key=lambda kv: -kv[1])[:4])
+      + f' and {len(_mech_mix) - 4} smaller labels '
+      f'({int(mech.sum()) - sum(sorted(_mech_mix.values())[::-1][:4]):,} cells).\n    So it is Johnston\'s '
+      f'organ, the pharyngeal and taste-peg mechanosensors and the bristles together, not the head bristles. '
+      f'Every clause is a rate\n    and none of them moves.\n    known_nt: '
       + ', '.join(f'{k or "(none)"} {list(annotation(b.ids[BM_IX], "known_nt")).count(k)}'
                   for k in sorted({x for x in annotation(b.ids[BM_IX], 'known_nt')}))
       + f', so the bristles\' sign is the published prediction, like every other cell in this model.')
@@ -245,8 +304,10 @@ print(f'\nFLYWIRE\'S HEAD-BRISTLE TYPES, RE-MEASURED: {len(BM)} BM_* types, {len
 # ---- NOT REGISTERED: sense -> DN in ONE synapse, and the gain control running back the other way
 print(f'\n    NOT REGISTERED: THE WIRING, re-measured. Signed synapse-equivalents, ipsilateral and '
       f'contralateral. My ipsi+contra totals\n    come out equal to the brief\'s, which quotes totals for '
-      f'these four; its gain-control figures below (+541/-624 and\n    +1,476/-2,243) are ONE-SIDED SLICES of '
-      f'the two-sided totals printed here, not different numbers.')
+      f'these four. ITS GAIN-CONTROL FIGURES ARE A DIFFERENT STORY AND AN EARLIER DRAFT\n    OF THIS FILE '
+      f'RECONCILED THEM WITHOUT MEASURING THEM: all four side pairs are printed below. BM_InOm <-> CB0109 '
+      f'reconciles exactly\n    - the brief\'s +1,476/-2,243 IS the left->left pair. BM_Ant <-> CB0496 DOES '
+      f'NOT: no side pair of mine is +541 and NONE IS -624.')
 for pre_t, post_t in PAIRS + [('BM_InOm', 'DNg84')]:
     i, c = syn(pre_t, post_t)
     print(f'    {pre_t:9s} -> {post_t:8s} ipsi {i:+6,d}  contra {c:+6,d}  (total {i + c:+6,d})   '
@@ -255,9 +316,17 @@ for pre_t, post_t in PAIRS + [('BM_InOm', 'DNg84')]:
 print('    gain control, BOTH directions - Seeds\' "cleaning a part reduces that part\'s own sensory drive", '
       'as wiring:')
 for pre_t, post_t in (('BM_Ant', 'CB0496'), ('BM_InOm', 'CB0109')):
-    print(f'    {pre_t:9s} -> {post_t:8s} ipsi {syn(pre_t, post_t)[0]:+6,d}  contra '
-          f'{syn(pre_t, post_t)[1]:+6,d}   and back {post_t} -> {pre_t}: ipsi {syn(post_t, pre_t)[0]:+6,d}  '
-          f'contra {syn(post_t, pre_t)[1]:+6,d}')
+    for x, y in ((pre_t, post_t), (post_t, pre_t)):
+        print(f'    {x:9s} -> {y:8s} ipsi {syn(x, y)[0]:+6,d}  contra {syn(x, y)[1]:+6,d}   by side pair '
+              + '  '.join(f'{s[0][0]}->{s[1][0]} {v:+6,d}' for s, v in syn4(x, y).items()))
+_ac, _ca = syn4('BM_Ant', 'CB0496'), syn4('CB0496', 'BM_Ant')
+print(f'    SO: the brief\'s BM_Ant <-> CB0496 +541/-624 matches NO slice of mine. Out, the nearest is the '
+      f'ipsilateral total {syn("BM_Ant", "CB0496")[0]:+,} (the\n    side pairs are '
+      + ', '.join(f'{v:+,}' for v in _ac.values()) + f'); back, the three candidates are ipsi '
+      f'{syn("CB0496", "BM_Ant")[0]:+,}, contra {syn("CB0496", "BM_Ant")[1]:+,} and left-source '
+      f'{sum(v for k, v in _ca.items() if k[0] == "left"):+,},\n    and -624 is none of them. BM_InOm <-> '
+      f'CB0109 reconciles exactly: left->left {syn4("BM_InOm", "CB0109")[("left", "left")]:+,} out and '
+      f'{syn4("CB0109", "BM_InOm")[("left", "left")]:+,} back, as quoted. ONE OF THE TWO RECONCILES.')
 
 # ---- (a) somatotopy, both ways round
 print(f'\n(a) SOMATOTOPY. BM_InOm at {HI:.0f} Hz on one side, 1 s from rest, seeds {SEEDS}. DNg84 is a READOUT '
@@ -311,8 +380,23 @@ c_pass = bool((c_sup >= 0.5).all() and (abs(c_eyech) < 0.2).all())
 print(f'    ipsilateral antennal channel {100 * c_sup.min():.0f}-{100 * c_sup.max():.0f}% DOWN per seed (bar '
       f'>= 50%), eye channel {100 * c_eyech.min():+.1f} to {100 * c_eyech.max():+.1f}%\n    (bar < 20%). AND '
       f'THE CONTRALATERAL ANTENNAL CHANNEL DOES THE OPPOSITE: {100 * c_contra.min():+.0f} to '
-      f'{100 * c_contra.max():+.0f}% per seed. The suppression is\n    one-sided, so what is measured is NOT '
-      f'"the antennal channel is switched off" but "it is switched off on the touched side".')
+      f'{100 * c_contra.max():+.0f}% per seed. The suppression is ONE-SIDED,\n    and an earlier draft of this '
+      f'file called the far side "switched off on the other side only", which understates it by half. THE ONE '
+      f'SYNAPSE SAYS WHY:')
+_g15 = {t: syn(t, 'DNg15') for t in dict.fromkeys(['BM_InOm', 'BM_Vib', 'BM_Ant'] + OTHERS)}
+for t, (i, c) in sorted(_g15.items(), key=lambda kv: kv[1][0] / max(sum(kv[1]), 1)):
+    print(f'    {t:16s} -> DNg15  ipsi {i:+6,d}  contra {c:+6,d}   ({100 * i / max(i + c, 1):4.0f}% of it '
+          f'ipsilateral, {len(b.groups[t]):4d} cells)')
+print(f'    THE EYE BRISTLES ARE THE ONLY CLASS WITH A THOUSAND SYNAPSES ONTO DNg15 AND ESSENTIALLY NONE OF '
+      f'THEM IPSILATERAL: {_g15["BM_InOm"][0]:+,} of\n    {sum(_g15["BM_InOm"]):+,}, '
+      f'{100 * _g15["BM_InOm"][0] / sum(_g15["BM_InOm"]):.0f}%, where BM_Ant and BM_Vib put '
+      f'{_g15["BM_Ant"][0]:+,} and {_g15["BM_Vib"][0]:+,} on the near side. (Three small classes - '
+      f'BM_vOcci_vPoOr, BM_dOcci,\n    BM_dPoOr - are as contralateral or more, on a hundredth of the '
+      f'synapses; the claim is about size AND sidedness together.) So the\n    TRUE SENTENCE IS NOT "it is '
+      f'switched off on the touched side" but THE NEAR DNg15 IS INHIBITED THROUGH CB0443 WHILE THE FAR ONE IS '
+      f'\n    DIRECTLY EXCITED ({_g15["BM_InOm"][1]:+,} straight onto it) - two mechanisms, not one, and the far '
+      f'side is driven and not merely spared. The same\n    table is why BM_Vib RAISES the channel in (g): '
+      f'{_g15["BM_Vib"][0]:+,}/{_g15["BM_Vib"][1]:+,} onto DNg15 is excitation on both sides.')
 
 # ---- (d) the spike-matched control
 MATCH = HI * nside('BM_Ant', 'left') / nside('BM_InOm', 'left')
@@ -330,6 +414,30 @@ print(f'    antennal channel L {per(sh(c_match, "DNg15", "left")):11s} against {
       f'drives the channel it is a control for: IT IS A FLOOR AND NOT A CEILING. It says the suppression is '
       f'not bought with spike\n    count, and it CANNOT separate "needs eye bristles" from "needs this many '
       f'cells". The count-matched arm below goes at that,\n    and does not settle it either.')
+
+# ---- NOT REGISTERED, AND IT IS THE CONTROL (d) AND (g) ACTUALLY OWED: spike count was never the confound.
+# The mediating variable is SYNAPSES ONTO CB0443, the cell the suppression lands on, so match on THAT.
+SYNM = HI * sum(syn('BM_Ant', 'CB0443')) / sum(syn('BM_InOm', 'CB0443'))
+print(f'\n    NOT REGISTERED, AND IT IS THE CONTROL (d) AND (g) OWED. (d) matches SPIKES, which was never the '
+      f'confounded variable. What\n    mediates the suppression is SYNAPSES ONTO CB0443 (the cell the next '
+      f'block shows it lands on): the eye bristles put '
+      f'{sum(syn("BM_InOm", "CB0443")):+,} there\n    and the antennal bristles {sum(syn("BM_Ant", "CB0443")):+,}'
+      f', so the SYNAPSE-MATCHED eye rate is {HI:.0f} x {sum(syn("BM_Ant", "CB0443")):,}/'
+      f'{sum(syn("BM_InOm", "CB0443")):,} = {SYNM:.1f} Hz - at which the eye bristles\n    lay down exactly '
+      f'what BM_Ant itself lays on CB0443. If the suppression were eye-bristle identity this arm would still '
+      f'wipe the channel.')
+c_synm = run({**ANT, 'BM_InOm@left': SYNM})
+s_r = ratio(sh(c_synm, 'DNg15', 'left'), sh(c_ant, 'DNg15', 'left'))
+print(f'    antennal channel L {per(sh(c_synm, "DNg15", "left")):11s} = {100 * s_r.min():.0f}-'
+      f'{100 * s_r.max():.0f}% of undisturbed, against {100 * (1 - c_sup).min():.0f}-'
+      f'{100 * (1 - c_sup).max():.0f}% at {HI:.0f} Hz and {100 * d_r.min():.0f}-{100 * d_r.max():.0f}% '
+      f'spike-matched.\n    MATCH ON THE MEDIATING VARIABLE AND MUCH OF THE CHANNEL COMES BACK: THE SAME '
+      f'{nside("BM_InOm", "left")} CELLS, at the rate that puts BM_Ant\'s own CB0443\n    load on CB0443, '
+      f'cut {100 * (1 - s_r.max()):.0f}-{100 * (1 - s_r.min()):.0f}% on these seeds instead of '
+      f'{100 * c_sup.min():.0f}-{100 * c_sup.max():.0f}% (the two-block bound is in the block table below, '
+      f'and it is what ships).\n    So most of the suppression goes with the CB0443 SYNAPSE COUNT, which the '
+      f'eye bristles accumulate by BEING MANY and not by being eyes -\n    AND A RESIDUAL IS LEFT THAT THIS '
+      f'FILE DOES NOT EXPLAIN. One arm, not a theory.')
 
 # ---- (e) specificity
 w_s, w_p = World(), World()
@@ -386,112 +494,180 @@ print(f'    +{"BM_InOm":16s} ({nside("BM_InOm", "left"):3d} left cells)  antenna
       f'{per(sh(c_both, "DNg15", "left")):11s} = {100 * (1 - c_sup).min():3.0f}-{100 * (1 - c_sup).max():3.0f}%')
 g_pass = all((g_r[t] >= 0.75).all() for t in OTHERS)
 
-print('\n' + '=' * 118 + f'\nVERDICTS, against the bars registered in commit d19cfd1 and NOT MOVED. Each is '
-      f'judged per seed, 3/3, on seeds {SEEDS}.')
-for (k, name, _c, _f), ok in zip(REGISTERED, (a_pass, b_pass, c_pass, d_pass, e_pass, f_pass, g_pass)):
-    print(f'  ({k}) {"PASS" if ok else "FAIL"}  {name}')
-print(f'  (a) DNg84 ipsi {per(a_lat["left"][0])} / contra {per(a_lat["left"][1])} with the drive on the left, '
-      f'{per(a_lat["right"][0])} / {per(a_lat["right"][1])} on the right\n      (bars >= 150 and <= 10 in 3/3). '
-      f'Falsifier (contra over half of ipsi) {"MET" if a_falsified else "not met in any seed"}.')
-print(f'  (b) tops: ' + ', '.join(f'{t} -> {top[t][0]}' for t, _ in PAIRS) + ', in 3/3 and the same read on '
-      f'the left alone.\n      Falsifier (two classes sharing a top channel) not met.')
-print(f'  (c) ipsilateral antennal channel down {100 * c_sup.min():.0f}-{100 * c_sup.max():.0f}% (bar >= 50%), '
-      f'eye channel {100 * c_eyech.min():+.1f} to {100 * c_eyech.max():+.1f}% (bar < 20%); the '
-      f'CONTRALATERAL\n      one rises {100 * c_contra.mean():+.0f}%.')
-print(f'  (d) FAIL AS REGISTERED, NOT FALSIFIED, AND THE BAR SITS INSIDE ITS OWN CONDITION\'S NOISE. The '
-      f'spike-matched arm leaves the\n      antennal channel at {100 * d_r[0]:.0f}, {100 * d_r[1]:.0f} and '
-      f'{100 * d_r[2]:.0f}% of undisturbed against a >= 85% bar: one seed of three misses by '
-      f'{85 - 100 * d_r.min():.0f} points,\n      which is '
-      f'{abs(sh(c_match, "DNg15", "left") - sh(c_ant, "DNg15", "left")).max():.0f} spikes on a '
-      f'{sh(c_ant, "DNg15", "left").mean():.0f} Hz reading. The falsifier is a 50% cut; the eye bristles\' own '
-      f'{HI:.0f} Hz arm cuts {100 * c_sup.mean():.0f}%.\n      See the 13-draw block below. THE BAR DOES NOT '
-      f'MOVE AND THE VERDICT STAYS FAIL.')
-print(f'  (e) the busiest reading anywhere in the panel is {e_worst[1]} {e_worst[0]:.0f} Hz under '
-      f'{" ".join(e_worst[2].split())} (bar < {BAR_E:.0f} Hz in 3/3).')
-print(f'  (f) MDN {per(hz(f_run["lab.TOUCH both"], "MDN"))} and |DNa02 L-R| '
-      f'{per(abs(sh(f_run["lab.TOUCH both"], "DNa02", "left") - sh(f_run["lab.TOUCH both"], "DNa02", "right")))}'
-      f' with lab.TOUCH on both sides, against gates {CMD_HZ} and {TURN_HZ}; over the three judged\n      rows '
-      f'the worst is MDN {max(hz(f_run[n], "MDN").max() for n in f_judged):.0f} Hz and |L-R| '
-      f'{f_worst:.0f} Hz. THE GAME\'S BACK-OFF IS A RULE, NOT THE BRAIN.')
-print(f'  (g) the five other classes leave the antennal channel at '
-      f'{100 * min(g_r[t].min() for t in OTHERS):.0f}-{100 * max(g_r[t].max() for t in OTHERS):.0f}% (bar '
-      f'>= 75%), the eye bristles at {100 * (1 - c_sup).min():.0f}-{100 * (1 - c_sup).max():.0f}%.\n      Read '
-      f'the count-matched arm below before believing the word "specific".')
-print('=' * 118)
-
 # ---- NOT REGISTERED, and the house rule items 29 and 31 were lost on owes it: 3 SEEDS CANNOT RESOLVE A BAR.
-# Every verdict whose margin is under about 15 points of its bar is re-run on a SECOND BLOCK of 10 seeds, and
-# what gets published is the spread over all 13 draws, not the first 3. The cached block is NAMED, never
-# sniffed out of a row label, so renaming a row cannot silently concatenate the wrong condition's seeds.
-print(f'\n    NOT REGISTERED: THE SECOND SEED BLOCK, seeds {MORE[0]}-{MORE[-1]}, for every verdict that lands '
-      f'near its bar, published with the\n    judged three as one spread. A figure that moves between blocks '
-      f'is a bound and not a fact.')
+# EVERY FIGURE THE VERDICTS QUOTE IS A BOUND OVER THESE BLOCKS, never one block's point value - so the blocks
+# are run HERE, before the verdicts, and not after them. A SECOND BLOCK of 10 seeds for every verdict that
+# lands near its bar, and for (d), whose verdict INVERTS between blocks, a THIRD of 13 more. The cached block
+# is NAMED, never sniffed out of a row label, so renaming a row cannot silently concatenate the wrong
+# condition's seeds. run() reseeds per seed, so running these before the verdicts changes nothing.
 m_ant, m_eye, m_both = run(ANT, seeds=MORE), run(EYE, seeds=MORE), run({**ANT, **EYE}, seeds=MORE)
 m_match = run({**ANT, 'BM_InOm@left': MATCH}, seeds=MORE)
+m_synm = run({**ANT, 'BM_InOm@left': SYNM}, seeds=MORE)
 m_e = run(dict(e_cond[[n for n, _ in e_cond].index(e_worst[2])][1]), seeds=MORE)
-m_tight = min(OTHERS, key=lambda t: g_r[t].min())
-m_g = run({**ANT, f'{m_tight}@left': HI}, seeds=MORE)
+m_g = {t: run({**ANT, f'{t}@left': HI}, seeds=MORE) for t in OTHERS}
+m_drive = {t: run({f'{t}@left': HI}, seeds=MORE) for t, _ in PAIRS}
 m_f = run({t: HI for t in BM}, seeds=MORE)
+t_ant, t_match = run(ANT, seeds=THIRD), run({**ANT, 'BM_InOm@left': MATCH}, seeds=THIRD)
+d_third = 100 * ratio(sh(t_match, 'DNg15', 'left'), sh(t_ant, 'DNg15', 'left'))
+d_pass_50 = bool((d_third[:3] >= 85).all())          # seeds 50-52, judged under the registered rule exactly
+d_block = np.concatenate([100 * ratio(sh(m_match, 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left')),
+                          100 * d_r, d_third])
+margin = lambda a, c: hz(a, c) - np.max([hz(a, o) for o in CHANNELS if o != c], axis=0)
+print(f'\n    NOT REGISTERED: THE SECOND SEED BLOCK, seeds {MORE[0]}-{MORE[-1]}, for every verdict that lands '
+      f'near its bar, published with the\n    judged three as one spread - and for (d), whose verdict '
+      f'INVERTS, a THIRD block of {len(THIRD)} more (seeds {THIRD[0]}-{THIRD[-1]}), {len(d_block)} draws in '
+      f'all.\n    A FIGURE THAT MOVES BETWEEN BLOCKS SHIPS AS A BOUND AND NEVER AS A FACT - here, in the '
+      f'verdicts below, and in the README.')
 BLOCK = {
+    'b': ('(b) worst margin over the runner-up channel, Hz (falsified at <= 0)',
+          np.concatenate([margin(a[t], c) for a in (drive, m_drive) for t, c in PAIRS])),
     'c_cut': ('(c) antennal channel cut, % (bar >= 50)',
               np.concatenate([100 * (1 - ratio(sh(m_both, 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left'))),
                               100 * c_sup])),
     'c_eye': ('(c) eye channel, both vs eye alone, % (bar < 20)',
               np.concatenate([100 * (ratio(sh(m_both, 'DNge132', 'left'), sh(m_eye, 'DNge132', 'left')) - 1),
                               100 * c_eyech])),
-    'd': ('(d) spike-matched, % of undisturbed (bar >= 85)',
-          np.concatenate([100 * ratio(sh(m_match, 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left')), 100 * d_r])),
+    'c_con': ('(c) CONTRALATERAL antennal channel, % change (no bar - a direction)',
+              np.concatenate([100 * (ratio(sh(m_both, 'DNg15', 'right'), sh(m_ant, 'DNg15', 'right')) - 1),
+                              100 * c_contra])),
+    'd': ('(d) spike-matched, % of undisturbed (bar >= 85; THREE blocks)', d_block),
     'e': (f'(e) {e_worst[1]} under {" ".join(e_worst[2].split())}, Hz (bar < {BAR_E:.0f})',
           np.concatenate([hz(m_e, e_worst[1]), hz(e_run[e_worst[2]], e_worst[1])])),
-    'g': (f'(g) +{m_tight}, % of undisturbed (bar >= 75)',
-          np.concatenate([100 * ratio(sh(m_g, 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left')), 100 * g_r[m_tight]])),
+    'g': ('(g) the five other classes, % of undisturbed (bar >= 75)',
+          np.concatenate([100 * ratio(sh(m_g[t], 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left')) for t in OTHERS]
+                         + [100 * g_r[t] for t in OTHERS])),
+    's': (f'    synapse-matched at {SYNM:.1f} Hz, % of undisturbed (NOT a registered row)',
+          np.concatenate([100 * ratio(sh(m_synm, 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left')), 100 * s_r])),
     'f': (f'    all {len(BM)} BM_* types -> MDN, Hz (gate {CMD_HZ}; NOT a registered row)',
           np.concatenate([hz(m_f, 'MDN'), hz(f_run[f'ALL {len(BM)} BM_* types'], 'MDN')])),
 }
+bound = lambda k, u='': f'{BLOCK[k][1].min():.0f}-{BLOCK[k][1].max():.0f}{u}'
 for lab, v in BLOCK.values():
-    print(f'    {lab:55s} {v.min():6.1f} to {v.max():6.1f}, mean {v.mean():6.1f}, sd {v.std(ddof=1):5.1f}, '
+    print(f'    {lab:62s} {v.min():6.1f} to {v.max():6.1f}, mean {v.mean():6.1f}, sd {v.std(ddof=1):5.1f}, '
           f'over {len(v)} draws')
-d_block = BLOCK['d'][1]
-print(f'    (d) IS THE ONE THAT MATTERS: its 85% bar sits at the {100 * (d_block < 85).mean():.0f}th '
-      f'percentile of its own condition - {int((d_block < 85).sum())} of {len(d_block)} draws fall under it, '
-      f'{int((d_block >= 85).sum())} clear it.\n    3 seeds cannot resolve that bar, and the verdict stays '
-      f'FAIL because the bar was registered and does not move. What the 13 draws DO\n    support is a bound: '
-      f'the spike-matched arm leaves the antennal channel between {d_block.min():.0f}% and '
-      f'{d_block.max():.0f}% of undisturbed, and the eye\n    bristles at {HI:.0f} Hz leave it at '
-      f'{100 * (1 - c_sup).min():.0f}-{100 * (1 - c_sup).max():.0f}%. Those two do not overlap, and nothing '
-      f'about that depends on where the bar was put.')
+print(f'    (d) IS THE ONE THAT MATTERS, AND ITS VERDICT INVERTS ON A HELD-OUT BLOCK. Run exactly as '
+      f'registered - 3/3 seeds over the 85%\n    bar - on seeds {THIRD[0]}-{THIRD[2]} instead of {SEEDS}, '
+      f'the same arm reads {"/".join(f"{x:.0f}" for x in d_third[:3])}% and '
+      f'{"PASSES" if d_pass_50 else "FAILS"}. On {SEEDS} it reads '
+      f'{"/".join(f"{100 * x:.0f}" for x in d_r)}% and {"PASSES" if d_pass else "FAILS"}.\n    THE BAR DOES '
+      f'NOT MOVE AND THE REGISTERED VERDICT STAYS WHAT THE REGISTERED SEEDS GAVE: FAIL. But a verdict that '
+      f'flips with the seed\n    block is a coin flip at the bar and must not be published as a finding on '
+      f'its own. Over all {len(d_block)} draws the bar sits at the\n    '
+      f'{100 * (d_block < 85).mean():.0f}th percentile of its own condition: '
+      f'{int((d_block < 85).sum())} of {len(d_block)} fall under it, {int((d_block >= 85).sum())} clear it, '
+      f'mean {d_block.mean():.0f}%, sd {d_block.std(ddof=1):.1f}.\n    WHAT SHIPS IS THE '
+      f'{len(d_block)}-DRAW BOUND AND NOT EITHER BLOCK\'S POINT VERDICT: the spike-matched arm leaves the '
+      f'antennal channel between\n    {d_block.min():.0f}% and {d_block.max():.0f}% of undisturbed, and the '
+      f'eye bristles at {HI:.0f} Hz leave it at {100 * (1 - c_sup).min():.0f}-'
+      f'{100 * (1 - c_sup).max():.0f}%. Those two do not overlap, and nothing about\n    THAT depends on '
+      f'where the bar was put. The falsifier - a 50% cut on spike count alone - is not met on any of the '
+      f'{len(d_block)} draws.')
 
-# ---- NOT REGISTERED, AND (g) OWES IT: the eye bristles are 555 cells against 35, 18, 5, 6 and 27, so (g) as
-# registered cannot tell "eye bristles" from "that many cells". A RANDOM SUBSET of the left eye bristles,
-# drawn once outside every run with its own generator so the kernel's RNG is untouched.
-print(f'\n    NOT REGISTERED, AND (g) OWES IT: the eye bristles are {nside("BM_InOm", "left")} cells against '
-      + ', '.join(str(nside(t, 'left')) for t in OTHERS) + f', so (g) as registered cannot\n    tell "eye '
-      f'bristles" from "that many cells". The same {HI:.0f} Hz on a RANDOM SUBSET of the left eye bristles:')
+
+print('\n' + '=' * 118 + f'\nVERDICTS, against the bars registered in commit d19cfd1 and NOT MOVED. Each '
+      f'is judged per seed, 3/3, on seeds {SEEDS}; EVERY FIGURE\nQUOTED BELOW IS THE BOUND OVER THE BLOCKS '
+      f'ABOVE, not the judged three\'s point value.')
+for (k, name, _c, _f), ok in zip(REGISTERED, (a_pass, b_pass, c_pass, d_pass, e_pass, f_pass, g_pass)):
+    print(f'  ({k}) {"PASS" if ok else "FAIL"}  {name}')
+print(f'  (a) DNg84 ipsi {per(a_lat["left"][0])} / contra {per(a_lat["left"][1])} with the drive on the left, '
+      f'{per(a_lat["right"][0])} / {per(a_lat["right"][1])} on the right\n      (bars >= 150 and <= 10 in 3/3). '
+      f'Falsifier (contra over half of ipsi) {"MET" if a_falsified else "not met in any seed"}.')
+print(f'  (b) tops: ' + ', '.join(f'{t} -> {top[t][0]}' for t, _ in PAIRS) + ', in 3/3 and the same read on '
+      f'the left alone.\n      Falsifier (two classes sharing a top channel) not met on any of the '
+      f'{len(BLOCK["b"][1])} class-draws; the worst margin over a runner-up channel is {bound("b", " Hz")}.')
+print(f'  (c) ipsilateral antennal channel down {bound("c_cut", "%")} over {len(BLOCK["c_cut"][1])} draws '
+      f'(bar >= 50%), eye channel {bound("c_eye", "%")} (bar < 20%); the\n      CONTRALATERAL one RISES '
+      f'{bound("c_con", "%")}, because the eye bristles excite the far '
+      f'DNg15 DIRECTLY ({_g15["BM_InOm"][1]:+,} synapses) while inhibiting the near one\n      through '
+      f'CB0443. THE CLAUSE PASSED ITS BAR AND ITS REGISTERED TITLE IS THE WRONG NAME FOR WHAT IT MEASURED. '
+      f'Registered as "Seeds\'\n      suppression hierarchy, in the wiring" - and the title stays in the '
+      f'block above, because the block does not move - but the\n      dose curve below rules that reading '
+      f'out: READ IT AS "A BIGGER BRISTLE POPULATION SUPPRESSES A SMALLER ONE". At every cell count\n      '
+      f'one of the five other classes actually has, a random eye subset of that size sits inside or below '
+      f'that class\'s own range, and the\n      cut rises monotonically in N alone. SEEDS\' HIERARCHY IS '
+      f'NEITHER CONFIRMED NOR REFUTED BY THIS FILE: it is the motivation for the\n      clause and it is not '
+      f'the result of it. What IS in the wiring is a population-size effect with a named inhibitory relay.')
+print(f'  (d) FAIL AS REGISTERED ON SEEDS {SEEDS}, AND THE VERDICT INVERTS ON SEEDS {THIRD[:3]}, WHERE THE '
+      f'SAME ARM UNDER THE SAME RULE\n      {"PASSES" if d_pass_50 else "FAILS"} '
+      f'({"/".join(f"{x:.0f}" for x in d_third[:3])}%). On the registered seeds it reads '
+      f'{100 * d_r[0]:.0f}, {100 * d_r[1]:.0f} and {100 * d_r[2]:.0f}% against a >= 85% bar - one seed of '
+      f'three missing by\n      {85 - 100 * d_r.min():.0f} points, '
+      f'{abs(sh(c_match, "DNg15", "left") - sh(c_ant, "DNg15", "left")).max():.0f} spikes on a '
+      f'{sh(c_ant, "DNg15", "left").mean():.0f} Hz reading. THE BAR DOES NOT MOVE AND THE REGISTERED VERDICT '
+      f'STAYS FAIL, BUT IT IS A COIN FLIP\n      AT THE BAR AND WHAT SHIPS IS THE {len(d_block)}-DRAW '
+      f'BOUND, {d_block.min():.0f}-{d_block.max():.0f}% (mean {d_block.mean():.0f}, '
+      f'{int((d_block < 85).sum())} of {len(d_block)} under the bar), NOT EITHER BLOCK\'S POINT '
+      f'VERDICT.\n      The falsifier is a 50% cut and is met on no draw; the eye bristles\' own {HI:.0f} Hz '
+      f'arm cuts {100 * c_sup.mean():.0f}%. See the three-block section below.')
+print(f'  (e) the busiest reading anywhere in the panel is {e_worst[1]} under '
+      f'{" ".join(e_worst[2].split())}, {bound("e", " Hz")} over {len(BLOCK["e"][1])} draws (bar < '
+      f'{BAR_E:.0f} Hz in 3/3).\n      SAG IS IN THE LIVE SET, so lab.World.senses() reaches the brain whole '
+      f'- as first shipped this clause drove it at 0 Hz and said otherwise.')
+print(f'  (f) MDN {per(hz(f_run["lab.TOUCH both"], "MDN"))} and |DNa02 L-R| '
+      f'{per(abs(sh(f_run["lab.TOUCH both"], "DNa02", "left") - sh(f_run["lab.TOUCH both"], "DNa02", "right")))}'
+      f' with lab.TOUCH on both sides, against gates {CMD_HZ} and {TURN_HZ}; over the three judged\n      rows '
+      f'the worst is MDN {max(hz(f_run[n], "MDN").max() for n in f_judged):.0f} Hz and |L-R| '
+      f'{f_worst:.0f} Hz. THE GAME\'S BACK-OFF IS A RULE, NOT THE BRAIN.')
+print(f'  (g) the five other classes leave the antennal channel at {bound("g", "%")} over '
+      f'{len(BLOCK["g"][1])} draws (bar >= 75%), the eye bristles at\n      '
+      f'{100 * (1 - c_sup).min():.0f}-{100 * (1 - c_sup).max():.0f}%. BUT THE WORD "SPECIFIC" IS NOT WHAT '
+      f'WAS MEASURED: at the synapse-matched rate the SAME eye cells leave\n      {bound("s", "%")}, and a '
+      f'random eye subset the size of each of those five classes sits inside or below that class\'s own '
+      f'range. Read the\n      dose curve and the synapse-matched arm before believing it.')
+print('=' * 118)
+
+# ---- NOT REGISTERED, AND (g) OWES IT, AND IT IS THE CLAIM THIS WHOLE FILE TURNS ON: the eye bristles are
+# 555 cells against 35, 18, 5, 6 and 27, so (g) as registered cannot tell "eye bristles" from "that many
+# cells". RANDOM SUBSETS of the left eye bristles - DRAWS of them at each size, because an earlier draft drew
+# ONE and read a conclusion off it, and the per-draw means span 13 points at the matched count. The generator
+# is its own and lives outside every run, so the kernel's RNG is untouched.
+DRAWS = 8
 sl = b.slices['BM_InOm@left']
 rng = np.random.default_rng(0)
-sub_r = {}
-for n in (nside('BM_Taste', 'left'), 100, 200, nside('BM_InOm', 'left')):
-    pick = np.sort(rng.choice(np.arange(sl.start, sl.stop), n, replace=False)) if n < sl.stop - sl.start \
-        else np.arange(sl.start, sl.stop)
-    a = run(ANT, extra=(pick, HI))
-    sub_r[n] = ratio(sh(a, 'DNg15', 'left'), sh(c_ant, 'DNg15', 'left'))
-    print(f'    {n:3d} of {nside("BM_InOm", "left")} left eye bristles   antennal channel L '
-          f'{per(sh(a, "DNg15", "left")):11s} = {100 * sub_r[n].min():3.0f}-{100 * sub_r[n].max():3.0f}% of '
-          f'undisturbed,  eye channel {per(sh(a, "DNge132", "left"))}')
+NS = sorted({nside(t, 'left') for t in OTHERS} | {72, 100, 200, 400, nside('BM_InOm', 'left')})
+print(f'\n    NOT REGISTERED, AND (g) OWES IT: the eye bristles are {nside("BM_InOm", "left")} cells against '
+      + ', '.join(str(nside(t, 'left')) for t in OTHERS) + f', so (g) as registered cannot\n    tell "eye '
+      f'bristles" from "that many cells". The same {HI:.0f} Hz on RANDOM SUBSETS of the left eye bristles, '
+      f'{DRAWS} INDEPENDENT DRAWS at each size,\n    at every cell count one of the five other classes '
+      f'actually has, and up the curve beyond them. Per-draw mean, then the spread over all\n    '
+      f'{DRAWS} x {len(SEEDS)} readings - a one-draw number here is what items 29 and 31 were lost on:')
+sub_r, sub_draws = {}, {}
+for n in NS:
+    picks = ([np.arange(sl.start, sl.stop)] if n >= sl.stop - sl.start else
+             [np.sort(rng.choice(np.arange(sl.start, sl.stop), n, replace=False)) for _ in range(DRAWS)])
+    v = [ratio(sh(run(ANT, extra=(p, HI)), 'DNg15', 'left'), sh(c_ant, 'DNg15', 'left')) for p in picks]
+    sub_r[n], sub_draws[n] = np.concatenate(v), np.array([x.mean() for x in v])
+    same = [t for t in OTHERS if nside(t, 'left') == n]
+    print(f'    {n:3d} of {nside("BM_InOm", "left")} left eye bristles  antennal channel '
+          f'{100 * sub_r[n].min():3.0f}-{100 * sub_r[n].max():3.0f}% of undisturbed, per-draw means '
+          f'{100 * sub_draws[n].min():3.0f}-{100 * sub_draws[n].max():3.0f}%'
+          + (f'   vs {same[0]} itself {100 * g_r[same[0]].min():3.0f}-{100 * g_r[same[0]].max():3.0f}%'
+             if same else ''))
 _m = nside('BM_Taste', 'left')
-print(f'    THE SUPPRESSION IS GRADED IN THE NUMBER OF EYE BRISTLES, and at {_m} cells - BM_Taste\'s own count '
-      f'- it is {100 * (1 - sub_r[_m].mean()):.0f}% against\n    BM_Taste\'s '
-      f'{100 * (1 - g_r["BM_Taste"].mean()):.0f}%: '
-      f'{abs(sub_r[_m].mean() - g_r["BM_Taste"].mean()) * sh(c_ant, "DNg15", "left").mean():.0f} spikes apart '
-      f'on a {sh(c_ant, "DNg15", "left").mean():.0f} Hz reading, with the two spreads '
-      f'({100 * sub_r[_m].min():.0f}-{100 * sub_r[_m].max():.0f}% and '
-      f'{100 * g_r["BM_Taste"].min():.0f}-{100 * g_r["BM_Taste"].max():.0f}%)\n    overlapping. SO (g) PASSES '
-      f'ITS BAR AND THIS IS THE SIZE OF WHAT IT BUYS: at equal cell count the eye bristles have at most a '
-      f'small\n    edge this instrument cannot resolve, and the {100 * c_sup.mean():.0f}% wipe is mostly '
-      f'POPULATION SIZE. "Seeds\' hierarchy is in this wiring" is NOT what\n    was measured. "The eye '
-      f'bristles outnumber every other head-bristle class by {nside("BM_InOm", "left") / _m:.0f} to 1, and '
-      f'that is most of why they win" is -\n    and the synapse table further down says the same thing from '
-      f'the wiring side.')
+_ov = sum(g_r['BM_Taste'].min() <= d <= g_r['BM_Taste'].max() for d in sub_draws[_m])
+_dose = [100 * (1 - sub_r[n].mean()) for n in NS]
+print(f'    THE SUPPRESSION IS GRADED IN THE NUMBER OF EYE BRISTLES AND THE ONE-DRAW VERSION OF THIS ARM WAS '
+      f'NOT SAFE TO READ. At {_m} cells -\n    BM_Taste\'s own count - the {DRAWS} per-draw means span '
+      f'{100 * sub_draws[_m].min():.0f}-{100 * sub_draws[_m].max():.0f}% of undisturbed against BM_Taste\'s '
+      f'own {100 * g_r["BM_Taste"].min():.0f}-{100 * g_r["BM_Taste"].max():.0f}%, and {_ov} of the {DRAWS} '
+      f'draws\n    land inside that spread. AN EARLIER DRAFT DREW ONCE, got '
+      f'{100 * sub_draws[_m][0]:.0f}%, and concluded "at equal cell count the eye bristles have at most a '
+      f'small edge\n    this instrument cannot resolve" - a ONE-DRAW fact on this file\'s flagship control, '
+      f'and this file\'s own rule says a figure that moves\n    between draws ships as a bound. THE BOUND IS: '
+      f'at {_m} cells the eye bristles cut {100 * (1 - sub_draws[_m].max()):.0f}-'
+      f'{100 * (1 - sub_draws[_m].min()):.0f}% where {_m} taste bristles cut '
+      f'{100 * (1 - g_r["BM_Taste"].max()):.0f}-{100 * (1 - g_r["BM_Taste"].min()):.0f}%, which is about '
+      f'{abs(sub_draws[_m].mean() - g_r["BM_Taste"].mean()) * sh(c_ant, "DNg15", "left").mean():.0f}\n    '
+      f'spikes on a {sh(c_ant, "DNg15", "left").mean():.0f} Hz reading: SMALL, AND NOT ZERO, AND NOT WHAT '
+      f'SETTLES THE CLAUSE. THE DOSE CURVE SETTLES IT. The cut is flat in\n    the noise under 30 cells and '
+      f'then rises with N and with nothing else, saturating by {NS[-2]}: '
+      + ', '.join(f'{n} {d:.0f}%' for n, d in zip(NS, _dose))
+      + f'.\n    {NS[-2]} OF THE EYE BRISTLES ALREADY DO WHAT ALL {NS[-1]} DO. SO THE '
+      f'{100 * c_sup.mean():.0f}% CUT IS POPULATION SIZE. "Seeds\' hierarchy is in this wiring" is NOT what '
+      f'was\n    measured. "The eye bristles outnumber the LARGEST other head-bristle class '
+      f'{nside("BM_InOm", "left") / _m:.0f} to 1 and the smallest '
+      f'{nside("BM_InOm", "left") / min(nside(t, "left") for t in OTHERS):.0f} to 1, and that is why they '
+      f'win" is -\n    and the synapse table below says the same from the wiring side.')
 
 # ---- NOT REGISTERED: the other direction. A hierarchy is a direction, and (c) measures only one of them.
 e_rev = ratio(sh(c_both, 'DNge132', 'left'), sh(c_eye, 'DNge132', 'left'))
@@ -499,8 +675,11 @@ print(f'\n    NOT REGISTERED: THE OTHER DIRECTION, which a hierarchy needs and (
       f'bristles added to EYE drive:\n    eye channel {per(sh(c_eye, "DNge132", "left"))} -> '
       f'{per(sh(c_both, "DNge132", "left"))} ({100 * (e_rev.mean() - 1):+.0f}%), DNg84 '
       f'{per(sh(c_eye, "DNg84", "left"))} -> {per(sh(c_both, "DNg84", "left"))}. The eye channel is not '
-      f'suppressed; it rises.\n    The suppression runs ONE WAY, eye over antennal, which is the direction '
-      f'Seeds reports - measured here as two numbers on two\n    descending cells, NOT as a sequence of '
+      f'suppressed; it rises.\n    The suppression runs ONE WAY, eye over antennal. That is the direction '
+      f'Seeds reports, and it is ALSO what population size predicts\n    on its own - '
+      f'{nside("BM_InOm", "left")} cells pushing on {nside("BM_Ant", "left")} is not the same experiment as '
+      f'{nside("BM_Ant", "left")} pushing on {nside("BM_InOm", "left")} - so the asymmetry is NOT independent '
+      f'evidence for the\n    hierarchy. It is two numbers on two descending cells, NOT a sequence of '
       f'movements, which this dataset cannot show at all.')
 
 # ---- NOT REGISTERED: where the suppression lands, and whether taking it away gives the channel back
@@ -531,9 +710,12 @@ for t in [str(k) for k, _ in chg[:2]] + ['CB0109']:
           f'{per(sil[t][0]):11s} ant alone {per(sil[t][1]):11s} -> '
           f'{100 * ratio(sil[t][0], sil[t][1]).mean():3.0f}% of its OWN undisturbed arm '
           f'(intact: {100 * (1 - c_sup.mean()):.0f}%)')
+m_sil = 100 * ratio(sh(run({**ANT, **EYE}, seeds=MORE, silent=['CB0443']), 'DNg15', 'left'),
+                    sh(run(ANT, seeds=MORE, silent=['CB0443']), 'DNg15', 'left'))
+cb_block = np.concatenate([m_sil, 100 * ratio(sil['CB0443'][0], sil['CB0443'][1])])
 print(f'    SO THE SUPPRESSION LANDS ON CB0443: with those {len(b.groups["CB0443"])} cells gone the eye '
-      f'bristles take the antennal channel to '
-      f'{100 * ratio(sil["CB0443"][0], sil["CB0443"][1]).mean():.0f}% of its own\n    undisturbed arm instead '
+      f'bristles take the antennal channel to {cb_block.min():.0f}-{cb_block.max():.0f}%\n    of its own '
+      f'undisturbed arm (mean {cb_block.mean():.0f}, over {len(cb_block)} draws on two seed blocks) instead '
       f'of {100 * (1 - c_sup.mean()):.0f}%. CB0109, which the brief names as the eye bristles\' own gain '
       f'control ({syn("BM_InOm", "CB0109")[0]:+,} out, {syn("CB0109", "BM_InOm")[0]:+,} back),\n    has '
       f'{wire.get("CB0109", 0.0):+,.0f} real synapses onto this cell and rescues nothing. That arm COULD have '
@@ -589,24 +771,42 @@ print(f'\n    NOT REGISTERED: THE NULL ARM. Nothing driven at all, the same {MS}
       f'window every reading in this file was taken in. Nothing in this panel is spontaneously active, so '
       f'every rate above is driven.')
 
-# ---- NOT REGISTERED, A METHODS NOTE, MEASURED because it nearly cost this file its (f)
+# ---- NOT REGISTERED, A METHODS NOTE: no readout may be in the live set. The rule is real; the drama an
+# earlier draft put on it ("nearly cost this file its (f)") is not, and the three registered (f) rows are
+# re-run here under the bad live set to show exactly that.
 print(f'\n    NOT REGISTERED, A METHODS NOTE, AND MEASURED RATHER THAN REMEMBERED: NO READOUT MAY BE IN THE '
       f'LIVE SET. live_start zeroes the\n    refractory period of every type it is given '
-      f'(fastbrain.live_start), so a readout listed there is a different cell. The same two\n    conditions '
+      f'(fastbrain.live_start), so a readout listed there is a different cell. The same conditions\n    '
       f'with DNge132 added to the live set and nothing else changed:')
-b.live_start(list(dict.fromkeys(SENSOR_TYPES + BM + HEAT + ['LPLC2', 'DNge132'])))
+b.live_start(list(dict.fromkeys(SENSOR_TYPES + BM + HEAT + ['LPLC2', SAG, 'DNge132'])))
 bad_eye, bad_f = run(EYE), run({t: HI for t in BM})
+bad_judged = {n: run(dict(r)) for n, r in f_cond[:3]}
 print(f'    DNge132 under eye bristles   {per(sh(bad_eye, "DNge132", "left")):11s} against '
       f'{per(sh(c_eye, "DNge132", "left")):11s} with the live set this file uses\n    MDN under all '
       f'{len(BM)} BM_* types    {per(hz(bad_f, "MDN")):11s} against '
       f'{per(hz(f_run[f"ALL {len(BM)} BM_* types"], "MDN")):11s} - a '
       f'{hz(bad_f, "MDN").mean() - hz(f_run[f"ALL {len(BM)} BM_* types"], "MDN").mean():+.0f} Hz shift on an '
-      f'arm read against a {CMD_HZ} Hz gate.')
-b.live_start(list(dict.fromkeys(SENSOR_TYPES + BM + HEAT + ['LPLC2'])))
+      f'arm read against a {CMD_HZ} Hz gate.\n    BUT THE ROW THAT MOVES IS NOT A REGISTERED ONE. (f)\'s '
+      f'three judged rows are BIT-IDENTICAL under the bad live set: '
+      + ', '.join(f'{n} MDN {per(hz(bad_judged[n], "MDN"))}' for n, _ in f_cond[:3])
+      + f'\n    their worst |DNa02 L-R| bad vs good, against the {TURN_HZ} Hz gate: '
+      + ', '.join(f'{abs(sh(bad_judged[n], "DNa02", "left") - sh(bad_judged[n], "DNa02", "right")).max():.0f} '
+                  f'vs {abs(sh(f_run[n], "DNa02", "left") - sh(f_run[n], "DNa02", "right")).max():.0f}'
+                  for n, _ in f_cond[:3])
+      + f'.\n    KEEP THE RULE, DROP THE DRAMA: an earlier draft of this file said the mistake NEARLY COST IT '
+      f'ITS (f). It did not. MDN is bit-identical\n    on all three registered rows, the DNa02 differences '
+      f'move by at most {max(abs(abs(sh(bad_judged[n], "DNa02", "left") - sh(bad_judged[n], "DNa02", "right")).max() - abs(sh(f_run[n], "DNa02", "left") - sh(f_run[n], "DNa02", "right")).max()) for n, _ in f_cond[:3]):.0f} Hz on a {TURN_HZ} Hz gate, and (f) passes either '
+      f'way. What moves is the\n    NON-registered all-BM_* row, 13 -> 23 Hz against 30 - which is a reason '
+      f'to keep readouts out of the live set, not a near miss.')
+b.live_start(list(dict.fromkeys(SENSOR_TYPES + BM + HEAT + ['LPLC2', SAG])))
 
 
 # ---- EVERY PUBLISHED NUMBER, PINNED. These run on values already measured above and start no new simulation,
-# so they cannot shift the RNG: the file reads the same with them and without them.
+# so they cannot shift the RNG: the file reads the same with them and without them. AN EQUALITY IS PINNED ONLY
+# WHERE THE QUANTITY CANNOT MOVE - the census, the synapse counts, MDN == 0, the silent contralateral side.
+# Every rate that moves between seed blocks is pinned as the BOUND THE README QUOTES, with headroom, because
+# an earlier draft pinned eight of them to the judged three seeds' exact values and seven of those eight were
+# quoted in the README as facts. A reproducibility pin on one block is legitimate; quoting it is not.
 assert len(BM) == 15 and len(BM_IX) == 1417 and int(mech.sum()) == 2655, \
     "the census: 15 BM_* types, 1,417 cells in them, 2,655 in the whole mechanosensory class"
 assert set(annotation(b.ids[BM_IX], 'known_nt')) == {''}, 'no bristle here has a measured transmitter'
@@ -616,40 +816,58 @@ assert syn('BM_InOm', 'DNg84') == (2763, 1) and syn('BM_Ant', 'DNg15') == (658, 
 assert (i132, c132, n132) == (14, 5, 6), \
     "the second hop of (f)'s route: +19 over 6 edges, not the brief's +299"
 assert a_pass and not a_falsified, '(a) PASS'
-assert min(i.min() for i, _ in a_lat.values()) == 202 and max(c.max() for _, c in a_lat.values()) == 0, \
-    "(a): the quiet side is SILENT on both sides, not merely low"
-assert b_pass and min(b_margin.values()) == 55, "(b) PASS, and its worst margin over a runner-up channel"
-assert c_pass and [round(100 * x) for x in c_sup] == [82, 92, 94] and c_eyech.max() < 0.09, \
-    '(c) PASS, and its numbers'
-assert (c_contra > 0.4).all(), '(c): the CONTRALATERAL antennal channel RISES ~47%; it is not suppressed'
-assert not d_pass and int((d_r < 0.85).sum()) == 1 and d_r.min() > 0.8, \
-    '(d) FAILS on one seed of three, and is nowhere near its 50% falsifier'
-assert d_block.min() < 85 <= d_block.max() and d_block.std(ddof=1) > 5, \
-    "(d)'s bar sits inside the spread of its own condition: 3 seeds cannot resolve it"
-assert e_pass and e_worst[1] == 'DNg84' and e_worst[0] == 38, "(e) PASS, and sugar's DNg84 is the busiest row"
-assert BLOCK['e'][1].max() < BAR_E, "and (e)'s busiest row clears its bar on all 13 draws, not just the judged 3"
+assert min(i.min() for i, _ in a_lat.values()) >= 150 and max(c.max() for _, c in a_lat.values()) == 0, \
+    "(a): the driven side clears its bar and the quiet side is SILENT on both sides, not merely low"
+assert b_pass and BLOCK['b'][1].min() > 25, \
+    "(b) PASS, and no class comes within 25 Hz of sharing a top channel on any of the 52 class-draws"
+assert c_pass and BLOCK['c_cut'][1].min() > 75 and BLOCK['c_eye'][1].max() < 15, \
+    '(c) PASS on both blocks, with headroom over bars of 50% and 20%'
+assert BLOCK['c_con'][1].min() > 25, '(c): the CONTRALATERAL antennal channel RISES; it is not suppressed'
+assert syn('BM_InOm', 'DNg15') == (10, 1045), \
+    '(c): and the far DNg15 is DIRECTLY EXCITED, not merely spared - the sentence this corrects'
+assert not d_pass and d_pass_50 and d_block.min() < 85 <= d_block.max() and d_block.std(ddof=1) > 5, \
+    "(d) FAILS as registered on 7-9, PASSES on 50-52: a coin flip at a bar that sits inside its own noise"
+assert d_block.min() > 50, "(d) is nowhere near its 50% falsifier on any of the 26 draws"
+assert e_pass and e_worst[1] == 'DNg84' and BLOCK['e'][1].max() < BAR_E, \
+    "(e) PASS, sugar's DNg84 is the busiest row, and it clears the bar on all 13 draws, not just the judged 3"
+assert SAG in b.slices and run.__doc__, "(e): SAG reaches cells - the condition is what the clause says it is"
 assert f_pass and max(hz(f_run[n], 'MDN').max() for n in f_judged) == 0, \
     "(f) PASS: MDN does not fire AT ALL under the game's own touch set, on any side or seed"
 assert 10 <= BLOCK['f'][1].max() < CMD_HZ, \
     'and the best case touch can have - all 15 bristle types at once - stays under the gate on all 13 draws'
-assert g_pass and min(g_r[t].min() for t in OTHERS) > 0.83 and g_r['BM_Vib'].min() > 1.5, \
-    '(g) PASS, and BM_Vib RAISES the antennal channel by half as much again'
-assert sub_r[200].max() < g_r['BM_Taste'].min() and sub_r[_m].mean() > 0.8, \
-    'the count-matched arm: 35 eye bristles do about what 35 taste bristles do, 200 of them do not'
-assert ratio(sil['CB0443'][0], sil['CB0443'][1]).mean() > 0.6 > (1 - c_sup.mean()), \
-    'CB0443 carries most of the suppression, judged against its OWN undisturbed arm'
+assert g_pass and BLOCK['g'][1].min() > 75 and g_r['BM_Vib'].min() > 1.5, \
+    '(g) PASS on both blocks, and BM_Vib RAISES the antennal channel by half as much again'
+assert all(sub_draws[nside(t, 'left')].min() <= g_r[t].max() for t in OTHERS), \
+    "the dose curve: at every matched cell count the eye subsets sit inside or below that class's own range"
+assert sub_r[400].mean() < sub_r[200].mean() < sub_r[100].mean() < sub_r[_m].mean() < sub_r[5].mean(), \
+    'and the cut is monotone in N over the part of the curve that is not the noise floor or the ceiling'
+assert BLOCK['s'][1].max() < 60 and BLOCK['s'][1].min() > 100 * (1 - c_sup).max(), \
+    'the synapse-matched arm: much of the channel comes back on every draw, and none comes all the way'
+assert cb_block.min() > 40 and cb_block.mean() > 100 * (1 - c_sup.mean()) * 3, \
+    'CB0443 carries most of the suppression, judged against its OWN undisturbed arm, over two seed blocks'
 assert ratio(sil['CB0109'][0], sil['CB0109'][1]).mean() < 0.25, \
     "and CB0109, the brief's gain-control cell, rescues nothing - an arm that could have gone either way"
 assert not any(v.any() for v in sat.values()) and max(v.max() for v in nulls.values()) == 0, \
     'the saturated route carries nothing, and nothing in this panel fires on its own'
 assert per_cell['BM_InOm'][0] == 1470 and per_cell['BM_Ant'][0] == 624 and per_cell['BM_Vib'][0] == 581, \
     "the wiring side of (g): the eye bristles win CB0443 on the total and lose it per cell"
+assert syn4('BM_InOm', 'CB0109')[('left', 'left')] == 1476 \
+    and syn4('CB0109', 'BM_InOm')[('left', 'left')] == -2243 \
+    and 541 not in syn4('BM_Ant', 'CB0496').values() \
+    and -624 not in list(syn4('CB0496', 'BM_Ant').values()) + list(syn('CB0496', 'BM_Ant')), \
+    "the brief's gain control: CB0109 reconciles as a one-sided slice exactly, CB0496 does not reconcile"
 assert per_cell['BM_InOm'][0] / len(b.groups['BM_InOm']) < per_cell['BM_Ant'][0] / len(b.groups['BM_Ant']) / 10, \
     'and the per-cell gap is an order of magnitude, which is the whole reason to print it'
-assert hz(bad_f, 'MDN').min() > BLOCK['f'][1].max(), \
-    'the methods note: a readout in the live set moves the MDN arm clear of its whole 13-draw spread'
-print(f'\n    PASS (a), (b), (c), (e), (f) and (g); FAIL (d), as registered and not falsified, on a bar that '
-      f'sits inside its own\n    condition\'s noise. THE NEGATIVE FINDING IS (f): the game\'s touch set drives '
+assert hz(bad_f, 'MDN').min() > BLOCK['f'][1].max() \
+    and all((hz(bad_judged[n], 'MDN') == hz(f_run[n], 'MDN')).all() for n, _ in f_cond[:3]), \
+    'the methods note: the NON-registered MDN row moves clear of its spread and all three registered rows ' \
+    'stay bit-identical - keep the rule, drop the drama'
+print(f'\n    PASS (a), (b), (c), (e), (f) and (g); FAIL (d) AS REGISTERED ON SEEDS {SEEDS} - and (d) '
+      f'PASSES on seeds {THIRD[:3]}, so what\n    ships from it is the {len(d_block)}-draw bound '
+      f'{d_block.min():.0f}-{d_block.max():.0f}% and not the verdict. (c) PASSED ITS BAR UNDER A TITLE THAT '
+      f'IS THE WRONG NAME FOR\n    WHAT IT MEASURED: the dose curve makes it POPULATION SIZE, and Seeds\' '
+      f'hierarchy is neither confirmed nor refuted here.\n    THE NEGATIVE FINDING IS (f): the game\'s touch '
+      f'set drives '
       f'MDN to exactly 0 Hz and the DNa02 difference to\n    {f_worst:.0f} '
       f'Hz against a {TURN_HZ} Hz gate, so "backing off an obstacle" is a rule applied to a real sensory rate '
       f'and not a path\n    through the two command neurons the game steers with. Every figure above is from '
