@@ -2580,3 +2580,75 @@ where it lands (51-68% when silenced, against 6% intact).
 Branch auto/2026-12-28, PR https://github.com/NiloyBhattacharjee/flysim/pull/16, 13 commits, all pushed.
 **Item 31: code 52 -> 86, sim 58 -> 85. Item 32: registered, measured, code 91, sim 88.** The 5-hour token
 limit interrupted this run once (16:28 on 12-28, mid re-check) and it resumed on 12-30 from the journal.
+
+## Run 2026-12-30 17:44 (session e5360a) — a PUBLISHING RESCUE, no new science
+Gate: 17:44 OK (inside 10:00-17:59), no lock, lock taken at 17:44:52. **Past 17:30, so no new backlog item was
+started** — and none was needed, because reading the journal turned up a worse problem than an empty afternoon.
+
+### THE PROBLEM: ten commits were stranded on a branch whose PR was already merged
+**PR #16 was merged by the user at `c4e9351` on 2026-12-29 14:13.** The 12-28 run then carried on into 12-30 and
+pushed **ten more commits to `auto/2026-12-28`** between 14:12 and 17:44 today. A merged PR does not pick up later
+pushes, so none of them reached main:
+  - **ALL of item 32** — `experiments/groom.py`, 893 lines, closed at **code 91 / sim 88** (`d19cfd1`, `b6dccd1`,
+    `c98036b`, `1fc27d6`, `21b8977`) plus its README bullet;
+  - **item 31's final fix round `e64717a`** — the retraction, both endless-pile floors, GUT_BRAKE_HZ 60's own
+    13-draw row and the five stale 45-era sites — re-checked at **code 86 / sim 85**, i.e. the commit that *earned*
+    those scores was outside main;
+  - `8d43775`, `df64aa9`, `c9da978`, `3a78bb3` (journal).
+A whole day's reviewed, judged, scored work was invisible to main and to every future branch cut from it.
+
+### THE FIX
+Branch **auto/2026-12-30** cut from origin/main (4cba8fc), worktree `C:\Users\Niloy\flybrain-auto\wt-2026-12-30`,
+data hard-linked from the main checkout. `git merge --no-ff origin/auto/2026-12-28` -> **5532463, conflict-free**
+(main already contained c4e9351, so the later commits applied cleanly over the PR #16 merge).
+**PR https://github.com/NiloyBhattacharjee/flysim/pull/17** opened against main. Pushed.
+
+**Verified on the merged tree, not assumed:** `lab.py`, `sim.py` (15 missions, **score 2650, unmoved**),
+`vision.py`, `fastbrain.py` all exit 0; `PYTHONPATH=. python experiments/gut.py` and `experiments/groom.py` both
+exit 0 **with every assert passing**; `Readme.md`, `lab.py`, `sim.py`, `godot/main.gd`, `experiments/gut.py` and
+`experiments/groom.py` are all still CRLF. No code was changed by this run — the merge is the whole diff.
+
+### THE LESSON, and it is a process lesson worth more than the rescue
+**Pushing to a branch is not publishing; the PR has to be open.** Every previous run's habit was "commit, push,
+and update the PR body", which is exactly right while the PR is open and silently a no-op once it is merged. The
+12-28 run did everything right by its own checklist and still lost a day's work, because the user merged #16 at
+14:13 and the run resumed at 14:12 the next day without re-reading the PR's state.
+**The rule for every future run: before the first commit of a session, check whether the PR for the branch you
+are about to push to is still OPEN** (`gh pr list --repo NiloyBhattacharjee/flysim --head <branch> --state open`).
+If it is merged or closed, cut a new branch from origin/main and open a new PR — do not keep pushing.
+This is also why step 2's "open a PR as soon as the first item is complete" must be read as "and keep one open".
+
+#### OPEN — the next run starts here
+1. **The one must-fix both of item 32's re-checks left standing, still not done:** the dose curve in
+   `experiments/groom.py` is computed on `SEEDS=(7,8,9)` only (the `run(ANT, extra=...)` call under the dose-curve
+   section). `21b8977` corrected its two false universals and labelled the low half as within noise of zero, but
+   the table itself still rests on three seeds. Run it over `SEEDS+MORE` and publish bounds. Cheap and mechanical
+   — but it changes published numbers, so it needs the judge afterwards, which is why it was NOT started at 17:50.
+2. **Item 32's game side is NOT built, deliberately.** The measurement is closed at 91/88; the build (a lab/sim
+   readout and the Godot side) is the next real item, and it should ship **(f)** — the negative finding that the
+   game's own "backing off an obstacle" rule has no path through MDN or DNa02 — rather than quietly leave the rule
+   unlabelled. This is the biggest win available.
+3. Smaller item-32 nits from the re-checks, none blocking: "wipe" was reintroduced at groom.py's synapse-matched
+   text; `assert SAG in b.slices and run.__doc__` has a dead conjunct; the "AN EARLIER DRAFT DREW ONCE, got X%"
+   line prints the CURRENT rng's first draw and attributes it to the earlier draft; BM_dOcci is named as an
+   exception but `_g15` prints only 7 of 15 classes; (f)'s all-BM MDN "10-16 Hz" reads 8-16 on fresh seeds; and
+   |DNa02 L-R| "31 Hz" is a 3-seed max that reaches 33-38 elsewhere (nowhere near the 60 Hz gate).
+4. Item 31 nits still open: the strong gut form carries none of the quantisation caveat the weak form spends four
+   clauses on; `20 < min(APHM1) and max(APHM1) < 50` is a band drawn round three observed points; `tot['tail'] ==
+   20` drifts with lab.py but the "these drift" comment does not cover it; `sim.py`'s RecursionError replay does
+   not assert the exception TYPE and `'[' * 100000` is also malformed JSON, so an EOF-first parser passes it
+   vacuously; `server.py:53` `buf += data` is unbounded without a newline (pre-existing, same trust boundary).
+5. **Nothing arbitrates which Mind line speaks** when threat_line and gut_line both fire on a silent mouth. The
+   contradiction is gone (the gut side now says "THAT IS NOT WHAT STOPPED IT"), but the decision was never made.
+6. **Item 33 (food texture)**: registered, DO NOT SHIP — its veto is hair-triggered and clause (d) is expected
+   to FAIL. **Item 34**: the Codex P1 thread on `experiments/aggression_loop.py` — cut the return edge AFTER the
+   provocation, so the sweep tests MAINTENANCE of the up-state, not only entry into it.
+7. Items 8, 15, 16 still pending the user's decision since 2026-12-14.
+8. **The backlog has no unbuilt item above 32's game side.** A neuroscientist round is due once that ships.
+9. **PR #17 awaits the user and must not be merged by a run.**
+
+#### Run summary 2026-12-30 17:44 (session e5360a)
+Branch auto/2026-12-30, PR https://github.com/NiloyBhattacharjee/flysim/pull/17, merge commit 5532463 + journal,
+both pushed. **No new item, no new score — the deliverable is that item 32 (91/88) and item 31's final round
+(86/85) are now in front of the user instead of orphaned on a merged branch.** Everything green on the merged
+tree. Lock released at the end.
