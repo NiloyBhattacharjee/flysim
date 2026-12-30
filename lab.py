@@ -298,16 +298,21 @@ ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
 # The rate is GUT_HZ x crop SQUARED: what a stretch receptor reports is distension, and a crop with a little in it
 # is not distended. CROP_BITES, CROP_EMPTY and the square are UNANCHORED CALIBRATION CHOICES - rules, not wiring,
 # and no measurement in the paper or the connectome sets any of them. What they fix is how much solid eating it
-# takes to put MN9 under FEED_HZ (about 110 continuous bites with the decay, crop ~0.55, ENS ~GUT_BRAKE_HZ) and how
+# takes to put MN9 under FEED_HZ (about 127 continuous bites with the decay, crop ~0.63, ENS ~GUT_BRAKE_HZ) and how
 # fast she can keep eating after that (CROP_EMPTY x CROP_BITES = 0.2 bites a chunk).
 GUT_HZ, CROP_BITES, CROP_EMPTY = STIM_HZ, 2 * FOOD_UNITS, 1 / 800
 # AND THAT CHOICE PUTS THE BRAKE OUT OF REACH OF THE SHIPPED GAME. One pile is FOOD_UNITS bites and CROP_BITES is
 # twice that, so eating a whole pile straight through tops out at crop 0.5, which is GUT_HZ x 0.25 = 37.5 Hz -
-# under the GUT_BRAKE_HZ the sweep needs. The gap between 0.5 and ~0.55 is a consequence of CROP_BITES, not a fact
-# about flies. GUT_BRAKE_HZ itself is measured, not chosen: it is the lowest rate in experiments/gut.py's sweep
-# whose MN9 mean falls under FEED_HZ (ENS 30 Hz -> 39/45/42, ENS 45 -> 6/27/24, mean 19). Under it gut_line still
-# REPORTS the gut but may not say the gut stopped her, and over the shipped scenes it never gets over it.
-GUT_BRAKE_HZ = 45.0
+# and only 24.0 Hz in play, because the crop decays on eating chunks too, so a bite NETS 1/CROP_BITES - CROP_EMPTY
+# = 1/200. Either way it is under the GUT_BRAKE_HZ the sweep needs. The gap between 0.5 and ~0.63 is a consequence
+# of CROP_BITES, not a fact about flies. GUT_BRAKE_HZ is measured, not chosen - but WHICH measurement matters, and
+# this was 45.0 until a review caught that: 45 was the lowest sweep rate whose MN9 MEAN fell under FEED_HZ
+# (6/27/24, mean 19), and that mean DOES NOT SURVIVE experiments/gut.py's own 13-draw block of the same condition,
+# which reads 6-32 Hz, mean 20.3 - ABOVE FEED_HZ. A mean that flips with the seed block cannot gate a per-chunk
+# sentence. 60 is the lowest rate under FEED_HZ on EVERY draw (4/1/1, and far from the bar rather than straddling
+# it), so the causal form is harder to earn, which is the only direction a disputed threshold should move.
+# Under it gut_line still REPORTS the gut but may not say the gut stopped her; over the shipped scenes, never.
+GUT_BRAKE_HZ = 60.0
 SENSOR_TYPES += ENS                     # the gut is a sense: live_start has to wire it like any other receptor
 # ...AND THAT IS AN IMPORT-TIME GLOBAL THAT RESHUFFLES FIGURES REPO-WIDE: live_start's target array decides the
 # Poisson draw order, so adding a type moves every per-build number downstream (it is why sim.py's MBON band was
@@ -1412,12 +1417,15 @@ def gut_line(crop, gut_hz, eat):
     wiring says stop" whenever the crop held anything at all, and THAT WAS NOT MEASURED: over the eight shipped
     scenes the gut never gets near the dose that brakes, so the line was reporting a true gut state and
     attributing a stop to it that it had not caused. Above GUT_BRAKE_HZ - the lowest rate in experiments/gut.py's
-    sweep whose MN9 mean falls under FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
+    sweep that takes MN9 under FEED_HZ on EVERY draw, not the lowest whose MEAN does, which is how it came to be
+    45 until a review found that mean is 20.3 over 13 draws and so ABOVE FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
     rate and says plainly that this is not what shut the mouth. `eat < FEED_HZ` is two MN9 cells over a 50 ms
-    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow,
-    a bitter taste and plain noise all produce (see threat_line, which documents the same quantisation).
+    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow
+    and plain noise all produce (see threat_line, which documents the same quantisation). A bitter taste does
+    too, but never where this line can see it: the gate it ships behind drops out on poison.
     THE STRONG FORM IS UNREACHABLE AS SHIPPED and gut.py counts it: one pile is FOOD_UNITS bites against
-    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37 Hz. That gap is a
+    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37.5 Hz - and 24.0 Hz
+    in play, where the crop decays on eating chunks too and a bite nets 1/200 of a crop rather than 1/160. That gap is a
     consequence of CROP_BITES, an unanchored calibration choice, and not a fact about flies.
     THE REST OF THE CAVEATS SHIP IN THE STRING TOO. Crop fullness -> an ENS rate is a LABELLED RULE this project
     invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014 recorded
@@ -1438,11 +1446,13 @@ def gut_line(crop, gut_hz, eat):
                 f'hops away.{caveat}')
     return (f'{head}. THAT IS NOT WHAT STOPPED IT: this brain needs about {GUT_BRAKE_HZ:.0f} Hz of gut before '
             f'its feeding motor neuron falls under the {FEED_HZ:.0f} it needs to bite, and one whole pile of '
-            f'food eaten straight through only reaches {GUT_HZ * (FOOD_UNITS / CROP_BITES) ** 2:.0f} Hz. Its '
+            f'food eaten straight through only reaches '
+            f'{GUT_HZ * (FOOD_UNITS * (1 / CROP_BITES - CROP_EMPTY)) ** 2:.1f} Hz - the crop empties while it '
+            f'eats, so a bite nets 1/{round(1 / (1 / CROP_BITES - CROP_EMPTY))} of one. Its '
             f'mouth is shut for some other reason - the busier of its two MN9 cells managed '
             f'{eat * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, and one alone would already read '
-            f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow, a bitter '
-            f'taste and plain noise all do that.{caveat}')
+            f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow and plain '
+            f'noise all do that (not a bitter taste: this line is not shown on poison).{caveat}')
 
 
 class LabScreen(Screen):
@@ -2051,6 +2061,11 @@ def check():
     assert w.crop == 1 / CROP_BITES, (w.crop, 'a bite fills the crop')
     w.react(eat_hz=0, run_hz=0)
     assert abs(w.crop - (1 / CROP_BITES - CROP_EMPTY)) < 1e-12, (w.crop, 'and it empties a chunk at a time')
+    w.crop = 0.5                                          # biting from a crop that is NOT empty: at 0 the decay
+    w.react(eat_hz=80, run_hz=0)                          # is clamped away and this rule cannot be seen at all
+    assert abs(w.crop - (0.5 + 1 / CROP_BITES - CROP_EMPTY)) < 1e-12, \
+        (w.crop, 'the decay runs on eating chunks too, so a bite NETS 1/200 - which is what "about 127 '
+                 'continuous bites" and the in-play 24.0 Hz for one pile both rest on')
     w.crop = FOOD_UNITS / CROP_BITES                       # one whole pile eaten straight through: the game's most
     assert w.gut_hz() == GUT_HZ / 4 < GUT_BRAKE_HZ, (w.gut_hz(), 'half a crop is a QUARTER of GUT_HZ (squared), '
                                                                  'and a whole pile cannot reach the braking dose')
