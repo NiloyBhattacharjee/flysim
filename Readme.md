@@ -881,8 +881,11 @@ What is added on top, and labelled as such in the game:
   0/0/0 at 150 Hz of gut - but the sweep needs about 45 Hz of it, a crop of 0.548, and ONE PILE IS `FOOD_UNITS`
   = 80 bites against `CROP_BITES` = 2 x `FOOD_UNITS`, so a whole pile eaten straight through reaches crop 0.5, 37.5 Hz.
   With the decay it takes about 110 continuous bites - more than one pile - to reach 0.55. Over all eight shipped
-  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40 Hz), so it never once reaches the
-  dose that brakes and **is the cause of 0 of her stops**. THE GAP BETWEEN 0.5 AND 0.55 IS A CONSEQUENCE OF THAT
+  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40.4 Hz, the `learn` scene), so it
+  never once reaches the dose that brakes and **is the cause of 0 of her stops**. HOW CLOSE IT COMES, since
+  "unreachable" owes a margin: 4.6 Hz, about 6 net bites, 10% under the gate. An endless pile under her - more
+  food than any scene offers - does NOT close that gap and is not the worst case: it peaks LOWER, at 47.3%
+  (33.5 Hz), because it sates her in ~160 chunks and the crop then decays while she is not biting. THE GAP BETWEEN 0.5 AND 0.55 IS A CONSEQUENCE OF THAT
   ARBITRARY `CROP_BITES`, NOT A FACT ABOUT FLIES, and the fix was NOT to retune it: a constant moved to make a
   sentence land is a fitted claim.
   Everything after the ENS cells is wiring. ENS makes **0 direct synapses onto MN9** (948 cells one hop out, -759
@@ -905,21 +908,25 @@ What is added on top, and labelled as such in the game:
   **(c) FAIL as registered, not falsified, on one seed of one control:** four other sensory families at the same
   150 Hz beside the same sugar give aPhM1 (25 cells) 43/35/48, BM_Vib (37) 57/52/64, ORN_DM1 (68) 48/53/50 and
   JO-FV (166, not the 170 the registration said) 59/59/66, against a >= 40 bar; the falsifier was a drop below
-  FEED_HZ and no control draw in either seed block goes under it - 35 Hz is the lowest, in the judged block and
-  in the 13-draw aPhM1 block (35-54 Hz) alike. So it is not a spike count - but aPhM1, the SMALLEST control and
+  FEED_HZ and no control draw in either seed block goes under it - 35 Hz is the lowest. The 13-draw aPhM1 block
+  (35-54 Hz) is NOT an independent confirmation of that floor: it CONTAINS the three judged draws, so its
+  minimum is the same draw. So it is not a spike count - but aPhM1, the SMALLEST control and
   a pharyngeal one, costs MN9 **24-33% of its rate depending on the seed block** (33% on seeds 7-9, 24% on seeds
   10-19, 26% pooled; this README used to publish the 33% alone), and "nothing else touches the mouth" would be
   false. **(d) PASS:** with the gut at 150 Hz a looming shadow still gives DNp01 168/172/170 -> 173/169/170 and
   poison gives the bitter DN DNp42 32/30/33 -> 31/34/32. At the game's own bitter rate (98 Hz) the same pair reads
   12/9/12 -> 10/12/10, which misses the same 15% bar by three spikes on these three seeds - **but that is seed
   noise and this README used to publish it as a fact ("would FAIL")**: on seeds 10-19 the same pair reads
-  10/12/10/13/12/10/12/10/8/11 -> 11/11/10/12/12/8/11/9/10/12 and 7 of those 10 clear the bar. 15% of a 9-12 Hz
+  10/12/10/13/12/10/12/10/8/11 -> 11/11/10/12/12/8/11/9/10/12 and 8 of those 10 clear the bar
+  (only seeds 15 and 18 miss). 15% of a 9-12 Hz
   reading is one spike.
   The judged row is the 150 Hz one because the bar was written against a 150 Hz pilot.
   Also measured, none of it registered: the brake is not spread evenly - ENS5 alone (18 cells) gives 1/0/0,
-  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27**, the third-strongest and with one of its three seeds already
-  under FEED_HZ on its own - and the one this README's five-row subgroup list left out while publishing the
-  other four. ENS2 and ENS3, the two it did publish as weak, are the weak ones: they barely move MN9 at all
+  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27** - the row this README's five-row subgroup list left out while
+  publishing the other four, and one of whose three seeds is already under FEED_HZ on its own. **This README
+  does not rank ENS1 against ENS4**: their means are 24.3 and 18.3 Hz, 6 Hz apart against a condition sd of
+  6.5, so which of the two brakes harder is inside the noise, and a review block run on fresh seeds put them
+  the other way round. Only ENS5 is clearly the strongest of the five. ENS2 and ENS3, the two it did publish as weak, are the weak ones: they barely move MN9 at all
   (53/59/58 and 63/69/58 against a 68/62/59 baseline). Silencing CB0219 + CB0022 rescues the meal where the brake is not
   saturated (ENS 45 Hz 6/27/24 -> 32/45/40, ENS 60 Hz 4/1/1 -> 10/24/28) but not at 150 Hz, where MN9 stays at
   0/0/0 without them. **The three-wiring control is uninformative by construction and is published as such:** the
@@ -929,7 +936,7 @@ What is added on top, and labelled as such in the game:
   gut also drives DNp65 and DNpe036 from 0 to about 100 Hz; neither has a published function and the ventral nerve
   cord is not in v783, so they are charted as readouts and nothing here says what they do.
   **In the game**, a 'gut (ENS)' chart row and a Mind line show it, and the line has TWO FORMS: over
-  `GUT_BRAKE_HZ` (45 Hz, the lowest rate in the sweep whose MN9 mean falls under FEED_HZ) it may say the gut shut
+  `GUT_BRAKE_HZ` (45 Hz, the lowest rate in the sweep whose MN9 MEAN falls under FEED_HZ) it may say the gut shut
   the mouth; under it, which is every chunk the shipped game can reach, it reports the crop and the rate and says
   plainly that this is NOT what stopped her. It has to: `eat < FEED_HZ` is two MN9 cells over a 50 ms chunk, so
   one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow, a bitter
@@ -939,7 +946,11 @@ What is added on top, and labelled as such in the game:
   WHOLE PILE) 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. With the decay
   running during the meal, as it does in play, a bite is worth `1/CROP_BITES - CROP_EMPTY` = 1/200 of a crop, so
   the same bite counts are 20 bites 1.5 Hz, 40 bites 6.0, one whole pile 24.0 and 110 bites 45.4 - the first
-  point over `GUT_BRAKE_HZ`. **That ladder is also not monotonic** - MN9's mean reads 63/56/57/48 over the first
+  point over `GUT_BRAKE_HZ`. **`GUT_BRAKE_HZ` is a MEAN threshold and the gate it feeds is per-chunk**, which
+  is a mismatch this README has to own: at ENS 45 only ONE of the three judged seeds is under FEED_HZ (6/27/24),
+  so a 3/3 per-draw bar would be ENS 60 (4/1/1), not 45. 45 is therefore the LOOSER bar - it licenses the causal
+  sentence sooner - and the negative finding below does not depend on the choice, because the crop never reaches
+  either. **That ladder is also not monotonic** - MN9's mean reads 63/56/57/48 over the first
   four rungs - so it is a dose RANGE and not a dose-response curve; 1 Hz is one spike from two cells and the sd
   of these conditions is 6.5 Hz.
   Counted over all eight scenes x 3 seeds x 1,200 chunks of the real loop, as items 28-30 require: the line fires

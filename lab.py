@@ -1417,7 +1417,7 @@ def gut_line(crop, gut_hz, eat):
     chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow,
     a bitter taste and plain noise all produce (see threat_line, which documents the same quantisation).
     THE STRONG FORM IS UNREACHABLE AS SHIPPED and gut.py counts it: one pile is FOOD_UNITS bites against
-    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37 Hz. That gap is a
+    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37.5 Hz. That gap is a
     consequence of CROP_BITES, an unanchored calibration choice, and not a fact about flies.
     THE REST OF THE CAVEATS SHIP IN THE STRING TOO. Crop fullness -> an ENS rate is a LABELLED RULE this project
     invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014 recorded
@@ -1438,7 +1438,7 @@ def gut_line(crop, gut_hz, eat):
                 f'hops away.{caveat}')
     return (f'{head}. THAT IS NOT WHAT STOPPED IT: this brain needs about {GUT_BRAKE_HZ:.0f} Hz of gut before '
             f'its feeding motor neuron falls under the {FEED_HZ:.0f} it needs to bite, and one whole pile of '
-            f'food eaten straight through only reaches {GUT_HZ * (FOOD_UNITS / CROP_BITES) ** 2:.0f} Hz. Its '
+            f'food eaten straight through only reaches {GUT_HZ * (FOOD_UNITS / CROP_BITES) ** 2:.1f} Hz. Its '
             f'mouth is shut for some other reason - the busier of its two MN9 cells managed '
             f'{eat * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, and one alone would already read '
             f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow, a bitter '
