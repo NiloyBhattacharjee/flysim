@@ -1455,6 +1455,45 @@ def gut_line(crop, gut_hz, eat):
             f'noise all do that (not a bitter taste: this line is not shown on poison).{caveat}')
 
 
+def touch_line(touch_hz, mdn, turn):
+    """What the screen says when its head bristles are over TOUCH_HZ and the game backs it off. '' = say nothing.
+
+    THE AFFERENT HALF IS REAL, THE ACTION IS A RULE, AND THIS LINE EXISTS TO SAY WHICH IS WHICH. `touch_hz` is a
+    measured rate off the wiring - the busiest TOUCH bristle type under whatever is reaching it - and react()'s
+    `if touch_hz >= TOUCH_HZ: back_off()` is the whole of what this game adds. Nothing before that one step is
+    scripted; nothing after it is wiring.
+
+    WHERE THE NUMBERS COME FROM: experiments/groom.py clause (f), registered with its falsifier before anything
+    was measured, and it passed. lab.TOUCH at STIM_HZ on the left, on the right and on both leaves MDN at
+    EXACTLY 0 Hz on every seed and every side, and the DNa02 left-right difference at 31 Hz at worst against
+    TURN_HZ. The best case touch can have - all 15 BM_* bristle types at once, which this game cannot produce -
+    reaches MDN 10-16 Hz over 13 draws, still under CMD_HZ. The two-hop route the original proposal pointed at
+    is +19 synapse-equivalents over 6 edges, not the +299 it reported, and holding DNge132 at twice the rate the
+    bristles drive it to still leaves MDN at 0. That last one is a synapse count and a rate, not a behaviour: no
+    DNg*/DNge* readout in this project is given one, because none of them has a published function.
+
+    WHAT WOULD CHANGE THE VERDICT: MDN reaching CMD_HZ, or the DNa02 difference reaching TURN_HZ, under the
+    game's own touch set in any seed - groom.py's registered falsifier, and then the back-off would be in the
+    wiring after all. The bigger one is outside this dataset: v783 HAS NO VENTRAL NERVE CORD, so this is touch
+    not reaching MDN or DNa02 INSIDE THE BRAIN and it says nothing about a real fly's legs. The two live rates
+    the line prints are the game's own MDN and DNa02 rows this instant, so a player can check the claim against
+    the chart instead of taking it."""
+    if touch_hz < TOUCH_HZ:
+        return ''
+    return (f'Its head bristles are answering at {touch_hz:.0f} Hz and that half is real: the busiest of '
+            f'{len(TOUCH)} measured bristle types, read off the wiring. THE BACKING OFF IS A RULE THIS GAME '
+            f'ADDS - one step, bristles at or over {TOUCH_HZ:.0f} Hz -> reverse - and nothing in this '
+            f'connectome carries that touch to the cells that would do it. Drive the same touch set at '
+            f'{STIM_HZ} Hz at the receptors, left, right or both, and its backward-walking neurons (MDN) sit '
+            f'at exactly 0 Hz on every seed and every side, '
+            f'while the left-right difference between its steering cells (DNa02) reaches 31 Hz at worst against '
+            f'the {TURN_HZ:.0f} Hz this game needs to call it a turn; all 15 head-bristle types at once - more '
+            f'touch than this game can make - only reach MDN 10-16 Hz against the {CMD_HZ:.0f} Hz it needs to '
+            f'walk backward (experiments/groom.py). Live this instant: MDN {mdn:.0f} Hz, DNa02 left-minus-right '
+            f'{turn:+.0f} Hz. And this connectome stops at the neck: that is touch not reaching those cells '
+            f'INSIDE THE BRAIN, and says nothing about a real fly\'s legs.')
+
+
 class LabScreen(Screen):
     BINDINGS = [
         Binding('up', 'move(0,-1)', 'Move fly', priority=True), Binding('down', 'move(0,1)', show=False, priority=True),
@@ -1798,6 +1837,11 @@ def check():
     before = w.heading
     w.react(0, 0, touch_hz=150)
     assert w.doing == 'backing off an obstacle' and w.heading != before, 'touch neurons firing -> back off and turn'
+    # ...and the screen has to SAY that the back-off is the rule and not the wiring (touch_line, groom.py (f)).
+    bumped = touch_line(STIM_HZ, 0.0, 0.0)
+    assert 'RULE THIS GAME ADDS' in bumped and 'INSIDE THE BRAIN' in bumped and f'{CMD_HZ:.0f} Hz' in bumped \
+        and touch_line(TOUCH_HZ - 1, 0.0, 0.0) == '', \
+        'on a bump touch_line names the rule, the gates and the missing cord; under TOUCH_HZ it says nothing'
     w.reset()
     fx, fy = w.fly
     w.place(fx + 1, fy, 'bitter')
