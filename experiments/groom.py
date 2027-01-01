@@ -130,12 +130,19 @@ print('\nNONE of DNg15, DNg35, DNg84, DNg85, DNge036, DNge054, DNge067 or DNge13
 #   (c) PASSED ITS BAR, AND ITS REGISTERED TITLE IS THE WRONG NAME FOR WHAT IT MEASURED. Eye bristles added
 #       to antennal drive on the same side cut the ipsilateral antennal channel by 82-99% over 13 draws while
 #       the eye channel moves +7 to +10%. THE CLAUSE IS NOT SEEDS' SUPPRESSION HIERARCHY. IT IS POPULATION
-#       SIZE: the dose curve below is flat in the noise under 30 eye bristles and then rises with N and with
-#       nothing else. TWO THINGS A REVIEW BLOCK FALSIFIED, kept here because they were published: "saturating
-#       by 400 of the 555" does NOT reproduce (seeds 7-9 read 400 -> 91% and 555 -> 89%, a fresh block 85% and
-#       93% - the order reverses, so the honest claim is only that the curve is within about 10 points of its
-#       ceiling by 400), and "at EVERY matched cell count the eye subset sits inside or below that class's own
-#       range" is false - the count of draws above is printed below and it is not zero. The
+#       SIZE: the dose curve below rises with N and with nothing else. THE DOSE CURVE NOW RUNS ON ALL 13
+#       SEEDS, not the three it shipped on, and that moved two of the things this comment said about it.
+#       "FLAT IN THE NOISE UNDER 30 EYE BRISTLES" IS RETRACTED: on 13 seeds the bound straddles zero only at
+#       6 cells, and from 18 up every size's bound is wholly above zero (18 +4..+7%, 27 +1..+10%, 35
+#       +5..+13%). The cut in the low half is small and REAL; the sign-flips a review block saw were three-
+#       seed noise, and so was the "within noise of zero" reading that replaced it. "SATURATING BY 400 OF
+#       THE 555" STAYS RETRACTED, the other way round: 13 seeds read 400 -> +87..+91% and all 555 -> +94%,
+#       above every one of the 8 draws at 400, so the curve is still climbing there and the review block that
+#       had the order REVERSED was reading three seeds too. "At EVERY matched cell count the eye subset sits
+#       inside or below that class's own range" was called false off a 3-seed class range; with the class on
+#       the same 13 seeds the count of draws above is 0 everywhere - but 13 seeds WIDEN the class's own
+#       spread and TIGHTEN the eye draw-means, so the test got easier and the claim that ships is still
+#       OVERLAP at matched count. Both counts are printed below. The
 #       synapse-matched arm says the same from the other end. SEEDS' HIERARCHY IS NEITHER CONFIRMED NOR
 #       REFUTED BY THIS FILE: it motivated the clause and it is not the result of it. The registered title
 #       and bar do not move, because the registration does not move - only the name this comment reads it by.
@@ -175,15 +182,19 @@ print('\nNONE of DNg15, DNg35, DNg84, DNg85, DNge036, DNge054, DNge067 or DNge13
 #   (g) PASS, AND THE WORD "SPECIFIC" IS NOT WHAT WAS MEASURED. Five other bristle classes at 150 Hz leave the
 #       antennal channel at 80-190% of undisturbed over 65 draws where the eye bristles leave 6-18%. But the
 #       eye bristles are 555 cells on a side against 35, 18, 5, 6 and 27. THE DOSE CURVE, 8 INDEPENDENT
-#       SUBSET DRAWS AT EACH SIZE: 6% of the channel at 5 cells, 7% at 6, 5% at 18, 9% at 27, 13% at 35, 28%
-#       at 72, 33% at 100, 67% at 200, 91% at 400, 89% at all 555. It is flat in the noise, then it rises
-#       with N, then it flattens near its ceiling. THE SUB-72 VALUES ARE THREE-SEED POINT ESTIMATES AND EVERY
-#       ONE OF THEM FLIPS SIGN ON A FRESH BLOCK (a review block read -10, -5, -3, -1 and +2% where this reads
-#       +6, +7, +5, +9 and +13), so read the whole low half as WITHIN NOISE OF ZERO, not as a small cut. What
-#       reproduces is the SHAPE: flat to about 35 cells, rising from 72 to 555. An earlier draft drew the
-#       matched subset ONCE, got 85%, and concluded the eye bristles had "at most a small edge this
-#       instrument cannot resolve"; over 8 draws the per-draw means span 80-94% against BM_Taste's own
-#       91-103%, which is a few spikes on a 70 Hz reading - small, not zero, and not what settles the clause.
+#       SUBSET DRAWS AT EACH SIZE, EACH DRAW READ ON ALL 13 SEEDS, AND EVERY ENTRY THE BOUND OVER THE 8 PER-
+#       DRAW MEANS AND NOT A POINT VALUE: +0..+3% of the channel at 5 cells, -1..+2% at 6, +4..+7% at 18,
+#       +1..+10% at 27, +5..+13% at 35, +20..+27% at 72, +30..+37% at 100, +57..+70% at 200, +87..+91% at
+#       400, +94% at all 555. THE SHAPE IS WHAT REPRODUCED AND IT STILL DOES: a floor, then a rise in N.
+#       WHAT DOES NOT SURVIVE 13 SEEDS IS THIS COMMENT'S OWN LAST CORRECTION. It said "every sub-72 value
+#       FLIPS SIGN ON A FRESH BLOCK, so read the whole low half as WITHIN NOISE OF ZERO" - and that was
+#       itself 8 draws read on three seeds. On 13 the bound straddles zero only at 6 cells; from 18 up every
+#       bound is wholly above it. THE LOW HALF IS A SMALL REAL CUT, NOT NOISE, except at 5-6 cells where it
+#       is nothing. The sign-flips were seed noise in a 3-seed mean, and averaging 13 removes them.
+#       An earlier draft drew the matched subset ONCE, got 85%, and concluded the eye bristles had "at most
+#       a small edge this instrument cannot resolve"; over 8 draws on 13 seeds the per-draw means span
+#       87-95% against BM_Taste's own 91-116%, which is a few spikes on a 67 Hz reading - small, not zero,
+#       and not what settles the clause.
 #       SO MOST OF THE 89% CUT IS POPULATION SIZE, NOT IDENTITY. "Seeds' hierarchy is in this wiring" is NOT
 #       what was measured.
 #   WHERE IT LANDS, not registered: on CB0443, 2 cells with -228 synapses onto the left DNg15 cell. Silenced -
@@ -592,7 +603,8 @@ print(f'  (c) ipsilateral antennal channel down {bound("c_cut", "%")} over {len(
       f'block above, because the block does not move - but the\n      dose curve below rules that reading '
       f'out: READ IT AS "A BIGGER BRISTLE POPULATION SUPPRESSES A SMALLER ONE". At every cell count\n      '
       f'one of the five other classes actually has, a random eye subset of that size overlaps that class\'s '
-      f'own range rather than beating it, and the\n      cut rises monotonically in N alone. SEEDS\' HIERARCHY IS '
+      f'own range rather than beating it, and the\n      cut rises with N alone over every size above the '
+      f'floor. SEEDS\' HIERARCHY IS '
       f'NEITHER CONFIRMED NOR REFUTED BY THIS FILE: it is the motivation for the\n      clause and it is not '
       f'the result of it. What IS in the wiring is a population-size effect with a named inhibitory relay.')
 print(f'  (d) FAIL AS REGISTERED ON SEEDS {SEEDS}, AND THE VERDICT INVERTS ON SEEDS {THIRD[:3]}, WHERE THE '
@@ -634,44 +646,64 @@ DRAWS = 8
 sl = b.slices['BM_InOm@left']
 rng = np.random.default_rng(0)
 NS = sorted({nside(t, 'left') for t in OTHERS} | {72, 100, 200, 400, nside('BM_InOm', 'left')})
+DOSE = SEEDS + MORE                     # THE SAME 8 SUBSETS, READ ON 13 SEEDS. This arm shipped on 3 until
+                                        # item 32's re-check, while every other headline arm published a
+                                        # bound over both blocks - and it is the arm (c) and (g) lean on.
+d_ant = np.concatenate([sh(c_ant, 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left')])    # paired, same seed order
+g13 = {t: np.concatenate([g_r[t], ratio(sh(m_g[t], 'DNg15', 'left'), sh(m_ant, 'DNg15', 'left'))])
+       for t in OTHERS}                 # and the class each size is matched to, on the SAME 13 seeds
 print(f'\n    NOT REGISTERED, AND (g) OWES IT: the eye bristles are {nside("BM_InOm", "left")} cells against '
       + ', '.join(str(nside(t, 'left')) for t in OTHERS) + f', so (g) as registered cannot\n    tell "eye '
       f'bristles" from "that many cells". The same {HI:.0f} Hz on RANDOM SUBSETS of the left eye bristles, '
       f'{DRAWS} INDEPENDENT DRAWS at each size,\n    at every cell count one of the five other classes '
       f'actually has, and up the curve beyond them. Per-draw mean, then the spread over all\n    '
-      f'{DRAWS} x {len(SEEDS)} readings - a one-draw number here is what items 29 and 31 were lost on:')
+      f'{len(DOSE)} seeds x {DRAWS} draws - a one-draw number here is what items 29 and 31 were lost on, and '
+      f'a three-seed one is what item 32 caught:')
 sub_r, sub_draws = {}, {}
 for n in NS:
     picks = ([np.arange(sl.start, sl.stop)] if n >= sl.stop - sl.start else
              [np.sort(rng.choice(np.arange(sl.start, sl.stop), n, replace=False)) for _ in range(DRAWS)])
-    v = [ratio(sh(run(ANT, extra=(p, HI)), 'DNg15', 'left'), sh(c_ant, 'DNg15', 'left')) for p in picks]
+    v = [ratio(sh(run(ANT, seeds=DOSE, extra=(p, HI)), 'DNg15', 'left'), d_ant) for p in picks]
     sub_r[n], sub_draws[n] = np.concatenate(v), np.array([x.mean() for x in v])
     same = [t for t in OTHERS if nside(t, 'left') == n]
     print(f'    {n:3d} of {nside("BM_InOm", "left")} left eye bristles  antennal channel '
           f'{100 * sub_r[n].min():3.0f}-{100 * sub_r[n].max():3.0f}% of undisturbed, per-draw means '
           f'{100 * sub_draws[n].min():3.0f}-{100 * sub_draws[n].max():3.0f}%'
-          + (f'   vs {same[0]} itself {100 * g_r[same[0]].min():3.0f}-{100 * g_r[same[0]].max():3.0f}%'
+          + (f'   vs {same[0]} itself {100 * g13[same[0]].min():3.0f}-{100 * g13[same[0]].max():3.0f}%'
              if same else ''))
 _m = nside('BM_Taste', 'left')
-_ov = sum(g_r['BM_Taste'].min() <= d <= g_r['BM_Taste'].max() for d in sub_draws[_m])
-_dose = [100 * (1 - sub_r[n].mean()) for n in NS]
+_ov = sum(g13['BM_Taste'].min() <= d <= g13['BM_Taste'].max() for d in sub_draws[_m])
+_dose = [(100 * (1 - sub_draws[n].max()), 100 * (1 - sub_draws[n].min())) for n in NS]
+_zero = [n for n, (lo, hi) in zip(NS, _dose) if lo <= 0 <= hi]                  # bounds that straddle zero
+_rise = next((n for i, n in enumerate(NS) if all(lo > 0 for lo, _ in _dose[i:])), NS[-1])   # and from here up
 print(f'    THE SUPPRESSION IS GRADED IN THE NUMBER OF EYE BRISTLES AND THE ONE-DRAW VERSION OF THIS ARM WAS '
       f'NOT SAFE TO READ. At {_m} cells -\n    BM_Taste\'s own count - the {DRAWS} per-draw means span '
       f'{100 * sub_draws[_m].min():.0f}-{100 * sub_draws[_m].max():.0f}% of undisturbed against BM_Taste\'s '
-      f'own {100 * g_r["BM_Taste"].min():.0f}-{100 * g_r["BM_Taste"].max():.0f}%, and {_ov} of the {DRAWS} '
+      f'own {100 * g13["BM_Taste"].min():.0f}-{100 * g13["BM_Taste"].max():.0f}%, and {_ov} of the {DRAWS} '
       f'draws\n    land inside that spread. AN EARLIER DRAFT DREW ONCE, got '
       f'{100 * sub_draws[_m][0]:.0f}%, and concluded "at equal cell count the eye bristles have at most a '
       f'small edge\n    this instrument cannot resolve" - a ONE-DRAW fact on this file\'s flagship control, '
       f'and this file\'s own rule says a figure that moves\n    between draws ships as a bound. THE BOUND IS: '
-      f'at {_m} cells the eye bristles cut {100 * (1 - sub_draws[_m].max()):.0f}-'
-      f'{100 * (1 - sub_draws[_m].min()):.0f}% where {_m} taste bristles cut '
-      f'{100 * (1 - g_r["BM_Taste"].max()):.0f}-{100 * (1 - g_r["BM_Taste"].min()):.0f}%, which is about '
-      f'{abs(sub_draws[_m].mean() - g_r["BM_Taste"].mean()) * sh(c_ant, "DNg15", "left").mean():.0f}\n    '
-      f'spikes on a {sh(c_ant, "DNg15", "left").mean():.0f} Hz reading: SMALL, AND NOT ZERO, AND NOT WHAT '
-      f'SETTLES THE CLAUSE. THE DOSE CURVE SETTLES IT. The cut is flat in\n    the noise under 30 cells and '
-      f'then rises with N and with nothing else, saturating by {NS[-2]}: '
-      + ', '.join(f'{n} {d:.0f}%' for n, d in zip(NS, _dose))
-      + f'.\n    {NS[-2]} OF THE EYE BRISTLES ALREADY DO WHAT ALL {NS[-1]} DO. SO THE '
+      f'at {_m} cells the eye bristles cut {100 * (1 - sub_draws[_m].max()):+.0f}..'
+      f'{100 * (1 - sub_draws[_m].min()):+.0f}% where {_m} taste bristles cut '
+      f'{100 * (1 - g13["BM_Taste"].max()):+.0f}..{100 * (1 - g13["BM_Taste"].min()):+.0f}%, which is about '
+      f'{abs(sub_draws[_m].mean() - g13["BM_Taste"].mean()) * d_ant.mean():.0f}\n    '
+      f'spikes on a {d_ant.mean():.0f} Hz reading: SMALL, AND NOT ZERO, AND NOT WHAT '
+      f'SETTLES THE CLAUSE. THE DOSE CURVE SETTLES IT, AND EVERY ENTRY IN IT IS\n    THE BOUND OVER THE '
+      f'{DRAWS} PER-DRAW MEANS AND NOT A POINT VALUE - cut in % of the undisturbed channel, each draw read on '
+      f'all {len(DOSE)} seeds: '
+      + ', '.join(f'{n} {lo:+.0f}..{hi:+.0f}%' for n, (lo, hi) in zip(NS, _dose))
+      + f'.\n    "FLAT IN THE NOISE UNDER 30 EYE BRISTLES" WAS A THREE-SEED READING AND IS RETRACTED. On '
+      f'{len(DOSE)} seeds the bound straddles zero only at '
+      + ', '.join(str(n) for n in _zero) + f' cells;\n    from {_rise} up every bound is WHOLLY above zero, '
+      f'so the small cuts in the low half are small and REAL and not sign-flipping noise. What is\n    flat '
+      f'is the bottom two sizes alone. THE SHAPE IS WHAT REPRODUCED AND IT STILL DOES; THE "WITHIN NOISE OF '
+      f'ZERO" READING OF THE WHOLE\n    LOW HALF DOES NOT - it was {DRAWS} draws read on three seeds, and '
+      f'averaging {len(DOSE)} takes the sign-flips out. And "{NS[-2]} already does what all {NS[-1]} do" '
+      f'stays\n    retracted, the other way round: all {NS[-1]} cut {_dose[-1][0]:+.0f}% where the {DRAWS} '
+      f'draws at {NS[-2]} cut {_dose[-2][0]:+.0f}..{_dose[-2][1]:+.0f}%, above every one of\n    them - so '
+      f'the curve is still climbing at {NS[-2]}, and the review block that had the order REVERSED was reading '
+      f'three seeds too. SO THE '
       f'{100 * c_sup.mean():.0f}% CUT IS POPULATION SIZE. "Seeds\' hierarchy is in this wiring" is NOT what '
       f'was\n    measured. "The eye bristles outnumber the LARGEST other head-bristle class '
       f'{nside("BM_InOm", "left") / _m:.0f} to 1 and the smallest '
@@ -849,12 +881,20 @@ assert g_pass and BLOCK['g'][1].min() > 75 and g_r['BM_Vib'].min() > 1.5, \
 # THIS USED TO ASSERT "at every matched count the eye subsets sit inside or below that class's own range"
 # as `min(draws) <= max(class)`, which cannot fail when a draw sits ABOVE the class's top - and draws do.
 # Count them instead: the claim that survives is OVERLAP, not dominance, and the count is published.
-_above = {t: int((sub_draws[nside(t, 'left')] > g_r[t].max()).sum()) for t in OTHERS}
-print(f'    DRAWS ABOVE THE CLASS\'S OWN TOP, per matched count (the universal this file used to claim): '
+_above = {t: int((sub_draws[nside(t, 'left')] > g13[t].max()).sum()) for t in OTHERS}
+_above3 = {t: int((sub_draws[nside(t, 'left')] > g_r[t].max()).sum()) for t in OTHERS}
+print(f'    DRAWS ABOVE THE CLASS\'S OWN TOP, per matched count (the universal this file used to claim), with '
+      f'the class read on the SAME {len(DOSE)} seeds: '
       + ', '.join(f'{t} {v} of {len(sub_draws[nside(t, "left")])}' for t, v in _above.items())
-      + '.\n    Not zero, so the honest claim is that the spreads OVERLAP at matched count, not that the eye '
-        'bristles lose.')
-assert all(sub_draws[nside(t, 'left')].min() <= g_r[t].max() for t in OTHERS) and max(_above.values()) < 5, \
+      + f'.\n    Against the class\'s THREE-seed range, which is what this line used to compare to: '
+      + ', '.join(f'{t} {v}' for t, v in _above3.items())
+      + '.\n    The universal is NOT back on its merits - 13 seeds WIDEN each class\'s own per-seed spread '
+        'while TIGHTENING the eye draw-means, so the\n    test got easier, not harder - and on the mismatched '
+      f'comparison {max(_above3, key=_above3.get)} reads {max(_above3.values())} of {DRAWS}, which is the '
+      f'other side of the same\n    coin. BOTH SIDES MUST BE THE SAME SEEDS, which is why the {len(DOSE)}-'
+      f'seed count is the one that ships. The claim that ships with it is still\n    OVERLAP at matched '
+      f'count, and never that the eye bristles lose.')
+assert all(sub_draws[nside(t, 'left')].min() <= g13[t].max() for t in OTHERS) and max(_above.values()) < 5, \
     ("the dose curve: at matched cell count the eye subsets OVERLAP that class's own range, and a majority of "
      "draws are not above its top - if they ever are, the population-size reading is the one in trouble")
 assert sub_r[400].mean() < sub_r[200].mean() < sub_r[100].mean() < sub_r[_m].mean() < sub_r[5].mean(), \

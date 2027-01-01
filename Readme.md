@@ -1073,15 +1073,21 @@ What is added on top, and labelled as such in the game:
   what ships is the 26-draw bound, 79-117% (3 of 26 under it). The bar was not moved. (c) passed its bar -
   adding eye bristles to antennal drive cuts the antennal channel *on that side* by 82-99% over 13 draws -
   but **it is not Seeds' hierarchy, it is population size**, and the file's own dose curve rules the other
-  reading out: 8 random eye-bristle subsets at each size cut 28% of the channel at 72 cells, 33% at 100, 67% at
-  200, 91% at 400 and 89% at all 555 - **the shape is what reproduces, flat to about 35 cells and then rising
-  with N**. Two things in that table do NOT survive a fresh seed block and are published as failures rather
-  than quietly dropped: the sub-72 point values (+6% at 5 cells, 5-9% at 18-27, 13% at 35) EACH FLIP SIGN on
-  another block, which reads -10 to +2%, so the whole low half is **within noise of zero**; and "400 already
-  does what all 555 do" reverses (400/555 read 91%/89% here and 85%/93% there), so the honest claim is only
-  that the curve is within about ten points of its ceiling by 400. At each cell count one of the five other
-  classes actually has, a matched eye subset **overlaps** that class's own range rather than beating it - the
-  file prints how many of the 8 draws sit above the class's top, and for one class it is 1 of 8, not 0. Drive
+  reading out: 8 random eye-bristle subsets at each size, **each draw read on all 13 seeds and every entry the
+  bound over the 8 per-draw means**, cut +0..+3% of the channel at 5 cells, -1..+2% at 6, +4..+7% at 18,
+  +1..+10% at 27, +5..+13% at 35, +20..+27% at 72, +30..+37% at 100, +57..+70% at 200, +87..+91% at 400 and
+  +94% at all 555 - **the shape is what reproduces: a floor, then a rise in N**. That table used to be computed
+  on three seeds while every other headline figure here was bounded over thirteen, and putting it on thirteen
+  **retracted this README's own last correction about it.** "The sub-72 values each flip sign on a fresh block,
+  so the whole low half is within noise of zero" was itself a 3-seed reading: on 13 seeds the bound straddles
+  zero only at 6 cells, and from 18 up every size's bound is wholly above it, so the low half is a **small real
+  cut** and only 5-6 cells is nothing. "400 already does what all 555 do" stays retracted but the other way
+  round - all 555 cut +94%, above every one of the 8 draws at 400, so the curve is still climbing there, and
+  the block that had the order reversed was reading three seeds too. At each cell count one of the five other
+  classes actually has, a matched eye subset **overlaps** that class's own range rather than beating it - with
+  the class read on the same 13 seeds, 0 of the 8 draws sit above its top at every matched count, which is the
+  universal this file once retracted; it is **not back on its merits**, because 13 seeds widen each class's own
+  per-seed spread while tightening the eye draw-means, so the test got easier. Both counts are printed. Drive
   the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
   synapse-equivalents of drive onto CB0443, the inhibitory cell the suppression lands on - and the channel comes back to 21-47%
   instead of the 1-18% over 13 draws that the full 555 leave. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
