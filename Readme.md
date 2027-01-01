@@ -1080,19 +1080,30 @@ What is added on top, and labelled as such in the game:
   block** - not a spread over subsets; there is only one way to take all 555). **The shape is what reproduces:
   a floor, then a rise in N.** A bound over 8 draws is **not a confidence interval** - the subsets are
   independent but the readings share a seed block and a denominator, so a tight bound says "which cells you
-  pick barely matters", never "the cut is real". So the five matched counts are replicated on **fresh subsets
-  and a third block of 13 seeds**, varying both axes at once, and that replication **retracted this README's
+  pick barely matters", never "the cut is real". So the five matched counts - and the two sizes the 400-vs-555
+  claim rests on - are replicated on **fresh subsets, a third block of 13 seeds and their own denominator**,
+  held out on all three axes at once, and that replication **retracted this README's
   own last correction.** "The sub-72 values each flip sign on a fresh block, so the whole low half is within
   noise of zero" was itself a 3-seed reading - but the fix only reaches **as far as 27**: from 27 cells up
   every bound is wholly above zero on every block and on fresh subsets, so the cut there is a **small real
   cut**, while at 18 it is -1..+9% and reaches zero as soon as the subsets are redrawn, and 5-6 is nothing.
-  "400 already does what all 555 do" stays retracted the other way round - on the pooled 13-seed means, 400
-  reads +87..+91% and all 555 +94%, above every draw at 400, so the curve is still climbing there; inside the
-  3-seed block alone the two do not separate at all, which is one more reason three seeds could not carry this
-  arm. At each cell count one of the five other classes actually has, a matched eye subset **overlaps** that
-  class's own range rather than beating it: read like for like, against the class's own 13-seed mean, the eye
-  draws sit above it 8 of 8 times for BM_Hau, 3 of 8 for BM_vOcci_vPoOr and 0 of 8 for the other three - and
-  above means the eye subset suppresses **less**, so the population-size reading is strengthened either way. Drive
+  "400 already does what all 555 do" stays retracted the other way round, but **the published bound does not
+  separate them and that is said first**: at this resolution 400 is +86..+95% and 555 is +89..+95%, which
+  overlap almost completely, and 555's width is not subset variation at all - there is one way to take the
+  whole population, so it is block-to-block noise on a single draw. The separation rests on **three readings
+  out of four**, each with both sides averaged the same way: pooled over 13 seeds 400 +87..+91% against 555
+  +94%, on the 10-seed sub-block +86..+90% against +95%, and on fresh subsets × seeds 50-62 +86..+91% against
+  +94%. The fourth, the 3-seed sub-block, does **not** separate them (400 +89..+95% against 555's +89%), and a
+  draw-mean over 3 seeds carries about twice the sampling error of one over 10 - so the claim is kept on the
+  three that agree and not on the bound. Also worth reading off the table: the **width** of these bounds is
+  mostly seed block and not subset choice (at 35 cells the 3-seed draw-means give +6..+20% where the 10-seed
+  ones give +4.4..+10.9%, so the top of the published +4..+20% comes from the smallest block). At each cell
+  count one of the five other classes actually has, a matched eye subset **overlaps** that class's own range
+  rather than beating it at the four classes that *cut* the channel - BM_Vib *raises* it by half as much
+  again, so a matched eye subset is of course below it and that comparison carries nothing. Read like for
+  like, against the class's own 13-seed mean, the eye draws sit above it 8 of 8 times for BM_Hau, 3 of 8 for
+  BM_vOcci_vPoOr and 0 of 8 for the other three - and above means the eye subset suppresses **less**, so the
+  population-size reading is strengthened either way. Drive
   the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
   synapse-equivalents of drive onto CB0443, the inhibitory cell the suppression lands on - and the channel comes back to 21-47%
   instead of the 1-18% over 13 draws that the full 555 leave. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
