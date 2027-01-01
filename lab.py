@@ -1459,34 +1459,50 @@ def touch_line(touch_hz, mdn, turn):
     """What the screen says when its head bristles are over TOUCH_HZ and the game backs it off. '' = say nothing.
 
     BOTH NUMBERS THIS LINE LEADS WITH ARE THE RULE, AND THE LINE HAS TO SAY SO. An earlier version called the
-    afferent half "real: read off the wiring". IT IS NOT. `touch_hz` is lab.STIM_HZ driven into the bristle
+    afferent half "real: read off the wiring". IT IS NOT - though it IS a measurement, of the driven cell's
+    own spiking; what it contains no trace of is wiring. `touch_hz` is lab.STIM_HZ driven into the bristle
     cells by World.senses() and read straight back out - brain.type_rate, the busiest cell in a CHUNK_MS
-    window, which is what lifts a 150 Hz drive to a 200-320 Hz reading. Measured in this tree on seeds
-    300-319, with EVERY SYNAPSE IN THE CONNECTOME cut to zero: 200-320 Hz normally and 200-320 Hz cut at
-    50 ms, 165-230 both ways at 200 ms, 158-193 both ways at 1 s, max |difference| 0.00 Hz at all three.
-    There is no wiring in that number at all. groom.py:30-32 says it outright - everything DOWNSTREAM of the
+    window, which is what lifts a 150 Hz drive to a 260 Hz reading. THE RECIPE, because the ranges below are
+    only checkable with it: FastBrain(seed=1, fix_smell=True, wiring='il3LN6'), live_start over SENSOR_TYPES +
+    the 15 BM_* + heat + LPLC2 + SAG (groom.py's own live set), all four TOUCH types at STIM_HZ on both sides,
+    seeds 300-319, each TOUCH type read with type_rate and the 20 x 4 readings pooled. Against that, with
+    EVERY SYNAPSE IN THE CONNECTOME cut to zero: 140-380 Hz normally and 140-380 Hz cut at 50 ms, 160-250 both
+    ways at 200 ms, 150-195 both ways at 1 s, MAX |DIFFERENCE| 0.00 Hz AT ALL THREE. That last figure is the
+    load-bearing one and it does not move with the recipe; the ranges do (five seeds instead of twenty gave
+    200-320 / 165-230 / 158-193). groom.py:30-32 says the rest outright - everything DOWNSTREAM of the
     bristles is wiring, and the bristle rate is the one quantity that is not downstream of them. threat_line's
     docstring records this project making and fixing the same mistake; do not make it a third time.
 
     SO THE ONLY THING THE CONNECTOME CONTRIBUTES HERE IS THE NEGATIVE, and it is strong. experiments/groom.py
     clause (f), registered with its falsifier before anything was measured, and it passed. Re-measured here on
-    seeds 300-319, held out from that file as well: lab.TOUCH at STIM_HZ on the left, on the right and on both
-    leaves MDN at EXACTLY 0 Hz in 60 of 60 readings (69 of 69 with groom's own three seeds), and the DNa02
-    left-right difference at 36 Hz at worst (1-12 left, 25-36 right, 18-23 both) against TURN_HZ. The best case
-    touch can have - all 15 BM_* types at once, which this game cannot produce - reaches MDN 9-15 Hz over 20
-    seeds here and 10-16 over groom's 13 draws, so the line publishes the pooled 9-16 and not either block's
-    own max. THE THREE FIGURES THE FIRST VERSION SHIPPED WERE 3-SEED AND 13-DRAW MAXIMA PUBLISHED AS ABSOLUTE
-    BOUNDS: 31 Hz became 36 on a wider block and 10-16 became 9-15. The conclusion never moved - the gates are
-    60 and 30 - but a superlative from one block is the defect this project keeps catching, so the DNa02 figure
-    ships as "has not passed" with its scope attached and never as a maximum.
+    seeds 300-319, 400-419 and 500-519, all held out from that file: lab.TOUCH at STIM_HZ on the left, on the
+    right and on both leaves MDN at EXACTLY 0 Hz in 180 of 180 readings (189 of 189 with groom's own three
+    seeds), and the DNa02 left-right difference has not passed 36 Hz on any of the three blocks (worst per
+    block 36, 34, 35) against TURN_HZ. The best case touch can have - all 15 BM_* types at once, which this
+    game cannot produce - reads 9-15 Hz on the first block, 8-16 on the second and 10-17 on the third.
+
+    EVERY FIGURE IN THE STRING IS A ONE-SIDED BOUND, AND THAT IS THE WHOLE LESSON OF THIS FUNCTION'S HISTORY.
+    The first version shipped three block maxima as absolute bounds: 31 Hz (3 seeds) became 36 on a wider
+    block, and the all-15 range has now moved THREE TIMES - 10-16 over groom's 13 draws, 9-15, 8-16, 10-17.
+    Pooling blocks into a range does not stabilise a range; only the upper side was ever the claim, and the
+    conclusion never moved because the gates are 60 and 30. So both ship as "has not passed N on any block
+    tried", with the scope in the PLAYER'S string and not only here, and never as a maximum or a range.
 
     WHAT ELSE IS IN THERE: the two-hop route the original proposal pointed at is +19 synapse-equivalents over 6
     edges, not the +299 it reported, and holding DNge132 at twice the rate the bristles drive it to still
-    leaves MDN at 0. Plenty of descending cells DO answer this touch - of 473 DN* types (1,312 cells) here, 15
-    read over 75 Hz, topped by DNg15 170, DNg35 161, DNg84 157, DNge054 119, DNg81 108 Hz - so "touch reaches
-    no descending neuron" would be false and the line does not say it. None of those cells is given a
+    leaves MDN at 0. Plenty of descending cells DO answer this touch - 15 types over 75 Hz, topped by DNg15
+    171, DNg35 162, DNg84 158, DNge054 119, DNg81 109 Hz (seeds 300-319, busiest-cell read) - so "touch
+    reaches no descending neuron" would be false and the line does not say it. None of those cells is given a
     behaviour, here or anywhere in this project, because none of them has a published function: that is a
     statement about what is NOT known and it is the only kind allowed about a DNg*/DNge*.
+    THE CENSUS IS ON super_class == 'descending', WHICH IS WHAT THE PLAYER'S WORD "DESCENDING" MEANS: 472
+    types, 1,299 cells. Do NOT use `startswith('DN')` on the type labels, which an earlier draft did and got
+    473 / 1,312: that set sweeps in four CIRCADIAN CLOCK types - DN1-l, DN1a, DN1pA, DN1pB, 18 cells, and
+    DN1a is this game's own wake vote (sim.py COMMANDS, 'clock DN1a') - while EXCLUDING MDN, the very cell the
+    sentence is about. (1,301 vs 1,299 is a third reading: two types are mixed, DNge102 4 cells/3 descending
+    and DNg36_a 4/3, so counting whole types gives two cells more. The strict count ships.) A CENSUS IS
+    STRUCTURAL: it does not depend on seeds or window, so a difference in one is a filter difference and never
+    a sampling one - the earlier draft's excuse that "those are the seeds it ran" was not a reason.
 
     WHAT WOULD CHANGE THE VERDICT: MDN reaching CMD_HZ, or the DNa02 difference reaching TURN_HZ, under the
     game's own touch set in any seed - groom.py's registered falsifier, and then the back-off would be in the
@@ -1497,21 +1513,21 @@ def touch_line(touch_hz, mdn, turn):
     cross-reference starts lying."""
     if touch_hz < TOUCH_HZ:
         return ''
-    return (f'Its head bristles read {touch_hz:.0f} Hz, and that is not a measurement: it is this '
+    return (f'Its head bristles read {touch_hz:.0f} Hz, and that number contains no wiring: it is this '
             f'game\'s own {STIM_HZ} Hz drive echoing back out of the {len(TOUCH)} bristle types, and cutting '
             f'every synapse in the connectome leaves it unchanged to 0.00 Hz. THE BACKING OFF IS A RULE TOO - '
             f'one step, bristles at or over {TOUCH_HZ:.0f} Hz -> reverse. Both numbers above are the rule; '
             f'the connectome\'s contribution is the negative. Drive that touch set at '
             f'{STIM_HZ} Hz, left, right or both, and its backward-walking neurons (MDN) sit at EXACTLY 0 Hz in '
-            f'69 of 69 readings on two blocks of seeds, while the left-right difference between its steering '
-            f'cells (DNa02) has not passed 36 Hz against the {TURN_HZ:.0f} Hz it takes to count as a '
-            f'turn, and all 15 head-bristle types at once - more touch than this game can make - reach MDN '
-            f'9-16 Hz against the {CMD_HZ:.0f} Hz it needs to walk backward. That is touch not reaching those '
-            f'two cells INSIDE THE BRAIN: this connectome stops at the neck and says nothing about a real '
-            f'fly\'s legs. Plenty of descending neurons DO answer the touch - 15 types over 75 Hz - and not '
-            f'one of them has a published function. Live this instant: MDN {mdn:.0f} Hz, DNa02 '
-            f'left-minus-right {turn:+.0f} Hz (cell means, as the chart reads them; the 0 Hz above is a '
-            f'busiest-cell figure). experiments/groom.py clause (f).')
+            f'189 of 189 readings on four blocks of seeds, while the left-right difference between its '
+            f'steering cells (DNa02) has not passed 36 Hz on any block tried, against the {TURN_HZ:.0f} Hz it '
+            f'takes to count as a turn; and all 15 head-bristle types at once - more touch than this game can '
+            f'make - have not taken MDN past 17 Hz, against the {CMD_HZ:.0f} Hz it needs to walk backward. That '
+            f'is touch not reaching those two cells INSIDE THE BRAIN: this connectome stops at the neck and '
+            f'says nothing about a real fly\'s legs. Plenty of descending neurons DO answer the touch - 15 '
+            f'types over 75 Hz - and not one of them has a published function. Live this instant: MDN '
+            f'{mdn:.0f} Hz, DNa02 left-minus-right {turn:+.0f} Hz (cell means, as the chart reads them; the '
+            f'0 Hz above is a busiest-cell figure). experiments/groom.py clause (f).')
 
 
 class LabScreen(Screen):
@@ -1867,7 +1883,7 @@ def check():
     # ESCAPE_HZ == TURN_HZ == 60, so a bare f'{CMD_HZ:.0f} Hz' is already in the string from the rule clause
     # and pins nothing - the gate figures are matched with the words that make them unambiguous.
     bumped = touch_line(STIM_HZ, 0.0, 0.0)
-    assert 'not a measurement' in bumped and 'BACKING OFF IS A RULE TOO' in bumped \
+    assert 'contains no wiring' in bumped and 'BACKING OFF IS A RULE TOO' in bumped \
         and 'INSIDE THE BRAIN' in bumped and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bumped \
         and f'{TURN_HZ:.0f} Hz it takes to count as a turn' in bumped \
         and touch_line(TOUCH_HZ - 1, 0.0, 0.0) == '' and touch_line(TOUCH_HZ, 0.0, 0.0), \

@@ -1868,7 +1868,7 @@ def self_check():
     s.world.crop, crop = 1.0, s.world.crop
     bump, calm = s.explain(0, 0, STIM_HZ), s.explain(0, 0)
     s.world.crop = crop
-    assert 'not a measurement' in bump and 'BACKING OFF IS A RULE TOO' in bump and 'INSIDE THE BRAIN' in bump \
+    assert 'contains no wiring' in bump and 'BACKING OFF IS A RULE TOO' in bump and 'INSIDE THE BRAIN' in bump \
         and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bump, ('the bump line', bump)
     assert 'enteric' in bump and bump.index('enteric') < bump.index('BACKING OFF IS A RULE TOO'), \
         ('on a bump BOTH speak, and the wiring-carried line comes before the rule\'s disclaimer', bump)
