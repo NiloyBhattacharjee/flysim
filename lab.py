@@ -1679,9 +1679,15 @@ class LabScreen(Screen):
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
         if threat:
             lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
-        # the gut. NOT "the gut shut the mouth" - gut_line decides that from the dose and says so either way, and
-        # returns '' while the rate it would print rounds to 0 Hz, instead of reporting the whole decay tail.
-        if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
+        # ARBITRATION, the same order sim.py's explain() uses: at most ONE line may answer "why is its mouth shut,
+        # what is it doing instead", and the order is touch > threat > gut (this screen has the last two; the Mind
+        # tab has all three). They contradict each other when two fire at once - a shadow overhead and a full crop
+        # both offer to explain the same silent mouth - and the order is how firmly each one's cause is established
+        # for what is on screen THIS instant: a back-off is a rule being executed right now, threat_line has a
+        # measured loom drive and DNp01 already over ESCAPE_HZ, and gut_line under GUT_BRAKE_HZ says in its own
+        # text that the gut is NOT what shut the mouth - the weakest claim, so it yields. It also returns ''
+        # while the rate it would print rounds to 0 Hz, instead of reporting the whole decay tail.
+        elif 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
             lines.append(f'[{AMBER}]{g}[/]')
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')

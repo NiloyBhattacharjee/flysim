@@ -20,7 +20,7 @@ from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
                  DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS, GAIN_TYPE,
-                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line)
+                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line, touch_line)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -307,6 +307,7 @@ class Sim:
         self.stim_types = {k: expand(ts) for k, _, ts, _ in STIM}
         self.stim_idx = {k: np.concatenate([self.idx(t) for t in ts]) for k, ts in self.stim_types.items()}
         self.cmd_idx = {k: self.idx(t) for k, t, _ in COMMANDS}
+        self.cmds = {k: 0.0 for k in self.cmd_idx}    # step() overwrites it; explain() may be called before one
         # the spike valence index: every MBON type's mean rate weighted by its sign (-1 approach, +1 avoid),
         # as fastbrain.enable_learning derives it from each MBON's PAM-vs-PPL1 input share. 0 without learning.
         self.mbon_idx = {t: ix for t, ix in brain.groups.items() if t.startswith('MBON')}
@@ -676,7 +677,7 @@ class Sim:
             'temps': [[x, y, k] for (x, y), k in w.temps.items()],
             'wind': [round(math.degrees(w.wind[0])), w.wind[1]] if w.wind else None,
             'smells': [[x, y, k] for (x, y), k in w.smells.items()],
-            'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
+            'why': self.explain(eat, run, sense['touch']), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'thirst': round(w.thirst, 3), 'protein': round(w.protein_hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
@@ -836,7 +837,7 @@ class Sim:
             self.note_event(f'mission complete: {m}')
         self.was = {'eating': w.eating, 'teach': teach, 'events': events}
 
-    def explain(self, eat, run):
+    def explain(self, eat, run, touch=0.0):
         w = self.world
         tastes = w.contact()
         out = [f'It is {w.doing}.']
@@ -848,10 +849,18 @@ class Sim:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
         if {'sugar', 'bitter'} <= set(tastes) and eat < FEED_HZ:
             out.append('The bitter taste cancels the urge to eat.')
-        # ONE SOURCE OF TRUTH: lab.gut_line, the same string the lab screen prints (it used to be hand-copied
-        # here, with different wording and a different Hz - the commanded drive there, the measured group mean
-        # here). It decides from the dose whether the gut may be called the cause, and returns '' to say nothing.
-        if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
+        # ARBITRATION, and no framework: at most ONE line may answer "why is its mouth shut, what is it doing
+        # instead", in the order touch > threat > gut. They contradict each other when two fire at once - a rock
+        # in front of her and a full crop under her both offer to explain the same instant - and the order is how
+        # firmly each one's cause is established for what is ON SCREEN this instant: the back-off is a rule the
+        # game is executing right now and the player has to be told so WHILE it happens; threat_line (the lab
+        # screen's, lab.py) has a measured loom drive and DNp01 already over ESCAPE_HZ; gut_line under
+        # GUT_BRAKE_HZ says in its own text that the gut is NOT what shut the mouth, the weakest claim of the
+        # three, so it yields. ONE SOURCE OF TRUTH for both: the lab screen prints the same strings (they used to
+        # be hand-copied here, with different wording and a different Hz), and each returns '' to say nothing.
+        if t := touch_line(touch, self.cmds['back'], self.cmds['left'] - self.cmds['right']):
+            out.append(t)
+        elif 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
             out.append(g)
         if w.doing.startswith('avoiding the'):
             out.append('It remembers that smell means pain, so it turns away before touching anything.')
@@ -1848,6 +1857,18 @@ def self_check():
     print(f'overshadow mission: {loud} {loud_hz:.0f} Hz against {quiet} {quiet_hz:.0f} Hz, over OVERSHADOW_MIN_HZ '
           f'({OVERSHADOW_MIN_HZ:.0f}), reward signal on -> the masking branch is reachable by hand, at 3 cells '
           f'and only 3 (2 cells gives ratio 0.53, 4 cells gives 23.7 Hz)')
+    # THE BUMP LINE AND THE ARBITRATION BEHIND IT (lab.touch_line, experiments/groom.py clause (f)). Sugar is
+    # under her from the block above and the crop is filled here, so gut_line has something to say and is seen
+    # LOSING to the touch line rather than being silently absent. Pure: no brain step, no probe, no RNG, so it
+    # cannot move anything measured above it.
+    s.world.crop, crop = 1.0, s.world.crop
+    bump, calm = s.explain(0, 0, STIM_HZ), s.explain(0, 0)
+    s.world.crop = crop
+    assert 'RULE THIS GAME ADDS' in bump and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bump \
+        and 'INSIDE THE BRAIN' in bump and 'enteric' not in bump, ('the bump line, and it must win', bump)
+    assert 'RULE THIS GAME ADDS' not in calm and 'enteric' in calm, ('no touch: silent, and the gut speaks', calm)
+    print(f'a bump says the back-off is a rule, with MDN and DNa02 live beside the {CMD_HZ:.0f}/{TURN_HZ:.0f} Hz '
+          f'gates, and it outranks the gut line; with the bristles quiet it says nothing')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
