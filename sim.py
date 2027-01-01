@@ -849,19 +849,23 @@ class Sim:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
         if {'sugar', 'bitter'} <= set(tastes) and eat < FEED_HZ:
             out.append('The bitter taste cancels the urge to eat.')
-        # ARBITRATION, and no framework: at most ONE line may answer "why is its mouth shut, what is it doing
-        # instead", in the order touch > threat > gut. They contradict each other when two fire at once - a rock
-        # in front of her and a full crop under her both offer to explain the same instant - and the order is how
-        # firmly each one's cause is established for what is ON SCREEN this instant: the back-off is a rule the
-        # game is executing right now and the player has to be told so WHILE it happens; threat_line (the lab
-        # screen's, lab.py) has a measured loom drive and DNp01 already over ESCAPE_HZ; gut_line under
-        # GUT_BRAKE_HZ says in its own text that the gut is NOT what shut the mouth, the weakest claim of the
-        # three, so it yields. ONE SOURCE OF TRUTH for both: the lab screen prints the same strings (they used to
-        # be hand-copied here, with different wording and a different Hz), and each returns '' to say nothing.
+        # ARBITRATION - the standing open item - AND THE ANSWER IS ORDER, NOT SUPPRESSION. THE PRINCIPLE: a
+        # RULE's line must never outrank a line the WIRING carries. touch_line's whole point is "this part is
+        # not the brain", so it speaks BESIDE the brain's own lines and never instead of them: it goes last of
+        # the ones here and suppresses nothing. A first version made it an elif over gut_line and that was
+        # backwards - gut_line over GUT_BRAKE_HZ claims a cause the wiring carries, and a rule's disclaimer
+        # must not silence it. Checked for real contradiction and there is none: gut_line under GUT_BRAKE_HZ is
+        # an ELIMINATION ("that is NOT what stopped it"), over it a claim about the MOUTH, and touch_line is
+        # about the LEGS - complementary either way, so both speak. LEFT FOR LATER, because nothing here can
+        # do it today: two lines that both claim a CAUSE for the SAME thing. NOTE this screen has no
+        # threat_line - that one is the lab screen's (lab.py), where it sits beside gut_line under the same
+        # rule; the shadow here is the plain unconditional message near the top of this function.
+        # ONE SOURCE OF TRUTH for both screens: they print the same strings (these used to be hand-copied here,
+        # with different wording and a different Hz), and each returns '' to say nothing.
+        if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
+            out.append(g)
         if t := touch_line(touch, self.cmds['back'], self.cmds['left'] - self.cmds['right']):
             out.append(t)
-        elif 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
-            out.append(g)
         if w.doing.startswith('avoiding the'):
             out.append('It remembers that smell means pain, so it turns away before touching anything.')
         elif w.doing.startswith('following the'):
@@ -1858,17 +1862,20 @@ def self_check():
           f'({OVERSHADOW_MIN_HZ:.0f}), reward signal on -> the masking branch is reachable by hand, at 3 cells '
           f'and only 3 (2 cells gives ratio 0.53, 4 cells gives 23.7 Hz)')
     # THE BUMP LINE AND THE ARBITRATION BEHIND IT (lab.touch_line, experiments/groom.py clause (f)). Sugar is
-    # under her from the block above and the crop is filled here, so gut_line has something to say and is seen
-    # LOSING to the touch line rather than being silently absent. Pure: no brain step, no probe, no RNG, so it
-    # cannot move anything measured above it.
+    # under her from the block above and the crop is filled here, so gut_line has something to say and BOTH
+    # lines are seen speaking - the rule's disclaimer must not suppress a line the wiring carries, and it must
+    # come after it. Pure: no brain step, no probe, no RNG, so it cannot move anything measured above it.
     s.world.crop, crop = 1.0, s.world.crop
     bump, calm = s.explain(0, 0, STIM_HZ), s.explain(0, 0)
     s.world.crop = crop
-    assert 'RULE THIS GAME ADDS' in bump and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bump \
-        and 'INSIDE THE BRAIN' in bump and 'enteric' not in bump, ('the bump line, and it must win', bump)
-    assert 'RULE THIS GAME ADDS' not in calm and 'enteric' in calm, ('no touch: silent, and the gut speaks', calm)
-    print(f'a bump says the back-off is a rule, with MDN and DNa02 live beside the {CMD_HZ:.0f}/{TURN_HZ:.0f} Hz '
-          f'gates, and it outranks the gut line; with the bristles quiet it says nothing')
+    assert 'not a measurement' in bump and 'BACKING OFF IS A RULE TOO' in bump and 'INSIDE THE BRAIN' in bump \
+        and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bump, ('the bump line', bump)
+    assert 'enteric' in bump and bump.index('enteric') < bump.index('BACKING OFF IS A RULE TOO'), \
+        ('on a bump BOTH speak, and the wiring-carried line comes before the rule\'s disclaimer', bump)
+    assert 'BACKING OFF IS A RULE TOO' not in calm and 'enteric' in calm, ('no touch: silent, gut speaks', calm)
+    print(f'a bump says BOTH halves are the rule, with MDN and DNa02 live beside the {CMD_HZ:.0f}/{TURN_HZ:.0f} '
+          f'Hz gates; it speaks after the gut line and suppresses nothing, and with the bristles quiet it is '
+          f'silent')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

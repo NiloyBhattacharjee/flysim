@@ -1458,40 +1458,60 @@ def gut_line(crop, gut_hz, eat):
 def touch_line(touch_hz, mdn, turn):
     """What the screen says when its head bristles are over TOUCH_HZ and the game backs it off. '' = say nothing.
 
-    THE AFFERENT HALF IS REAL, THE ACTION IS A RULE, AND THIS LINE EXISTS TO SAY WHICH IS WHICH. `touch_hz` is a
-    measured rate off the wiring - the busiest TOUCH bristle type under whatever is reaching it - and react()'s
-    `if touch_hz >= TOUCH_HZ: back_off()` is the whole of what this game adds. Nothing before that one step is
-    scripted; nothing after it is wiring.
+    BOTH NUMBERS THIS LINE LEADS WITH ARE THE RULE, AND THE LINE HAS TO SAY SO. An earlier version called the
+    afferent half "real: read off the wiring". IT IS NOT. `touch_hz` is lab.STIM_HZ driven into the bristle
+    cells by World.senses() and read straight back out - brain.type_rate, the busiest cell in a CHUNK_MS
+    window, which is what lifts a 150 Hz drive to a 200-320 Hz reading. Measured in this tree on seeds
+    300-319, with EVERY SYNAPSE IN THE CONNECTOME cut to zero: 200-320 Hz normally and 200-320 Hz cut at
+    50 ms, 165-230 both ways at 200 ms, 158-193 both ways at 1 s, max |difference| 0.00 Hz at all three.
+    There is no wiring in that number at all. groom.py:30-32 says it outright - everything DOWNSTREAM of the
+    bristles is wiring, and the bristle rate is the one quantity that is not downstream of them. threat_line's
+    docstring records this project making and fixing the same mistake; do not make it a third time.
 
-    WHERE THE NUMBERS COME FROM: experiments/groom.py clause (f), registered with its falsifier before anything
-    was measured, and it passed. lab.TOUCH at STIM_HZ on the left, on the right and on both leaves MDN at
-    EXACTLY 0 Hz on every seed and every side, and the DNa02 left-right difference at 31 Hz at worst against
-    TURN_HZ. The best case touch can have - all 15 BM_* bristle types at once, which this game cannot produce -
-    reaches MDN 10-16 Hz over 13 draws, still under CMD_HZ. The two-hop route the original proposal pointed at
-    is +19 synapse-equivalents over 6 edges, not the +299 it reported, and holding DNge132 at twice the rate the
-    bristles drive it to still leaves MDN at 0. That last one is a synapse count and a rate, not a behaviour: no
-    DNg*/DNge* readout in this project is given one, because none of them has a published function.
+    SO THE ONLY THING THE CONNECTOME CONTRIBUTES HERE IS THE NEGATIVE, and it is strong. experiments/groom.py
+    clause (f), registered with its falsifier before anything was measured, and it passed. Re-measured here on
+    seeds 300-319, held out from that file as well: lab.TOUCH at STIM_HZ on the left, on the right and on both
+    leaves MDN at EXACTLY 0 Hz in 60 of 60 readings (69 of 69 with groom's own three seeds), and the DNa02
+    left-right difference at 36 Hz at worst (1-12 left, 25-36 right, 18-23 both) against TURN_HZ. The best case
+    touch can have - all 15 BM_* types at once, which this game cannot produce - reaches MDN 9-15 Hz over 20
+    seeds here and 10-16 over groom's 13 draws, so the line publishes the pooled 9-16 and not either block's
+    own max. THE THREE FIGURES THE FIRST VERSION SHIPPED WERE 3-SEED AND 13-DRAW MAXIMA PUBLISHED AS ABSOLUTE
+    BOUNDS: 31 Hz became 36 on a wider block and 10-16 became 9-15. The conclusion never moved - the gates are
+    60 and 30 - but a superlative from one block is the defect this project keeps catching, so the DNa02 figure
+    ships as "has not passed" with its scope attached and never as a maximum.
+
+    WHAT ELSE IS IN THERE: the two-hop route the original proposal pointed at is +19 synapse-equivalents over 6
+    edges, not the +299 it reported, and holding DNge132 at twice the rate the bristles drive it to still
+    leaves MDN at 0. Plenty of descending cells DO answer this touch - of 473 DN* types (1,312 cells) here, 15
+    read over 75 Hz, topped by DNg15 170, DNg35 161, DNg84 157, DNge054 119, DNg81 108 Hz - so "touch reaches
+    no descending neuron" would be false and the line does not say it. None of those cells is given a
+    behaviour, here or anywhere in this project, because none of them has a published function: that is a
+    statement about what is NOT known and it is the only kind allowed about a DNg*/DNge*.
 
     WHAT WOULD CHANGE THE VERDICT: MDN reaching CMD_HZ, or the DNa02 difference reaching TURN_HZ, under the
     game's own touch set in any seed - groom.py's registered falsifier, and then the back-off would be in the
     wiring after all. The bigger one is outside this dataset: v783 HAS NO VENTRAL NERVE CORD, so this is touch
     not reaching MDN or DNa02 INSIDE THE BRAIN and it says nothing about a real fly's legs. The two live rates
-    the line prints are the game's own MDN and DNa02 rows this instant, so a player can check the claim against
-    the chart instead of taking it."""
+    the line prints are means over each type's cells, which is what the chart shows and NOT the busiest-cell
+    statistic the 0 Hz above is - the line says which is which, because mixing them silently is how a
+    cross-reference starts lying."""
     if touch_hz < TOUCH_HZ:
         return ''
-    return (f'Its head bristles are answering at {touch_hz:.0f} Hz and that half is real: the busiest of '
-            f'{len(TOUCH)} measured bristle types, read off the wiring. THE BACKING OFF IS A RULE THIS GAME '
-            f'ADDS - one step, bristles at or over {TOUCH_HZ:.0f} Hz -> reverse - and nothing in this '
-            f'connectome carries that touch to the cells that would do it. Drive the same touch set at '
-            f'{STIM_HZ} Hz at the receptors, left, right or both, and its backward-walking neurons (MDN) sit '
-            f'at exactly 0 Hz on every seed and every side, '
-            f'while the left-right difference between its steering cells (DNa02) reaches 31 Hz at worst against '
-            f'the {TURN_HZ:.0f} Hz this game needs to call it a turn; all 15 head-bristle types at once - more '
-            f'touch than this game can make - only reach MDN 10-16 Hz against the {CMD_HZ:.0f} Hz it needs to '
-            f'walk backward (experiments/groom.py). Live this instant: MDN {mdn:.0f} Hz, DNa02 left-minus-right '
-            f'{turn:+.0f} Hz. And this connectome stops at the neck: that is touch not reaching those cells '
-            f'INSIDE THE BRAIN, and says nothing about a real fly\'s legs.')
+    return (f'Its head bristles read {touch_hz:.0f} Hz, and that is not a measurement: it is this '
+            f'game\'s own {STIM_HZ} Hz drive echoing back out of the {len(TOUCH)} bristle types, and cutting '
+            f'every synapse in the connectome leaves it unchanged to 0.00 Hz. THE BACKING OFF IS A RULE TOO - '
+            f'one step, bristles at or over {TOUCH_HZ:.0f} Hz -> reverse. Both numbers above are the rule; '
+            f'the connectome\'s contribution is the negative. Drive that touch set at '
+            f'{STIM_HZ} Hz, left, right or both, and its backward-walking neurons (MDN) sit at EXACTLY 0 Hz in '
+            f'69 of 69 readings on two blocks of seeds, while the left-right difference between its steering '
+            f'cells (DNa02) has not passed 36 Hz against the {TURN_HZ:.0f} Hz it takes to count as a '
+            f'turn, and all 15 head-bristle types at once - more touch than this game can make - reach MDN '
+            f'9-16 Hz against the {CMD_HZ:.0f} Hz it needs to walk backward. That is touch not reaching those '
+            f'two cells INSIDE THE BRAIN: this connectome stops at the neck and says nothing about a real '
+            f'fly\'s legs. Plenty of descending neurons DO answer the touch - 15 types over 75 Hz - and not '
+            f'one of them has a published function. Live this instant: MDN {mdn:.0f} Hz, DNa02 '
+            f'left-minus-right {turn:+.0f} Hz (cell means, as the chart reads them; the 0 Hz above is a '
+            f'busiest-cell figure). experiments/groom.py clause (f).')
 
 
 class LabScreen(Screen):
@@ -1679,15 +1699,14 @@ class LabScreen(Screen):
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
         if threat:
             lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
-        # ARBITRATION, the same order sim.py's explain() uses: at most ONE line may answer "why is its mouth shut,
-        # what is it doing instead", and the order is touch > threat > gut (this screen has the last two; the Mind
-        # tab has all three). They contradict each other when two fire at once - a shadow overhead and a full crop
-        # both offer to explain the same silent mouth - and the order is how firmly each one's cause is established
-        # for what is on screen THIS instant: a back-off is a rule being executed right now, threat_line has a
-        # measured loom drive and DNp01 already over ESCAPE_HZ, and gut_line under GUT_BRAKE_HZ says in its own
-        # text that the gut is NOT what shut the mouth - the weakest claim, so it yields. It also returns ''
-        # while the rate it would print rounds to 0 Hz, instead of reporting the whole decay tail.
-        elif 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
+        # ARBITRATION (sim.py's explain() carries the same rule; touch_line lives there, not here). A first
+        # version made this an elif, so a shadow suppressed the gut. THAT WAS WRONG: in the overlap both lines
+        # are in their NEGATIVE branches - threat_line says the mouth is silent but the shadow is not yet why,
+        # gut_line under GUT_BRAKE_HZ says the gut is not what shut it - two complementary ELIMINATIONS, neither
+        # claiming a cause, and the gut one is the more useful of the two because a full crop is the cause a
+        # player assumes. The collision is routine in the 'threat' scene, not a corner case. So: both speak.
+        # gut_line also returns '' while the rate it would print rounds to 0 Hz, instead of reporting the tail.
+        if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
             lines.append(f'[{AMBER}]{g}[/]')
         if self.joy >= 0.2:
             lines.append(f'[{PINK}]Its pleasure circuits are lit ({100 * self.joy:.0f}%).[/]')
@@ -1843,11 +1862,17 @@ def check():
     before = w.heading
     w.react(0, 0, touch_hz=150)
     assert w.doing == 'backing off an obstacle' and w.heading != before, 'touch neurons firing -> back off and turn'
-    # ...and the screen has to SAY that the back-off is the rule and not the wiring (touch_line, groom.py (f)).
+    # ...and the screen has to SAY that BOTH halves are the rule, not just the back-off (touch_line, groom (f)).
+    # Every phrase below is pinned in a form that can actually fail: TOUCH_HZ == CMD_HZ == 30 and
+    # ESCAPE_HZ == TURN_HZ == 60, so a bare f'{CMD_HZ:.0f} Hz' is already in the string from the rule clause
+    # and pins nothing - the gate figures are matched with the words that make them unambiguous.
     bumped = touch_line(STIM_HZ, 0.0, 0.0)
-    assert 'RULE THIS GAME ADDS' in bumped and 'INSIDE THE BRAIN' in bumped and f'{CMD_HZ:.0f} Hz' in bumped \
-        and touch_line(TOUCH_HZ - 1, 0.0, 0.0) == '', \
-        'on a bump touch_line names the rule, the gates and the missing cord; under TOUCH_HZ it says nothing'
+    assert 'not a measurement' in bumped and 'BACKING OFF IS A RULE TOO' in bumped \
+        and 'INSIDE THE BRAIN' in bumped and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bumped \
+        and f'{TURN_HZ:.0f} Hz it takes to count as a turn' in bumped \
+        and touch_line(TOUCH_HZ - 1, 0.0, 0.0) == '' and touch_line(TOUCH_HZ, 0.0, 0.0), \
+        'on a bump touch_line calls BOTH halves the rule and names the gates and the missing cord; under '\
+        'TOUCH_HZ it says nothing, and TOUCH_HZ itself speaks'
     w.reset()
     fx, fy = w.fly
     w.place(fx + 1, fy, 'bitter')
