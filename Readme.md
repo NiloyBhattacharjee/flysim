@@ -1073,21 +1073,26 @@ What is added on top, and labelled as such in the game:
   what ships is the 26-draw bound, 79-117% (3 of 26 under it). The bar was not moved. (c) passed its bar -
   adding eye bristles to antennal drive cuts the antennal channel *on that side* by 82-99% over 13 draws -
   but **it is not Seeds' hierarchy, it is population size**, and the file's own dose curve rules the other
-  reading out: 8 random eye-bristle subsets at each size, **each draw read on all 13 seeds and every entry the
-  bound over the 8 per-draw means**, cut +0..+3% of the channel at 5 cells, -1..+2% at 6, +4..+7% at 18,
-  +1..+10% at 27, +5..+13% at 35, +20..+27% at 72, +30..+37% at 100, +57..+70% at 200, +87..+91% at 400 and
-  +94% at all 555 - **the shape is what reproduces: a floor, then a rise in N**. That table used to be computed
-  on three seeds while every other headline figure here was bounded over thirteen, and putting it on thirteen
-  **retracted this README's own last correction about it.** "The sub-72 values each flip sign on a fresh block,
-  so the whole low half is within noise of zero" was itself a 3-seed reading: on 13 seeds the bound straddles
-  zero only at 6 cells, and from 18 up every size's bound is wholly above it, so the low half is a **small real
-  cut** and only 5-6 cells is nothing. "400 already does what all 555 do" stays retracted but the other way
-  round - all 555 cut +94%, above every one of the 8 draws at 400, so the curve is still climbing there, and
-  the block that had the order reversed was reading three seeds too. At each cell count one of the five other
-  classes actually has, a matched eye subset **overlaps** that class's own range rather than beating it - with
-  the class read on the same 13 seeds, 0 of the 8 draws sit above its top at every matched count, which is the
-  universal this file once retracted; it is **not back on its merits**, because 13 seeds widen each class's own
-  per-seed spread while tightening the eye draw-means, so the test got easier. Both counts are printed. Drive
+  reading out: 8 random eye-bristle subsets at each size, read on all 13 seeds, **the per-draw means taken
+  within each seed block and every entry the bound over all of them** - cut -2..+10% of the channel at 5 cells,
+  -3..+10% at 6, -1..+9% at 18, +1..+15% at 27, +4..+20% at 35, +20..+33% at 72, +29..+38% at 100, +56..+75% at
+  200, +86..+95% at 400 and +89..+95% at all 555 (that last is **one draw - the whole population, read on each
+  block** - not a spread over subsets; there is only one way to take all 555). **The shape is what reproduces:
+  a floor, then a rise in N.** A bound over 8 draws is **not a confidence interval** - the subsets are
+  independent but the readings share a seed block and a denominator, so a tight bound says "which cells you
+  pick barely matters", never "the cut is real". So the five matched counts are replicated on **fresh subsets
+  and a third block of 13 seeds**, varying both axes at once, and that replication **retracted this README's
+  own last correction.** "The sub-72 values each flip sign on a fresh block, so the whole low half is within
+  noise of zero" was itself a 3-seed reading - but the fix only reaches **as far as 27**: from 27 cells up
+  every bound is wholly above zero on every block and on fresh subsets, so the cut there is a **small real
+  cut**, while at 18 it is -1..+9% and reaches zero as soon as the subsets are redrawn, and 5-6 is nothing.
+  "400 already does what all 555 do" stays retracted the other way round - on the pooled 13-seed means, 400
+  reads +87..+91% and all 555 +94%, above every draw at 400, so the curve is still climbing there; inside the
+  3-seed block alone the two do not separate at all, which is one more reason three seeds could not carry this
+  arm. At each cell count one of the five other classes actually has, a matched eye subset **overlaps** that
+  class's own range rather than beating it: read like for like, against the class's own 13-seed mean, the eye
+  draws sit above it 8 of 8 times for BM_Hau, 3 of 8 for BM_vOcci_vPoOr and 0 of 8 for the other three - and
+  above means the eye subset suppresses **less**, so the population-size reading is strengthened either way. Drive
   the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
   synapse-equivalents of drive onto CB0443, the inhibitory cell the suppression lands on - and the channel comes back to 21-47%
   instead of the 1-18% over 13 draws that the full 555 leave. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
@@ -1095,7 +1100,7 @@ What is added on top, and labelled as such in the game:
   nor refuted here**: it motivated the clause and is not the result of it. The one-sidedness is two mechanisms
   and not one - the near DNg15 is inhibited through CB0443 while **the far one is directly excited**
   (BM_InOm -> DNg15 is +10 ipsilateral and +1,045 contralateral, the only class with a thousand synapses onto
-  DNg15 and effectively none of them near-side), which is why the contralateral channel *rises* 40-51% and
+  DNg15 and effectively none of them near-side), which is why the contralateral channel *rises* 40-50% and
   why BM_Vib (+523/+882 onto DNg15) raises it instead of cutting it. **And the negative finding: the game's
   "backing off an obstacle" is a rule, not the brain.** `lab.TOUCH` at 150 Hz, either side or both, leaves
   MDN at exactly 0 Hz and the DNa02 left-right difference at 31 Hz at worst against gates of 30 and 60; all
