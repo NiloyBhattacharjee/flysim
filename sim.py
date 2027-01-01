@@ -20,7 +20,7 @@ from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
                  DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS, GAIN_TYPE,
-                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line)
+                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line, touch_line)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -201,8 +201,9 @@ MBON_ROWS = ('mbon14', 'mbon11', 'mbon06', 'mbon07', 'mbon02', 'valence')
 # edge: experiments/gut.py traces what does drive it). THE WHOLE RESULT RESTS ON AN UNMEASURED SIGN: no ENS cell
 # has a known_nt, 73 of the 79 are excitatory only on a low-confidence monoamine prediction, and with every ENS
 # output made inhibitory instead the brake is GONE - MN9 reads 64/64/66 Hz at 150 Hz of gut rather than 0/0/0.
-# AND IT IS UNREACHABLE AT THE SHIPPED PILE SIZE: one pile fills the crop half way, 37 Hz, under the ~45 Hz the
-# sweep needs, so in the shipped scenes the gut never is what stops a meal (lab.GUT_BRAKE_HZ, lab.gut_line).
+# AND IT IS UNREACHABLE AT THE SHIPPED PILE SIZE: one pile fills the crop half way, 37.5 Hz - and 24.0 Hz in play,
+# where the crop decays on eating chunks too - under the 60 Hz the sweep needs on every draw, so in the shipped
+# scenes the gut never is what stops a meal (lab.GUT_BRAKE_HZ, lab.gut_line).
 # Charted, not a command: they are sensory cells, nothing of them descends (experiments/gut.py).
 # nor are pC1d and aIPg1 (only DNa11 descends), LC10d (an eye cell), APL or the Kenyon-cell share, nor
 # PFL3/PFL2 (central: DNa02 and MDN descend), nor CB0553 and the ENS cells (the two comments above)
@@ -306,6 +307,7 @@ class Sim:
         self.stim_types = {k: expand(ts) for k, _, ts, _ in STIM}
         self.stim_idx = {k: np.concatenate([self.idx(t) for t in ts]) for k, ts in self.stim_types.items()}
         self.cmd_idx = {k: self.idx(t) for k, t, _ in COMMANDS}
+        self.cmds = {k: 0.0 for k in self.cmd_idx}    # step() overwrites it; explain() may be called before one
         # the spike valence index: every MBON type's mean rate weighted by its sign (-1 approach, +1 avoid),
         # as fastbrain.enable_learning derives it from each MBON's PAM-vs-PPL1 input share. 0 without learning.
         self.mbon_idx = {t: ix for t, ix in brain.groups.items() if t.startswith('MBON')}
@@ -675,7 +677,7 @@ class Sim:
             'temps': [[x, y, k] for (x, y), k in w.temps.items()],
             'wind': [round(math.degrees(w.wind[0])), w.wind[1]] if w.wind else None,
             'smells': [[x, y, k] for (x, y), k in w.smells.items()],
-            'why': self.explain(eat, run), 'events': events, 'new_missions': new, 'score': self.score,
+            'why': self.explain(eat, run, sense['touch']), 'events': events, 'new_missions': new, 'score': self.score,
             'missions': [[m, title, how, pts, m in self.done] for m, title, how, pts in MISSIONS],
             'lit': lit.tolist(), 'teach_lit': teach_lit, 'probing': w.probing, 'stims': self.stim, 'log': list(self.log),
             'hunger': round(w.hunger, 3), 'thirst': round(w.thirst, 3), 'protein': round(w.protein_hunger, 3), 'clock': round(w.clock, 2), 'day': w.day, 'night': w.night(),
@@ -835,7 +837,7 @@ class Sim:
             self.note_event(f'mission complete: {m}')
         self.was = {'eating': w.eating, 'teach': teach, 'events': events}
 
-    def explain(self, eat, run):
+    def explain(self, eat, run, touch=0.0):
         w = self.world
         tastes = w.contact()
         out = [f'It is {w.doing}.']
@@ -847,11 +849,23 @@ class Sim:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
         if {'sugar', 'bitter'} <= set(tastes) and eat < FEED_HZ:
             out.append('The bitter taste cancels the urge to eat.')
-        # ONE SOURCE OF TRUTH: lab.gut_line, the same string the lab screen prints (it used to be hand-copied
-        # here, with different wording and a different Hz - the commanded drive there, the measured group mean
-        # here). It decides from the dose whether the gut may be called the cause, and returns '' to say nothing.
+        # ARBITRATION - the standing open item - AND THE ANSWER IS ORDER, NOT SUPPRESSION. THE PRINCIPLE: a
+        # RULE's line must never outrank a line the WIRING carries. touch_line's whole point is "this part is
+        # not the brain", so it speaks BESIDE the brain's own lines and never instead of them: it goes last of
+        # the ones here and suppresses nothing. A first version made it an elif over gut_line and that was
+        # backwards - gut_line over GUT_BRAKE_HZ claims a cause the wiring carries, and a rule's disclaimer
+        # must not silence it. Checked for real contradiction and there is none: gut_line under GUT_BRAKE_HZ is
+        # an ELIMINATION ("that is NOT what stopped it"), over it a claim about the MOUTH, and touch_line is
+        # about the LEGS - complementary either way, so both speak. LEFT FOR LATER, because nothing here can
+        # do it today: two lines that both claim a CAUSE for the SAME thing. NOTE this screen has no
+        # threat_line - that one is the lab screen's (lab.py), where it sits beside gut_line under the same
+        # rule; the shadow here is the plain unconditional message near the top of this function.
+        # ONE SOURCE OF TRUTH for both screens: they print the same strings (these used to be hand-copied here,
+        # with different wording and a different Hz), and each returns '' to say nothing.
         if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
             out.append(g)
+        if t := touch_line(touch, self.cmds['back'], self.cmds['left'] - self.cmds['right']):
+            out.append(t)
         if w.doing.startswith('avoiding the'):
             out.append('It remembers that smell means pain, so it turns away before touching anything.')
         elif w.doing.startswith('following the'):
@@ -1847,6 +1861,21 @@ def self_check():
     print(f'overshadow mission: {loud} {loud_hz:.0f} Hz against {quiet} {quiet_hz:.0f} Hz, over OVERSHADOW_MIN_HZ '
           f'({OVERSHADOW_MIN_HZ:.0f}), reward signal on -> the masking branch is reachable by hand, at 3 cells '
           f'and only 3 (2 cells gives ratio 0.53, 4 cells gives 23.7 Hz)')
+    # THE BUMP LINE AND THE ARBITRATION BEHIND IT (lab.touch_line, experiments/groom.py clause (f)). Sugar is
+    # under her from the block above and the crop is filled here, so gut_line has something to say and BOTH
+    # lines are seen speaking - the rule's disclaimer must not suppress a line the wiring carries, and it must
+    # come after it. Pure: no brain step, no probe, no RNG, so it cannot move anything measured above it.
+    s.world.crop, crop = 1.0, s.world.crop
+    bump, calm = s.explain(0, 0, STIM_HZ), s.explain(0, 0)
+    s.world.crop = crop
+    assert 'contains no wiring' in bump and 'BACKING OFF IS A RULE TOO' in bump and 'INSIDE THE BRAIN' in bump \
+        and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bump, ('the bump line', bump)
+    assert 'enteric' in bump and bump.index('enteric') < bump.index('BACKING OFF IS A RULE TOO'), \
+        ('on a bump BOTH speak, and the wiring-carried line comes before the rule\'s disclaimer', bump)
+    assert 'BACKING OFF IS A RULE TOO' not in calm and 'enteric' in calm, ('no touch: silent, gut speaks', calm)
+    print(f'a bump says BOTH halves are the rule, with MDN and DNa02 live beside the {CMD_HZ:.0f}/{TURN_HZ:.0f} '
+          f'Hz gates; it speaks after the gut line and suppresses nothing, and with the bristles quiet it is '
+          f'silent')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

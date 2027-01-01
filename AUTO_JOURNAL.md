@@ -2340,3 +2340,315 @@ wt-2026-12-25 at 10:00:44, so it was handed over by cross-session message with t
 3. Backlog items 32 (aimed grooming, the biggest win, fully piloted) and 33 (food texture, register but do not
    ship - its veto is hair-triggered) are ready in the 2026-12-27 13:40 backlog block above.
 4. Items 8, 15, 16 still pending the user's decision since 2026-12-14.
+
+### [14:45] All five PRs are merged; main is 430b05d and green
+PR #11 was finished by the peer session and merged. main now carries items 19, 20, 21, 24, 26, 27, 28, 29, 30
+and 31; `python lab.py` exits 0 and `python sim.py` exits 0 at score 2650 with 15 missions.
+The peer's three merge passes (f06b9b0, 204665b, 0fa8c5c) each re-measured rather than copying: its final MBON
+band is MBON14 76 -> 6, MBON11 22 -> 0, MBON06 17 -> 0, MBON07 28 -> 24, MBON02 55 -> 52, index +0.03 -> +0.37,
+and APL's intact Kenyon share moved 2.8% -> 3.8% so the player-facing sentence says FOUR times as many cells,
+not five. CHART_ONLY is one assignment with 11 names; COMMANDS is 39 rows and godot/main.gd's comment says 39.
+**Two findings from the peer worth keeping.** (1) It checked WHY the APL share moved and its first explanation
+was wrong: built against a brain with PFL3/PFL2 left out of live_start, both shares come out BIT-IDENTICAL, so
+for that readout the live_start target array does nothing - what moved it was POSITION, about 80 brain steps of
+new self-checks running before the APL block. The MBON rows behave the opposite way. Do not attribute the next
+share move to live_start without the control; it is one cheap script. (2) A structural check it added, worth
+running on any future merge of lab.py and sim.py BEFORE the 150 s sim.py run: compare the merged file against
+BOTH parents for the set of functions and constants each defines - the merge must be the exact union, nothing
+missing and nothing invented. That is precisely what PR #12's broken merge would have failed in one second.
+
+#### Added to the backlog by the peer, from PR #11's review
+**Item 34 (science, not a merge fix): the Codex P1 thread on experiments/aggression_loop.py.** It asks for the
+return edge to be cut AFTER the provocation rather than before, so the sweep tests MAINTENANCE of the up-state
+rather than only entry into it. That is a real point about item 24's persistence clause; it predates the merge
+and was deliberately left for whoever picks item 24 back up.
+
+## Run 2026-12-28 14:38 -> 2026-12-30 (session da2583) — item 31 reviewed and CLOSED on auto/2026-12-28
+Gate: 14:38 OK, no lock. Branch **auto/2026-12-28** cut from origin/main 430b05d, worktree
+C:\Users\Niloy\flybrain-auto\wt-2026-12-28, data hard-linked. PR **https://github.com/NiloyBhattacharjee/flysim/pull/16**.
+**The 5-hour token limit killed this run at 16:28 on 12-28, mid re-check** (the reviewer died with partial
+output, the judge finished). It resumed on 12-30 at 13:47 — lock 45 h stale, so taken. Lock refreshed at 15:13
+and again on resume: a long run must refresh it, not write it once.
+
+### Item 31: a full gut switches the mouth off — CLOSED, code 81 / sim 84 (was 52 / 58)
+Score history: **code 52 / sim 58** (first review, of the code the user had already merged), then after the
+developer's fix round **sim 84**, reviewer killed by the token limit; re-run on the finished tree **code 81**;
+then three more reviewer must-fixes applied and verified. Commits (all pushed): 16882d5, b8b22cd, 5c9b586,
+a08e97e, a32564f, 4583bf5, c4e9351 (developer), **8d43775** (the judge's six), **df64aa9** (the reviewer's three).
+
+**THE DEFECT, found independently by both reviewers.** The shipped Mind line said "It stops because the wiring
+says stop" whenever `w.crop` was truthy. Nothing in that gate tested that the gut caused the stop, and the gut
+never reaches the braking dose in play: the line fired in 1,391 chunks and NOT ONE was at a braking dose.
+`eat < FEED_HZ` is 2 MN9 cells over 50 ms, so "under FEED_HZ" means EXACTLY ZERO SPIKES — satiety, a shadow or
+noise all produce it. A true state with a false cause attached, which is exactly what items 28-30 banned.
+**Fixed the honest way:** CROP_BITES / CROP_EMPTY / the quadratic UNTOUCHED (a constant moved to make a sentence
+land is a fitted claim); `gut_line` got two forms gated on the dose, and the result is published as a NEGATIVE
+FINDING — the brake is real in the sweep ((a) passes 12/12 seeds over four blocks) and **unreachable in play,
+causal form 0 of 28,800 chunks**, missing by 19.6 Hz / ~25 net bites / 33%. The endless-pile arm does NOT close
+the gap and is not the worst case: it peaks LOWER (47.3%) than the richest shipped scene (51.9%, `learn`),
+because it sates her and the crop then decays.
+
+**GUT_BRAKE_HZ WAS ITSELF FITTED — the best catch of the second pass.** It was 45.0, defined as "the lowest sweep
+rate whose MN9 MEAN falls under FEED_HZ", and gut.py's OWN 13-draw block of that identical condition reads
+6-32 Hz, **mean 20.3, ABOVE FEED_HZ 20**. The constant gating the player-facing causal sentence did not survive
+re-measurement of its own defining property, and nothing asserted it. Moved to **60.0**, the lowest rate under
+FEED_HZ on EVERY draw (4/1/1): the causal form is now HARDER to earn, the only direction a disputed threshold
+may move. All dependent figures re-measured with it.
+
+**Other substantive fixes.** experiments/gut.py was RED ON MAIN (a pinned game-side count had drifted when
+lab.World gained ~440 lines in the merges) and because the assert raised, the four after it never ran — re-pinned
+1,371 / 5,459 / 910 / 25%, with the game-side counts marked as the ones that drift. The published three-hop route
+was HALF WRONG: ENS -> CB0022 is net -16, INHIBITORY, so the gut cannot drive it up through that edge; the route
+is now CB0219's alone in all four places. Six asserts fixed (a band that failed on a fresh block; one pinning
+seed noise as fact; a TAUTOLOGY that re-derived the f-string expression it was checking; one whose second half
+compared two literals; an unguarded division; a cached block picked by sniffing a row label). server.py's
+BAD_COMMAND omitted RecursionError, which json.loads raises on deeply nested input and which KILLED THE SERVER —
+fixed and verified on a live socket against 200,000 nested brackets. lab.check() gained the first coverage any of
+this had, including that the decay runs on EATING chunks too (the rule the in-play 24.0 Hz and the 127-bite
+figure both rest on), which the first version of the check could not see because it only ever bit from crop 0.
+The player string quoted 37.5 Hz for one pile — the decay-free arithmetic the README itself calls an
+overstatement; in play a bite nets 1/200 and one pile is 24.0 Hz. The weak form offered "a bitter taste" as an
+alternative cause while the gate it ships behind excludes bitter outright.
+
+**Figures corrected:** 1,698 -> 1,371, 5,766 -> 5,459, 29% -> 25%, 906 -> 910, 7 of 10 -> 8 of 10, one pile
+37.5 -> 24.0 Hz in play. ENS1 31/15/27 was ADDED to a five-row subgroup list that published the other four and
+omitted the inconvenient one — and then the fix round's own "ENS1 is the third-strongest" was ITSELF seed noise
+(6 Hz apart, condition sd 6.5, a fresh block reversed it), so the README now ranks only ENS5. That is the second
+time in this item that fixing seed-noise-as-fact introduced a new one: WATCH FOR IT. Vacuous controls labelled
+vacuous (three scenes have 0 food chunks; the empty-crop count is disjoint from a gate needing a crop; the
+three-wiring control flips 0 of the route's 87 cells). The 13-draw aPhM1 block CONTAINS the three judged draws,
+so its 35 Hz floor is not independent confirmation. `SENSOR_TYPES += ENS` — an import-time global that reorders
+every Poisson draw repo-wide — disclosed for the first time.
+
+**RETRACTED — this entry accused the judge wrongly, and the retraction matters more than the original claim.**
+An earlier version of this block said the judge's "the endless pile misses by ONE BITE (54.5% = 44.6 Hz)" DID
+NOT REPRODUCE, on the strength of measuring 47.3% = 33.5 Hz. **Both numbers are right and they are different
+conditions:** gut.py lays its endless pile on `roam`, an EMPTY FLOOR where she sates and stops eating, and the
+judge laid it on `feast`, a mixed buffet that keeps her eating. The judge re-ran both on the final tree and each
+reproduced to the decimal. So the accusation was mine, not an error of theirs, and the lesson drawn from it was
+the wrong lesson. **The right one: before calling a reviewer's number irreproducible, reproduce THEIR condition,
+not your own — name the scene, the seeds and the arm.** gut.py now measures BOTH floors and takes the margin
+from the larger, because "unreachable" is a claim about the best case for the brake. Three of the FIRST
+reviewer's claims were genuinely overturned by measurement (the musty PPL107 count, the `quiet <= 20` bar, and
+the MBON live_start control), and those stand.
+
+**Verified at close:** `python lab.py`, `python sim.py` (15 missions, score 2650, UNMOVED), `python vision.py`,
+`python fastbrain.py` and `PYTHONPATH=. python experiments/gut.py` all exit 0, every pin in gut.py passing, and
+gut.py's printed margin matches the README to the decimal. Readme.md, lab.py, sim.py, experiments/gut.py and
+godot/main.gd all still CRLF.
+
+#### OPEN — the next run starts here
+1. **df64aa9 (the GUT_BRAKE_HZ move, the in-play 24.0 Hz and the check() line) was applied AFTER both scores and
+   has not been seen by a second pair of eyes.** It was verified by running everything green, and every change in
+   it is in the conservative direction, but a re-check should confirm it. Nits the reviewer left open and nobody
+   has acted on: the strong form carries none of the quantisation caveat the weak form spends four clauses on;
+   `gut.py`'s `20 < min(APHM1) and max(APHM1) < 50` is still a band drawn round three observed points, just
+   wider; `tot['tail'] == 20` drifts with lab.py like the other game-side counts but the "these drift" comment
+   does not cover it; `sim.py`'s RecursionError replay does not assert the exception TYPE, and `'[' * 100000` is
+   also malformed JSON, so a parser that hit EOF before recursing would pass it vacuously; `server.py:53`
+   `buf += data` is unbounded if a client never sends a newline (pre-existing, same trust boundary).
+2. **Item 32 (aimed grooming, Seeds et al. 2014 + Eichler et al. 2024) is the next backlog item and is the
+   biggest win available** — fully piloted in the 2026-12-27 13:40 backlog block, sense -> DN in ONE synapse,
+   somatotopy decodable, the suppression hierarchy running Seeds' way, and it exposes a game rule with no wiring
+   (all four TOUCH types at 150 Hz leave MDN at 0, so "backing off an obstacle" is a rule, not the brain).
+   Not started this run: the review of item 31 took both sessions.
+3. **Item 33 (food texture)**: registered, DO NOT SHIP — its veto is hair-triggered (20 Hz of labellar bristle
+   input already stops the mouth) and clause (d) is expected to FAIL.
+4. **Item 34**: the Codex P1 thread on experiments/aggression_loop.py — cut the return edge AFTER the
+   provocation, so the sweep tests MAINTENANCE of the up-state and not only entry into it.
+5. **The two-line interaction (journal item 2 of the 12-28 block) is now MEASURED, not open:** in `threat`,
+   3 of 3 chunks where threat_line fires with a silent mouth also print gut_line, and they attribute the stop to
+   different causes. The gut side now says "THAT IS NOT WHAT STOPPED IT", so the contradiction is gone, but
+   nothing arbitrates which line should speak — decide whether threat_line should suppress the gut report.
+6. Items 8, 15, 16 still pending the user's decision since 2026-12-14. PR #16 awaits the user; never merge it.
+
+### [15:32] Item 31 FINAL: code 86 / sim 85, and the two commits that came after the scores
+A focused re-check of df64aa9 (the commit that landed after code 81 / sim 84) scored **code 86, sim 85**, and
+produced one finding that matters more than the score: **the judge had been right about the endless pile and
+this orchestrator was wrong** — see the retraction in the block above. gut.py now runs the endless arm on BOTH
+floors (`roam` 47.3% = 33.5 Hz, `feast` 54.5% = 44.6 Hz) and takes the margin from the larger, so the published
+margin is **15.4 Hz / ~19 net bites / 26% under the gate**, not the 19.6/25/33% measured off the empty floor.
+**GUT_BRAKE_HZ 60 now has its own row in the 13-draw block** (MN9 0-6 Hz, mean 2.3, sd 1.9, 0 of 13 at or over
+FEED_HZ) with two asserts: that it is under FEED_HZ on every draw, and that 45's mean is NOT — so if the
+measurement that retired 45 ever flips, the file says so. An independent block on seeds 50-59 agreed (0/10).
+Final commits: **e64717a** (retraction + both floors + the gate's 13-draw block + five stale 45-era sites),
+after 8d43775 and df64aa9. All five files CRLF; lab/sim/vision/fastbrain/gut.py all exit 0; sim 2650, 15 missions.
+**Three lessons from this item, all of them about the same thing — a figure outliving the measurement:**
+1. Moving a constant means sweeping its dependents. 45 -> 60 left five sites behind, one of them an outright
+   false README sentence, and the experiment itself printed the old figures from hard-coded literals.
+2. Fixing seed-noise-as-fact introduced a NEW seed-noise-as-fact twice in this item (ENS1's rank, then the
+   gate on 3 draws). Whenever a fix publishes a rank or a threshold, check how many draws it rests on.
+3. Before calling another agent's number irreproducible, reproduce THEIR condition — scene, seeds, arm.
+
+### Item 32: aimed grooming — REGISTERED AND MEASURED, NOT YET REVIEWED OR JUDGED
+Commits **d19cfd1** (registration, verified byte-identical afterwards) and **b6dccd1** (measurement + one README
+bullet). File `experiments/groom.py`, ~50 s, exits 0. **Scope was deliberately narrow: NO game side** — no
+lab.py, sim.py or godot changes — because this project has twice been burned shipping before judging. The build
+is next run, after a reviewer and a judge have seen this.
+Verdicts on held-out seeds 7-9: **(a) PASS** somatotopy, BM_InOm one side gives that side's DNg84 213/214/213
+and the other 0/0/0, both ways — the quiet side is SILENT, not low. **(b) PASS** the touched part is decodable,
+four classes put four different channels on top (BM_Ant->DNg15 112, BM_InOm->DNge132 174, BM_Hau->DNge067 95,
+BM_Taste->DNge036 213), worst margin 55 Hz. **(c) PASS** Seeds' hierarchy, eye+antennal cuts ipsi DNg15 by
+82/92/94% while the eye channel moves +7.4 to +8.1% — and the CONTRALATERAL DNg15 RISES 47%, so the suppression
+is one-sided. **(d) FAIL as registered, NOT falsified** — the spike-matched control reads 103/99/82% against an
+85% bar, one seed missing by 12 spikes on a 70 Hz reading; over 13 draws it is 82.1-116.7%, mean 98.2, sd 10.9,
+so the bar sits at the 15th percentile of its own condition and 3 seeds cannot resolve it. Published as a bound:
+82-117% against the real arm's 6-18%, non-overlapping. **(e) PASS** specificity, busiest DN anywhere is DNg84 at
+38 Hz under the game's own sugar. **(f) PASS — THE NEGATIVE FINDING:** lab.TOUCH at 150 Hz leaves MDN at EXACTLY
+0 on every side and seed and the DNa02 difference at 31 Hz worst against TURN_HZ 60, so the game's "backing off
+an obstacle" is A RULE, NOT THE BRAIN. Best case (all 15 bristle types at once) gives MDN 10-16 Hz. **(g) added
+by the file**: five other bristle classes leave ipsi DNg15 at 84-165% (BM_Vib RAISES it).
+**Three corrections to the backlog entry, found by measuring it:** the census is **15 BM_\* types, 1,417 cells**,
+not 14/2,667 (2,667 is nearly the whole mechanosensory class, which includes Johnston's organ and the pharyngeal
+cells); the two-hop BM_InOm -> DNge132 -> MDN route is **+19 signed synapse-equivalents over 6 edges, not +299**,
+and holding DNge132 at 174 and 348 Hz with set_bias still leaves MDN at 0; and **(c)'s specificity is mostly
+POPULATION SIZE** — per presynaptic cell the eye bristles' path to CB0443 is +1.32 synapses against the antennal
+bristles' +15.22, so they win the total (+1,470 vs +624) by being 27x as many. A random 35 eye bristles suppress
+12% where 35 taste bristles suppress 5%, spreads overlapping. Where it lands is **CB0443** (2 cells, -228 onto
+left DNg15); silencing it takes the eye bristles from 11% to 65%. **CB0109, the backlog's gain-control cell,
+rescues nothing (19%)** despite -104 real synapses — an arm that could have gone either way.
+Known untestable, stated in the file: the VNC is not in v783, so (f) is "touch does not reach MDN or DNa02
+INSIDE THE BRAIN"; no published function for any of DNg15/g35/g84/g85/ge036/ge054/ge067/ge132, so they are
+readouts with no behaviour word attached; the two citations are quoted provenance (this machine is offline);
+and that FlyWire's BM_* types are the cells Eichler traced is matched by name and anatomy, not shown.
+Methods note worth keeping: **live_start zeroes a listed type's refractory period**, so a listed DNge132 reads
+297-301 Hz where the bristles drive it to 174, which alone moves the all-bristle MDN arm 13 -> 23 Hz against a
+30 Hz gate. The saturation arm uses set_bias instead, and no readout is in the live set.
+
+### Item 32 CLOSED — code 91 / sim 88 (rounds: 78/82, then 91/88)
+Fix commits **c98036b**, **1fc27d6**, then **21b8977** (this orchestrator's own pass on the residual both
+re-checks named). Registration block byte-identical to d19cfd1 throughout (md5
+db1204627601132a8c96e54507741b9d), verified by both reviewers at every round. Scope held: only
+experiments/groom.py and one Readme.md bullet; no lab.py, sim.py or godot changes.
+**THE SCIENTIFIC RESULT CHANGED IN THE FIX ROUND, and that is the value of the round.** Clause (c) was
+registered as "Seeds' suppression hierarchy, in the wiring" and PASSES its bar — but the judge's dose curve
+showed the effect is **POPULATION SIZE**, not a hierarchy: per cell onto CB0443 the eye bristles are **+1.32
+synapses against the antennal bristles' +15.22** and BM_Vib's +15.70, and they win the total (+1,470 vs +624)
+only by being **27x as many**. At matched cell count the eye subsets overlap the other classes' ranges instead
+of beating them. The registered title cannot move, so it stays in the block and the verdict prose now reads it
+as "a bigger bristle population suppresses a smaller one", with **Seeds neither confirmed nor refuted**.
+The owed control nobody had run: spike count was never the confound, **synapse count was** — the same eye cells
+at the CB0443-synapse-matched 63.7 Hz leave the channel at **21-47%** against 1-18% at 150 Hz, so matching on
+the mediating variable brings much of the channel back.
+**(d) INVERTS ON A HELD-OUT BLOCK** — 103/99/82% = FAIL on the registered seeds 7-9, 93/90/97% = PASS on 50-52,
+0/20 under the bar on 200-219. The bar did not move, the registered verdict stays FAIL, and what ships is the
+**26-draw bound 78.9-116.7%, mean 97.4, 3 of 26 under** — stated in the same breath as the verdict.
+**Two real bugs the reviewer caught, both of the silent kind:** clause (e) SAID it drove SAG and silently did
+not (`lab.SAG = 'AN_SMP_2'` is not in SENSOR_TYPES and `live_step` ignores unknown rate keys, so SAG read 0 Hz
+on every seed) — now in the live set with `run()` asserting every rate key reaches cells, and the guard was
+verified to fire on the original bug; and the count-matched arm drew its 35-cell subset ONCE
+(`default_rng(0)`), so its "the spreads overlap, the instrument cannot resolve it" was a one-draw fact — now 8
+draws at every size. SAG bit-identity was the riskiest claim and the judge verified it across 16 arms on two
+blocks: only (e) moves, because `run()`'s `p > 0` filter drops a zero-rate slot before the Poisson draw.
+**Verdicts, confirmed on the judge's fresh seeds 200-219:** (a) PASS somatotopy, (b) PASS four channels,
+(c) PASS the bar under a corrected name, (d) FAIL-as-registered and a coin flip, (e) PASS, **(f) PASS — THE
+NEGATIVE FINDING: lab.TOUCH leaves MDN at EXACTLY 0 on 20/20 fresh seeds, so the game's "backing off an
+obstacle" is a rule, not the brain** (and not a readout artefact: MDN is out of the live set, the null arm is
+0, and MDN does fire 8-16 Hz under all 15 bristle types) — (g) PASS.
+**The developer twice refused a wording this orchestrator relayed, and was right both times:** "the only class
+with no ipsilateral excitation onto DNg15" is false (BM_dPoOr is +0/+5, strictly less ipsi than BM_InOm's +10;
+BM_dOcci is +0/+0), and "most of the effect returns" overstated the synapse-matched arm (~25% recovers).
+**Corrections to the backlog proposal, all confirmed:** census is **15 BM_* types / 1,417 cells** (the
+proposal's 2,667 is nearly the whole mechanosensory class: BM_* 1,417 + JO-* 1,092 + TPMN1 63); the two-hop
+BM_InOm -> DNge132 -> MDN route is **+19 over 6 edges, not +299**, and BM_InOm -> MDN direct is +0; CB0109, the
+proposed gain-control cell, **rescues nothing (9-25%)** while **CB0443** (2 cells, -228 onto left DNg15) is
+where it lands (51-68% when silenced, against 6% intact).
+
+#### OPEN — the next run starts here
+1. **Item 32's game side is NOT built, deliberately.** The measurement is closed at 91/88; the build (a lab/sim
+   readout and the Godot side) is the next step, and it should ship (f) — the negative finding about the game's
+   own back-off rule — rather than quietly leave the rule unlabelled.
+2. **The dose curve still has no second block.** 21b8977 corrected its two false universals and labelled the
+   low half as within noise of zero, but the table itself is still computed on SEEDS=(7,8,9) only (groom.py's
+   `run(ANT, extra=...)` call under the dose-curve section). Running it over SEEDS+MORE and publishing bounds
+   is the one must-fix both re-checks left standing. Cheap and mechanical.
+3. Smaller nits from the re-checks, none blocking: "wipe" was reintroduced at groom.py's synapse-matched text
+   (object is "the channel", not a DN, so it does not trip the behaviour-word ban, but the claim that it had
+   been removed was false); `assert SAG in b.slices and run.__doc__` has a dead conjunct (`run.__doc__` is
+   always truthy); the "AN EARLIER DRAFT DREW ONCE, got X%" line prints the CURRENT rng's first draw and
+   attributes it to the earlier draft; BM_dOcci is named as an exception but `_g15` prints only 7 of 15 classes;
+   (f)'s all-BM MDN "10-16 Hz" reads 8-16 on fresh seeds; and |DNa02 L-R| "31 Hz" is a 3-seed max that reaches
+   33-38 elsewhere (nowhere near the 60 Hz gate).
+4. **Item 33 (food texture)**: registered, DO NOT SHIP — its veto is hair-triggered (20 Hz of labellar bristle
+   input already stops the mouth) and clause (d) is expected to FAIL.
+5. **Item 34**: the Codex P1 thread on experiments/aggression_loop.py — cut the return edge AFTER the
+   provocation, so the sweep tests MAINTENANCE of the up-state and not only entry into it.
+6. Items 8, 15, 16 still pending the user's decision since 2026-12-14.
+7. **PR #16 awaits the user and must not be merged.** It now carries item 31's review and fixes AND item 32.
+
+#### Run summary 2026-12-28 14:38 -> 2026-12-30 18:05 (session da2583)
+Branch auto/2026-12-28, PR https://github.com/NiloyBhattacharjee/flysim/pull/16, 13 commits, all pushed.
+**Item 31: code 52 -> 86, sim 58 -> 85. Item 32: registered, measured, code 91, sim 88.** The 5-hour token
+limit interrupted this run once (16:28 on 12-28, mid re-check) and it resumed on 12-30 from the journal.
+
+## Run 2026-12-30 17:44 (session e5360a) — a PUBLISHING RESCUE, no new science
+Gate: 17:44 OK (inside 10:00-17:59), no lock, lock taken at 17:44:52. **Past 17:30, so no new backlog item was
+started** — and none was needed, because reading the journal turned up a worse problem than an empty afternoon.
+
+### THE PROBLEM: ten commits were stranded on a branch whose PR was already merged
+**PR #16 was merged by the user at `c4e9351` on 2026-12-29 14:13.** The 12-28 run then carried on into 12-30 and
+pushed **ten more commits to `auto/2026-12-28`** between 14:12 and 17:44 today. A merged PR does not pick up later
+pushes, so none of them reached main:
+  - **ALL of item 32** — `experiments/groom.py`, 893 lines, closed at **code 91 / sim 88** (`d19cfd1`, `b6dccd1`,
+    `c98036b`, `1fc27d6`, `21b8977`) plus its README bullet;
+  - **item 31's final fix round `e64717a`** — the retraction, both endless-pile floors, GUT_BRAKE_HZ 60's own
+    13-draw row and the five stale 45-era sites — re-checked at **code 86 / sim 85**, i.e. the commit that *earned*
+    those scores was outside main;
+  - `8d43775`, `df64aa9`, `c9da978`, `3a78bb3` (journal).
+A whole day's reviewed, judged, scored work was invisible to main and to every future branch cut from it.
+
+### THE FIX
+Branch **auto/2026-12-30** cut from origin/main (4cba8fc), worktree `C:\Users\Niloy\flybrain-auto\wt-2026-12-30`,
+data hard-linked from the main checkout. `git merge --no-ff origin/auto/2026-12-28` -> **5532463, conflict-free**
+(main already contained c4e9351, so the later commits applied cleanly over the PR #16 merge).
+**PR https://github.com/NiloyBhattacharjee/flysim/pull/17** opened against main. Pushed.
+
+**Verified on the merged tree, not assumed:** `lab.py`, `sim.py` (15 missions, **score 2650, unmoved**),
+`vision.py`, `fastbrain.py` all exit 0; `PYTHONPATH=. python experiments/gut.py` and `experiments/groom.py` both
+exit 0 **with every assert passing**; `Readme.md`, `lab.py`, `sim.py`, `godot/main.gd`, `experiments/gut.py` and
+`experiments/groom.py` are all still CRLF. No code was changed by this run — the merge is the whole diff.
+
+### THE LESSON, and it is a process lesson worth more than the rescue
+**Pushing to a branch is not publishing; the PR has to be open.** Every previous run's habit was "commit, push,
+and update the PR body", which is exactly right while the PR is open and silently a no-op once it is merged. The
+12-28 run did everything right by its own checklist and still lost a day's work, because the user merged #16 at
+14:13 and the run resumed at 14:12 the next day without re-reading the PR's state.
+**The rule for every future run: before the first commit of a session, check whether the PR for the branch you
+are about to push to is still OPEN** (`gh pr list --repo NiloyBhattacharjee/flysim --head <branch> --state open`).
+If it is merged or closed, cut a new branch from origin/main and open a new PR — do not keep pushing.
+This is also why step 2's "open a PR as soon as the first item is complete" must be read as "and keep one open".
+
+#### OPEN — the next run starts here
+1. **The one must-fix both of item 32's re-checks left standing, still not done:** the dose curve in
+   `experiments/groom.py` is computed on `SEEDS=(7,8,9)` only (the `run(ANT, extra=...)` call under the dose-curve
+   section). `21b8977` corrected its two false universals and labelled the low half as within noise of zero, but
+   the table itself still rests on three seeds. Run it over `SEEDS+MORE` and publish bounds. Cheap and mechanical
+   — but it changes published numbers, so it needs the judge afterwards, which is why it was NOT started at 17:50.
+2. **Item 32's game side is NOT built, deliberately.** The measurement is closed at 91/88; the build (a lab/sim
+   readout and the Godot side) is the next real item, and it should ship **(f)** — the negative finding that the
+   game's own "backing off an obstacle" rule has no path through MDN or DNa02 — rather than quietly leave the rule
+   unlabelled. This is the biggest win available.
+3. Smaller item-32 nits from the re-checks, none blocking: "wipe" was reintroduced at groom.py's synapse-matched
+   text; `assert SAG in b.slices and run.__doc__` has a dead conjunct; the "AN EARLIER DRAFT DREW ONCE, got X%"
+   line prints the CURRENT rng's first draw and attributes it to the earlier draft; BM_dOcci is named as an
+   exception but `_g15` prints only 7 of 15 classes; (f)'s all-BM MDN "10-16 Hz" reads 8-16 on fresh seeds; and
+   |DNa02 L-R| "31 Hz" is a 3-seed max that reaches 33-38 elsewhere (nowhere near the 60 Hz gate).
+4. Item 31 nits still open: the strong gut form carries none of the quantisation caveat the weak form spends four
+   clauses on; `20 < min(APHM1) and max(APHM1) < 50` is a band drawn round three observed points; `tot['tail'] ==
+   20` drifts with lab.py but the "these drift" comment does not cover it; `sim.py`'s RecursionError replay does
+   not assert the exception TYPE and `'[' * 100000` is also malformed JSON, so an EOF-first parser passes it
+   vacuously; `server.py:53` `buf += data` is unbounded without a newline (pre-existing, same trust boundary).
+5. **Nothing arbitrates which Mind line speaks** when threat_line and gut_line both fire on a silent mouth. The
+   contradiction is gone (the gut side now says "THAT IS NOT WHAT STOPPED IT"), but the decision was never made.
+6. **Item 33 (food texture)**: registered, DO NOT SHIP — its veto is hair-triggered and clause (d) is expected
+   to FAIL. **Item 34**: the Codex P1 thread on `experiments/aggression_loop.py` — cut the return edge AFTER the
+   provocation, so the sweep tests MAINTENANCE of the up-state, not only entry into it.
+7. Items 8, 15, 16 still pending the user's decision since 2026-12-14.
+8. **The backlog has no unbuilt item above 32's game side.** A neuroscientist round is due once that ships.
+9. **PR #17 awaits the user and must not be merged by a run.**
+
+#### Run summary 2026-12-30 17:44 (session e5360a)
+Branch auto/2026-12-30, PR https://github.com/NiloyBhattacharjee/flysim/pull/17, merge commit 5532463 + journal,
+both pushed. **No new item, no new score — the deliverable is that item 32 (91/88) and item 31's final round
+(86/85) are now in front of the user instead of orphaned on a merged branch.** Everything green on the merged
+tree. Lock released at the end.

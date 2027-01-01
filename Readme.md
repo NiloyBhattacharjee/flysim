@@ -878,11 +878,19 @@ What is added on top, and labelled as such in the game:
   brake is GONE**: MN9 reads 64/64/66 Hz at 150 Hz of gut rather than 0/0/0, and the whole sweep is flat
   (55/72/54 at ENS 0 through 64/64/66 at 150). (4) Seeds are Poisson replicates of one brain, not three flies.
   **(5) THE BRAKE IS UNREACHABLE IN PLAY.** It is real in the sweep - clause (a) below passes 3/3 and MN9 reads
-  0/0/0 at 150 Hz of gut - but the sweep needs about 45 Hz of it, a crop of 0.548, and ONE PILE IS `FOOD_UNITS`
-  = 80 bites against `CROP_BITES` = 2 x `FOOD_UNITS`, so a whole pile eaten straight through reaches crop 0.5, 37.5 Hz.
-  With the decay it takes about 110 continuous bites - more than one pile - to reach 0.55. Over all eight shipped
-  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40 Hz), so it never once reaches the
-  dose that brakes and **is the cause of 0 of her stops**. THE GAP BETWEEN 0.5 AND 0.55 IS A CONSEQUENCE OF THAT
+  0/0/0 at 150 Hz of gut - but the sweep needs 60 Hz of it, a crop of 0.632, and ONE PILE IS `FOOD_UNITS`
+  = 80 bites against `CROP_BITES` = 2 x `FOOD_UNITS`, so a whole pile eaten straight through reaches crop 0.5,
+  37.5 Hz - and only **24.0 Hz in play**, because the crop decays on eating chunks too and a bite NETS
+  `1/CROP_BITES - CROP_EMPTY` = 1/200 of a crop, not 1/160. With that decay it takes about 127 continuous bites -
+  more than one pile - to reach 0.63. Over all eight shipped
+  scenes x 3 seeds x 1,200 chunks the fullest crop she ever gets to is 52% (40.4 Hz, the `learn` scene - and on
+  only ONE of its three seeds; on the other two she never ate), so it never once reaches the dose that brakes
+  and **is the cause of 0 of her stops**. HOW CLOSE IT COMES, since "unreachable" owes a margin, and WHICH FLOOR
+  YOU PUT THE FOOD ON DECIDES IT: an endless pile on `feast` reaches **crop 54.5% = 44.6 Hz**, the closest
+  anything gets - 15.4 Hz short, about 19 net bites, **26% under the gate**. The same endless pile on `roam`, an
+  EMPTY floor, peaks LOWER at 47.3% (33.5 Hz), because she sates in ~160 chunks and the crop then decays while
+  she is not biting - so the empty floor is NOT the worst case, and an earlier draft of this section published
+  its 33.5 Hz as though it were. The causal form fires in 0 chunks of either. THE GAP BETWEEN 0.5 AND 0.632 IS A CONSEQUENCE OF THAT
   ARBITRARY `CROP_BITES`, NOT A FACT ABOUT FLIES, and the fix was NOT to retune it: a constant moved to make a
   sentence land is a fitted claim.
   Everything after the ENS cells is wiring. ENS makes **0 direct synapses onto MN9** (948 cells one hop out, -759
@@ -905,21 +913,25 @@ What is added on top, and labelled as such in the game:
   **(c) FAIL as registered, not falsified, on one seed of one control:** four other sensory families at the same
   150 Hz beside the same sugar give aPhM1 (25 cells) 43/35/48, BM_Vib (37) 57/52/64, ORN_DM1 (68) 48/53/50 and
   JO-FV (166, not the 170 the registration said) 59/59/66, against a >= 40 bar; the falsifier was a drop below
-  FEED_HZ and no control draw in either seed block goes under it - 35 Hz is the lowest, in the judged block and
-  in the 13-draw aPhM1 block (35-54 Hz) alike. So it is not a spike count - but aPhM1, the SMALLEST control and
+  FEED_HZ and no control draw in either seed block goes under it - 35 Hz is the lowest. The 13-draw aPhM1 block
+  (35-54 Hz) is NOT an independent confirmation of that floor: it CONTAINS the three judged draws, so its
+  minimum is the same draw. So it is not a spike count - but aPhM1, the SMALLEST control and
   a pharyngeal one, costs MN9 **24-33% of its rate depending on the seed block** (33% on seeds 7-9, 24% on seeds
   10-19, 26% pooled; this README used to publish the 33% alone), and "nothing else touches the mouth" would be
   false. **(d) PASS:** with the gut at 150 Hz a looming shadow still gives DNp01 168/172/170 -> 173/169/170 and
   poison gives the bitter DN DNp42 32/30/33 -> 31/34/32. At the game's own bitter rate (98 Hz) the same pair reads
   12/9/12 -> 10/12/10, which misses the same 15% bar by three spikes on these three seeds - **but that is seed
   noise and this README used to publish it as a fact ("would FAIL")**: on seeds 10-19 the same pair reads
-  10/12/10/13/12/10/12/10/8/11 -> 11/11/10/12/12/8/11/9/10/12 and 7 of those 10 clear the bar. 15% of a 9-12 Hz
+  10/12/10/13/12/10/12/10/8/11 -> 11/11/10/12/12/8/11/9/10/12 and 8 of those 10 clear the bar
+  (only seeds 15 and 18 miss). 15% of a 9-12 Hz
   reading is one spike.
   The judged row is the 150 Hz one because the bar was written against a 150 Hz pilot.
   Also measured, none of it registered: the brake is not spread evenly - ENS5 alone (18 cells) gives 1/0/0,
-  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27**, the third-strongest and with one of its three seeds already
-  under FEED_HZ on its own - and the one this README's five-row subgroup list left out while publishing the
-  other four. ENS2 and ENS3, the two it did publish as weak, are the weak ones: they barely move MN9 at all
+  ENS4 (12) 12/24/19 and **ENS1 (10) 31/15/27** - the row this README's five-row subgroup list left out while
+  publishing the other four, and one of whose three seeds is already under FEED_HZ on its own. **This README
+  does not rank ENS1 against ENS4**: their means are 24.3 and 18.3 Hz, 6 Hz apart against a condition sd of
+  6.5, so which of the two brakes harder is inside the noise, and a review block run on fresh seeds put them
+  the other way round. Only ENS5 is clearly the strongest of the five. ENS2 and ENS3, the two it did publish as weak, are the weak ones: they barely move MN9 at all
   (53/59/58 and 63/69/58 against a 68/62/59 baseline). Silencing CB0219 + CB0022 rescues the meal where the brake is not
   saturated (ENS 45 Hz 6/27/24 -> 32/45/40, ENS 60 Hz 4/1/1 -> 10/24/28) but not at 150 Hz, where MN9 stays at
   0/0/0 without them. **The three-wiring control is uninformative by construction and is published as such:** the
@@ -929,17 +941,25 @@ What is added on top, and labelled as such in the game:
   gut also drives DNp65 and DNpe036 from 0 to about 100 Hz; neither has a published function and the ventral nerve
   cord is not in v783, so they are charted as readouts and nothing here says what they do.
   **In the game**, a 'gut (ENS)' chart row and a Mind line show it, and the line has TWO FORMS: over
-  `GUT_BRAKE_HZ` (45 Hz, the lowest rate in the sweep whose MN9 mean falls under FEED_HZ) it may say the gut shut
-  the mouth; under it, which is every chunk the shipped game can reach, it reports the crop and the rate and says
+  `GUT_BRAKE_HZ` (60 Hz, the lowest rate in the sweep that takes MN9 under FEED_HZ on EVERY draw) it may say the
+  gut shut the mouth; under it, which is every chunk the shipped game can reach, it reports the crop and the rate and says
   plainly that this is NOT what stopped her. It has to: `eat < FEED_HZ` is two MN9 cells over a 50 ms chunk, so
-  one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow, a bitter
-  taste and noise all produce. The dose in the game's own units (1 s from rest, beside its 106 Hz sugar, bites
+  one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow and noise
+  all produce. A bitter taste does too, but never where this line can see it: the gate it ships behind drops out
+  on poison, so the shipped string does not offer it as an alternative. The dose in the game's own units (1 s from rest, beside its 106 Hz sugar, bites
   taken BACK TO BACK with the decay ignored, so these overstate what the same bite count does in play): 20 bites
   = 2.3 Hz of gut and MN9 54/56/58, 40 bites 9.4 Hz and 57/55/60, 60 bites 21.1 Hz and 43/51/51, 80 bites (ONE
   WHOLE PILE) 37.5 Hz and 27/35/35, 100 bites 58.6 Hz and 4/4/4, 120 bites 84.4 Hz and 0/0/0. With the decay
   running during the meal, as it does in play, a bite is worth `1/CROP_BITES - CROP_EMPTY` = 1/200 of a crop, so
-  the same bite counts are 20 bites 1.5 Hz, 40 bites 6.0, one whole pile 24.0 and 110 bites 45.4 - the first
-  point over `GUT_BRAKE_HZ`. **That ladder is also not monotonic** - MN9's mean reads 63/56/57/48 over the first
+  the same bite counts are 20 bites 1.5 Hz, 40 bites 6.0, one whole pile 24.0, 110 bites 45.4 and **127 bites
+  60.5 - the first point over `GUT_BRAKE_HZ`**, which is more than one and a half piles. **`GUT_BRAKE_HZ` was 45 Hz and a review moved it to 60**, which is worth saying
+  plainly because it is the same error this section is full of corrections for. 45 was the lowest sweep rate
+  whose MN9 **mean** fell under FEED_HZ (6/27/24, mean 19) - and that mean does not survive this file's own
+  13-draw block of the identical condition, which reads 6-32 Hz, **mean 20.3, ABOVE FEED_HZ**. A mean that flips
+  with the seed block cannot gate a per-chunk sentence. 60 Hz (4/1/1) is under FEED_HZ on every draw and nowhere
+  near the bar, so the causal form is now HARDER to earn - the only direction a disputed threshold should move -
+  and the negative finding never depended on the choice, because the crop reaches neither. **That ladder is also
+  not monotonic** - MN9's mean reads 63/56/57/48 over the first
   four rungs - so it is a dose RANGE and not a dose-response curve; 1 Hz is one spike from two cells and the sd
   of these conditions is 6.5 Hz.
   Counted over all eight scenes x 3 seeds x 1,200 chunks of the real loop, as items 28-30 require: the line fires
@@ -1029,6 +1049,78 @@ What is added on top, and labelled as such in the game:
   33 with sugar and bitter, far below TURN_HZ 60): the wiring makes no retreat.
   What these DNs make the body do is unknown and the model has no nerve cord, so the game only shows DNp42 (a command
   row and a Mind line); there is no proboscis flinch, since bitter already keeps it folded.
+- **Aimed grooming: four head-bristle classes separate into four descending channels, and inside the brain -
+  which is all v783 contains - touch reaches neither MDN nor DNa02.** The ventral nerve cord is not in this
+  dataset, so what any descending neuron does to the legs cannot be read here at all, and nothing below says
+  it can. Seeds et al. 2014 (eLife 3:e02951) found the cleaning movements run in a fixed order because the
+  earlier ones suppress the later ones; Eichler et al. 2024 (eLife 12:RP87602) mapped the head's
+  mechanosensors at synaptic resolution **in FAFB, the same EM volume FlyWire segments** - that map and this
+  connectome are reconstructions of the same individual animal, which is provenance this project gets almost
+  nowhere else. In the wiring, four bristle classes reach a descending neuron in ONE synapse (ipsilateral /
+  contralateral, signed synapse-equivalents: BM_InOm -> DNg84 +2,763/+1, BM_Ant -> DNg15 +658/+1,075, BM_Hau
+  -> DNge067 +323/+157, BM_Taste -> DNge036 +1,586/+49), and at 150 Hz each class puts a different channel on
+  top - DNg15, **DNge132**, DNge067, DNge036, which is not the same list, because BM_InOm's busiest channel is
+  DNge132 and not the DNg84 its strongest single synapse goes to. **None of those DNs has a published
+  function** - they are readouts, like DNp32 and DNa11, and nothing in the game says what they do. The side is
+  kept where the wiring keeps it and NOT otherwise: eye bristles on the left give the left DNg84 213/214/213
+  Hz and the right 0/0/0, but antennal bristles on the left give the *contralateral* DNg15 113/112/112 against
+  68/74/67 on the near side, exactly as +658 ipsi / +1,075 contra predicts (`experiments/groom.py`, held-out
+  seeds 7-9, 1 s from rest, every figure below bounded over a second block of 10 and, for the one verdict that
+  inverts, a third of 13). **One registered clause failed as written and a second passed under the wrong
+  name; both are reported rather than reworded.** (d), the spike-matched control, reads 103/99/82% of the
+  undisturbed antennal channel against an 85% bar and **fails as registered** - but on held-out seeds 50-52
+  the same arm under the same rule reads 93/90/97% and passes, so the verdict is a coin flip at the bar and
+  what ships is the 26-draw bound, 79-117% (3 of 26 under it). The bar was not moved. (c) passed its bar -
+  adding eye bristles to antennal drive cuts the antennal channel *on that side* by 82-99% over 13 draws -
+  but **it is not Seeds' hierarchy, it is population size**, and the file's own dose curve rules the other
+  reading out: 8 random eye-bristle subsets at each size, read on all 13 seeds, **the per-draw means taken
+  within each seed block and every entry the bound over all of them** - cut -2..+10% of the channel at 5 cells,
+  -3..+10% at 6, -1..+9% at 18, +1..+15% at 27, +4..+20% at 35, +20..+33% at 72, +29..+38% at 100, +56..+75% at
+  200, +86..+95% at 400 and +89..+95% at all 555 (that last is **one draw - the whole population, read on each
+  block** - not a spread over subsets; there is only one way to take all 555). **The shape is what reproduces:
+  a floor, then a rise in N.** A bound over 8 draws is **not a confidence interval** - the subsets are
+  independent but the readings share a seed block and a denominator, so a tight bound says "which cells you
+  pick barely matters", never "the cut is real". So the five matched counts - and the two sizes the 400-vs-555
+  claim rests on - are replicated on **fresh subsets, a third block of 13 seeds and their own denominator**,
+  held out on all three axes at once, and that replication **retracted this README's
+  own last correction.** "The sub-72 values each flip sign on a fresh block, so the whole low half is within
+  noise of zero" was itself a 3-seed reading - but the fix only reaches **as far as 27**: from 27 cells up
+  every bound is wholly above zero on every block and on fresh subsets, so the cut there is a **small real
+  cut**, while at 18 it is -1..+9% and reaches zero as soon as the subsets are redrawn, and 5-6 is nothing.
+  "400 already does what all 555 do" stays retracted the other way round, but **the published bound does not
+  separate them and that is said first**: at this resolution 400 is +86..+95% and 555 is +89..+95%, which
+  overlap almost completely, and 555's width is not subset variation at all - there is one way to take the
+  whole population, so it is block-to-block noise on a single draw. The separation rests on **three readings
+  out of four, of which two are independent** - the pooled 13 *contains* the 10-seed sub-block, so those are
+  one family and not two votes - each with both sides averaged the same way: pooled over 13 seeds 400 +87..+91% against 555
+  +94%, on the 10-seed sub-block +86..+90% against +95%, and on fresh subsets × seeds 50-62 +86..+91% against
+  +94%. The fourth, the 3-seed sub-block, does **not** separate them (400 +89..+95% against 555's +89%), and a
+  draw-mean over 3 seeds carries about twice the sampling error of one over 10 - so what the claim is kept on
+  is **two independent agreements and one dissent from the smallest block**, and not on the bound. Also worth reading off the table: the **width** of these bounds is
+  mostly seed block and not subset choice (at 35 cells the 3-seed draw-means give +6..+20% where the 10-seed
+  ones give +4.4..+10.9%, so the top of the published +4..+20% comes from the smallest block). At each cell
+  count one of the five other classes actually has, a matched eye subset **overlaps** that class's own range
+  rather than beating it at the four classes that *cut* the channel - BM_Vib *raises* it by half as much
+  again, so a matched eye subset is of course below it and that comparison carries nothing. Read like for
+  like, against the class's own 13-seed mean, the eye draws sit above it 8 of 8 times for BM_Hau, 3 of 8 for
+  BM_vOcci_vPoOr and 0 of 8 for the other three - and above means the eye subset suppresses **less**, so the
+  population-size reading is strengthened either way. Drive
+  the same 555 cells at 63.7 Hz - the rate at which they lay BM_Ant's own +624
+  synapse-equivalents of drive onto CB0443, the inhibitory cell the suppression lands on - and the channel comes back to 21-47%
+  instead of the 1-18% over 13 draws that the full 555 leave. Per cell their path to CB0443 is +1.32 synapses against the antennal bristles' +15.22;
+  they win the total (+1,470 to +624) only by being 27 times as many. **Seeds' hierarchy is neither confirmed
+  nor refuted here**: it motivated the clause and is not the result of it. The one-sidedness is two mechanisms
+  and not one - the near DNg15 is inhibited through CB0443 while **the far one is directly excited**
+  (BM_InOm -> DNg15 is +10 ipsilateral and +1,045 contralateral, the only class with a thousand synapses onto
+  DNg15 and effectively none of them near-side), which is why the contralateral channel *rises* 40-50% and
+  why BM_Vib (+523/+882 onto DNg15) raises it instead of cutting it. **And the negative finding: the game's
+  "backing off an obstacle" is a rule, not the brain.** `lab.TOUCH` at 150 Hz, either side or both, leaves
+  MDN at exactly 0 Hz and the DNa02 left-right difference at 31 Hz at worst against gates of 30 and 60; all
+  15 bristle types at once reach MDN 10-16 Hz over 13 draws; and the two-hop route through DNge132 is +19
+  synapses over 6 edges and carries nothing even with DNge132 held at twice the rate the bristles drive it
+  to. The rule reads the bristles' *own* rate (`touch_hz >= TOUCH_HZ`), which is a real measured sensory
+  rate, so what is scripted is the step from afferent to action. Again: that is touch not reaching MDN or
+  DNa02 **inside the brain**, and says nothing about a real fly's cord.
 - **Salt both ways.** Real flies eat low salt and refuse high salt: low salt excites sweet GRNs (Gr64f, plus weak
   IR94e), high salt also excites bitter (Gr66a) and Ppk23-glut GRNs, the VGlut+ taste cells, and switching Ppk23-glut
   on cuts feeding in salt-fed flies (Jaeger et al. 2018, eLife 7:e37167,

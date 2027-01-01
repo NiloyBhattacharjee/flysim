@@ -298,16 +298,21 @@ ENS = ['ENS1', 'ENS2', 'ENS3', 'ENS4', 'ENS5']
 # The rate is GUT_HZ x crop SQUARED: what a stretch receptor reports is distension, and a crop with a little in it
 # is not distended. CROP_BITES, CROP_EMPTY and the square are UNANCHORED CALIBRATION CHOICES - rules, not wiring,
 # and no measurement in the paper or the connectome sets any of them. What they fix is how much solid eating it
-# takes to put MN9 under FEED_HZ (about 110 continuous bites with the decay, crop ~0.55, ENS ~GUT_BRAKE_HZ) and how
+# takes to put MN9 under FEED_HZ (about 127 continuous bites with the decay, crop ~0.63, ENS ~GUT_BRAKE_HZ) and how
 # fast she can keep eating after that (CROP_EMPTY x CROP_BITES = 0.2 bites a chunk).
 GUT_HZ, CROP_BITES, CROP_EMPTY = STIM_HZ, 2 * FOOD_UNITS, 1 / 800
 # AND THAT CHOICE PUTS THE BRAKE OUT OF REACH OF THE SHIPPED GAME. One pile is FOOD_UNITS bites and CROP_BITES is
 # twice that, so eating a whole pile straight through tops out at crop 0.5, which is GUT_HZ x 0.25 = 37.5 Hz -
-# under the GUT_BRAKE_HZ the sweep needs. The gap between 0.5 and ~0.55 is a consequence of CROP_BITES, not a fact
-# about flies. GUT_BRAKE_HZ itself is measured, not chosen: it is the lowest rate in experiments/gut.py's sweep
-# whose MN9 mean falls under FEED_HZ (ENS 30 Hz -> 39/45/42, ENS 45 -> 6/27/24, mean 19). Under it gut_line still
-# REPORTS the gut but may not say the gut stopped her, and over the shipped scenes it never gets over it.
-GUT_BRAKE_HZ = 45.0
+# and only 24.0 Hz in play, because the crop decays on eating chunks too, so a bite NETS 1/CROP_BITES - CROP_EMPTY
+# = 1/200. Either way it is under the GUT_BRAKE_HZ the sweep needs. The gap between 0.5 and ~0.63 is a consequence
+# of CROP_BITES, not a fact about flies. GUT_BRAKE_HZ is measured, not chosen - but WHICH measurement matters, and
+# this was 45.0 until a review caught that: 45 was the lowest sweep rate whose MN9 MEAN fell under FEED_HZ
+# (6/27/24, mean 19), and that mean DOES NOT SURVIVE experiments/gut.py's own 13-draw block of the same condition,
+# which reads 6-32 Hz, mean 20.3 - ABOVE FEED_HZ. A mean that flips with the seed block cannot gate a per-chunk
+# sentence. 60 is the lowest rate under FEED_HZ on EVERY draw (4/1/1, and far from the bar rather than straddling
+# it), so the causal form is harder to earn, which is the only direction a disputed threshold should move.
+# Under it gut_line still REPORTS the gut but may not say the gut stopped her; over the shipped scenes, never.
+GUT_BRAKE_HZ = 60.0
 SENSOR_TYPES += ENS                     # the gut is a sense: live_start has to wire it like any other receptor
 # ...AND THAT IS AN IMPORT-TIME GLOBAL THAT RESHUFFLES FIGURES REPO-WIDE: live_start's target array decides the
 # Poisson draw order, so adding a type moves every per-build number downstream (it is why sim.py's MBON band was
@@ -1412,12 +1417,15 @@ def gut_line(crop, gut_hz, eat):
     wiring says stop" whenever the crop held anything at all, and THAT WAS NOT MEASURED: over the eight shipped
     scenes the gut never gets near the dose that brakes, so the line was reporting a true gut state and
     attributing a stop to it that it had not caused. Above GUT_BRAKE_HZ - the lowest rate in experiments/gut.py's
-    sweep whose MN9 mean falls under FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
+    sweep that takes MN9 under FEED_HZ on EVERY draw, not the lowest whose MEAN does, which is how it came to be
+    45 until a review found that mean is 20.3 over 13 draws and so ABOVE FEED_HZ - the causal form ships. Below it the line REPORTS the crop and the
     rate and says plainly that this is not what shut the mouth. `eat < FEED_HZ` is two MN9 cells over a 50 ms
-    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow,
-    a bitter taste and plain noise all produce (see threat_line, which documents the same quantisation).
+    chunk, so one spike already reads FEED_HZ and "under it" means EXACTLY ZERO SPIKES, which satiety, a shadow
+    and plain noise all produce (see threat_line, which documents the same quantisation). A bitter taste does
+    too, but never where this line can see it: the gate it ships behind drops out on poison.
     THE STRONG FORM IS UNREACHABLE AS SHIPPED and gut.py counts it: one pile is FOOD_UNITS bites against
-    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37 Hz. That gap is a
+    CROP_BITES = 2 x FOOD_UNITS, so a whole pile eaten straight through is crop 0.5 and 37.5 Hz - and 24.0 Hz
+    in play, where the crop decays on eating chunks too and a bite nets 1/200 of a crop rather than 1/160. That gap is a
     consequence of CROP_BITES, an unanchored calibration choice, and not a fact about flies.
     THE REST OF THE CAVEATS SHIP IN THE STRING TOO. Crop fullness -> an ENS rate is a LABELLED RULE this project
     invents (see ENS); matching FlyWire's enteric group to the posterior enteric neurons Olds & Xu 2014 recorded
@@ -1438,11 +1446,88 @@ def gut_line(crop, gut_hz, eat):
                 f'hops away.{caveat}')
     return (f'{head}. THAT IS NOT WHAT STOPPED IT: this brain needs about {GUT_BRAKE_HZ:.0f} Hz of gut before '
             f'its feeding motor neuron falls under the {FEED_HZ:.0f} it needs to bite, and one whole pile of '
-            f'food eaten straight through only reaches {GUT_HZ * (FOOD_UNITS / CROP_BITES) ** 2:.0f} Hz. Its '
+            f'food eaten straight through only reaches '
+            f'{GUT_HZ * (FOOD_UNITS * (1 / CROP_BITES - CROP_EMPTY)) ** 2:.1f} Hz - the crop empties while it '
+            f'eats, so a bite nets 1/{round(1 / (1 / CROP_BITES - CROP_EMPTY))} of one. Its '
             f'mouth is shut for some other reason - the busier of its two MN9 cells managed '
             f'{eat * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, and one alone would already read '
-            f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow, a bitter '
-            f'taste and plain noise all do that.{caveat}')
+            f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow and plain '
+            f'noise all do that (not a bitter taste: this line is not shown on poison).{caveat}')
+
+
+def touch_line(touch_hz, mdn, turn):
+    """What the screen says when its head bristles are over TOUCH_HZ and the game backs it off. '' = say nothing.
+
+    BOTH NUMBERS THIS LINE LEADS WITH ARE THE RULE, AND THE LINE HAS TO SAY SO. An earlier version called the
+    afferent half "real: read off the wiring". IT IS NOT - though it IS a measurement, of the driven cell's
+    own spiking; what it contains no trace of is wiring. `touch_hz` is lab.STIM_HZ driven into the bristle
+    cells by World.senses() and read straight back out - brain.type_rate, the busiest cell in a CHUNK_MS
+    window, which is what lifts a 150 Hz drive to a 260 Hz reading. THE RECIPE, because the ranges below are
+    only checkable with it: FastBrain(seed=1, fix_smell=True, wiring='il3LN6'), live_start over SENSOR_TYPES +
+    the 15 BM_* + heat + LPLC2 + SAG (groom.py's own live set), all four TOUCH types at STIM_HZ on both sides,
+    seeds 300-319, each TOUCH type read with type_rate and the 20 x 4 readings pooled. Against that, with
+    EVERY SYNAPSE IN THE CONNECTOME cut to zero: 140-380 Hz normally and 140-380 Hz cut at 50 ms, 160-250 both
+    ways at 200 ms, 150-195 both ways at 1 s, MAX |DIFFERENCE| 0.00 Hz AT ALL THREE. That last figure is the
+    load-bearing one and it does not move with the recipe; the ranges do (five seeds instead of twenty gave
+    200-320 / 165-230 / 158-193). groom.py:30-32 says the rest outright - everything DOWNSTREAM of the
+    bristles is wiring, and the bristle rate is the one quantity that is not downstream of them. threat_line's
+    docstring records this project making and fixing the same mistake; do not make it a third time.
+
+    SO THE ONLY THING THE CONNECTOME CONTRIBUTES HERE IS THE NEGATIVE, and it is strong. experiments/groom.py
+    clause (f), registered with its falsifier before anything was measured, and it passed. Re-measured here on
+    seeds 300-319, 400-419 and 500-519, all held out from that file: lab.TOUCH at STIM_HZ on the left, on the
+    right and on both leaves MDN at EXACTLY 0 Hz in 180 of 180 readings (189 of 189 with groom's own three
+    seeds), and the DNa02 left-right difference has not passed 36 Hz on any of the three blocks (worst per
+    block 36, 34, 35) against TURN_HZ. The best case touch can have - all 15 BM_* types at once, which this
+    game cannot produce - reads 9-15 Hz on the first block, 8-16 on the second and 10-17 on the third.
+
+    EVERY FIGURE IN THE STRING IS A ONE-SIDED BOUND, AND THAT IS THE WHOLE LESSON OF THIS FUNCTION'S HISTORY.
+    The first version shipped three block maxima as absolute bounds: 31 Hz (3 seeds) became 36 on a wider
+    block, and the all-15 range has now moved THREE TIMES - 10-16 over groom's 13 draws, 9-15, 8-16, 10-17.
+    Pooling blocks into a range does not stabilise a range; only the upper side was ever the claim, and the
+    conclusion never moved because the gates are 60 and 30. So both ship as "has not passed N on any block
+    tried", with the scope in the PLAYER'S string and not only here, and never as a maximum or a range.
+
+    WHAT ELSE IS IN THERE: the two-hop route the original proposal pointed at is +19 synapse-equivalents over 6
+    edges, not the +299 it reported, and holding DNge132 at twice the rate the bristles drive it to still
+    leaves MDN at 0. Plenty of descending cells DO answer this touch - 15 types over 75 Hz, topped by DNg15
+    171, DNg35 162, DNg84 158, DNge054 119, DNg81 109 Hz (seeds 300-319, busiest-cell read) - so "touch
+    reaches no descending neuron" would be false and the line does not say it. None of those cells is given a
+    behaviour, here or anywhere in this project, because none of them has a published function: that is a
+    statement about what is NOT known and it is the only kind allowed about a DNg*/DNge*.
+    THE CENSUS IS ON super_class == 'descending', WHICH IS WHAT THE PLAYER'S WORD "DESCENDING" MEANS: 472
+    types, 1,299 cells. Do NOT use `startswith('DN')` on the type labels, which an earlier draft did and got
+    473 / 1,312: that set sweeps in four CIRCADIAN CLOCK types - DN1-l, DN1a, DN1pA, DN1pB, 18 cells, and
+    DN1a is this game's own wake vote (sim.py COMMANDS, 'clock DN1a') - while EXCLUDING MDN, the very cell the
+    sentence is about. (1,301 vs 1,299 is a third reading: two types are mixed, DNge102 4 cells/3 descending
+    and DNg36_a 4/3, so counting whole types gives two cells more. The strict count ships.) A CENSUS IS
+    STRUCTURAL: it does not depend on seeds or window, so a difference in one is a filter difference and never
+    a sampling one - the earlier draft's excuse that "those are the seeds it ran" was not a reason.
+
+    WHAT WOULD CHANGE THE VERDICT: MDN reaching CMD_HZ, or the DNa02 difference reaching TURN_HZ, under the
+    game's own touch set in any seed - groom.py's registered falsifier, and then the back-off would be in the
+    wiring after all. The bigger one is outside this dataset: v783 HAS NO VENTRAL NERVE CORD, so this is touch
+    not reaching MDN or DNa02 INSIDE THE BRAIN and it says nothing about a real fly's legs. The two live rates
+    the line prints are means over each type's cells, which is what the chart shows and NOT the busiest-cell
+    statistic the 0 Hz above is - the line says which is which, because mixing them silently is how a
+    cross-reference starts lying."""
+    if touch_hz < TOUCH_HZ:
+        return ''
+    return (f'Its head bristles read {touch_hz:.0f} Hz, and that number contains no wiring: it is this '
+            f'game\'s own {STIM_HZ} Hz drive echoing back out of the {len(TOUCH)} bristle types, and cutting '
+            f'every synapse in the connectome leaves it unchanged to 0.00 Hz. THE BACKING OFF IS A RULE TOO - '
+            f'one step, bristles at or over {TOUCH_HZ:.0f} Hz -> reverse. Both numbers above are the rule; '
+            f'the connectome\'s contribution is the negative. Drive that touch set at '
+            f'{STIM_HZ} Hz, left, right or both, and its backward-walking neurons (MDN) sit at EXACTLY 0 Hz in '
+            f'189 of 189 readings on four blocks of seeds, while the left-right difference between its '
+            f'steering cells (DNa02) has not passed 36 Hz on any block tried, against the {TURN_HZ:.0f} Hz it '
+            f'takes to count as a turn; and all 15 head-bristle types at once - more touch than this game can '
+            f'make - have not taken MDN past 17 Hz, against the {CMD_HZ:.0f} Hz it needs to walk backward. That '
+            f'is touch not reaching those two cells INSIDE THE BRAIN: this connectome stops at the neck and '
+            f'says nothing about a real fly\'s legs. Plenty of descending neurons DO answer the touch - 15 '
+            f'types over 75 Hz - and not one of them has a published function. Live this instant: MDN '
+            f'{mdn:.0f} Hz, DNa02 left-minus-right {turn:+.0f} Hz (cell means, as the chart reads them; the '
+            f'0 Hz above is a busiest-cell figure). experiments/groom.py clause (f).')
 
 
 class LabScreen(Screen):
@@ -1630,8 +1715,13 @@ class LabScreen(Screen):
             lines.append(f'[{RED}]The bitter taste cancels the urge to eat.[/]')
         if threat:
             lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
-        # the gut. NOT "the gut shut the mouth" - gut_line decides that from the dose and says so either way, and
-        # returns '' while the rate it would print rounds to 0 Hz, instead of reporting the whole decay tail.
+        # ARBITRATION (sim.py's explain() carries the same rule; touch_line lives there, not here). A first
+        # version made this an elif, so a shadow suppressed the gut. THAT WAS WRONG: in the overlap both lines
+        # are in their NEGATIVE branches - threat_line says the mouth is silent but the shadow is not yet why,
+        # gut_line under GUT_BRAKE_HZ says the gut is not what shut it - two complementary ELIMINATIONS, neither
+        # claiming a cause, and the gut one is the more useful of the two because a full crop is the cause a
+        # player assumes. The collision is routine in the 'threat' scene, not a corner case. So: both speak.
+        # gut_line also returns '' while the rate it would print rounds to 0 Hz, instead of reporting the tail.
         if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
             lines.append(f'[{AMBER}]{g}[/]')
         if self.joy >= 0.2:
@@ -1788,6 +1878,17 @@ def check():
     before = w.heading
     w.react(0, 0, touch_hz=150)
     assert w.doing == 'backing off an obstacle' and w.heading != before, 'touch neurons firing -> back off and turn'
+    # ...and the screen has to SAY that BOTH halves are the rule, not just the back-off (touch_line, groom (f)).
+    # Every phrase below is pinned in a form that can actually fail: TOUCH_HZ == CMD_HZ == 30 and
+    # ESCAPE_HZ == TURN_HZ == 60, so a bare f'{CMD_HZ:.0f} Hz' is already in the string from the rule clause
+    # and pins nothing - the gate figures are matched with the words that make them unambiguous.
+    bumped = touch_line(STIM_HZ, 0.0, 0.0)
+    assert 'contains no wiring' in bumped and 'BACKING OFF IS A RULE TOO' in bumped \
+        and 'INSIDE THE BRAIN' in bumped and f'{CMD_HZ:.0f} Hz it needs to walk backward' in bumped \
+        and f'{TURN_HZ:.0f} Hz it takes to count as a turn' in bumped \
+        and touch_line(TOUCH_HZ - 1, 0.0, 0.0) == '' and touch_line(TOUCH_HZ, 0.0, 0.0), \
+        'on a bump touch_line calls BOTH halves the rule and names the gates and the missing cord; under '\
+        'TOUCH_HZ it says nothing, and TOUCH_HZ itself speaks'
     w.reset()
     fx, fy = w.fly
     w.place(fx + 1, fy, 'bitter')
@@ -2051,6 +2152,11 @@ def check():
     assert w.crop == 1 / CROP_BITES, (w.crop, 'a bite fills the crop')
     w.react(eat_hz=0, run_hz=0)
     assert abs(w.crop - (1 / CROP_BITES - CROP_EMPTY)) < 1e-12, (w.crop, 'and it empties a chunk at a time')
+    w.crop = 0.5                                          # biting from a crop that is NOT empty: at 0 the decay
+    w.react(eat_hz=80, run_hz=0)                          # is clamped away and this rule cannot be seen at all
+    assert abs(w.crop - (0.5 + 1 / CROP_BITES - CROP_EMPTY)) < 1e-12, \
+        (w.crop, 'the decay runs on eating chunks too, so a bite NETS 1/200 - which is what "about 127 '
+                 'continuous bites" and the in-play 24.0 Hz for one pile both rest on')
     w.crop = FOOD_UNITS / CROP_BITES                       # one whole pile eaten straight through: the game's most
     assert w.gut_hz() == GUT_HZ / 4 < GUT_BRAKE_HZ, (w.gut_hz(), 'half a crop is a QUARTER of GUT_HZ (squared), '
                                                                  'and a whole pile cannot reach the braking dose')
