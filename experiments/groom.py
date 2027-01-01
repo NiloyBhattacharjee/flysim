@@ -235,7 +235,8 @@ from lab import SENSOR_TYPES, TOUCH, STIM_HZ, TEMP_TYPES, World, CMD_HZ, TURN_HZ
 
 SEEDS = (7, 8, 9)                       # HELD OUT: my pilot used 1-3, the brief's used its own
 MORE = tuple(range(10, 20))             # the second block, for every verdict that lands near its bar
-THIRD = tuple(range(50, 63))            # a THIRD block, for (d) alone: its verdict inverts on it
+THIRD = tuple(range(50, 63))            # a THIRD block: (d)'s verdict inverts on it, and the dose curve's
+                                        # held-out replication is read on it at seven of its ten sizes
 MS = 1000                               # 1 s per read from rest
 HI = float(STIM_HZ)                     # the game's full-strength rule, 150 Hz
 BAR_E = 45.0                            # clause (e)'s bar
@@ -765,17 +766,19 @@ print(f'    THE SUPPRESSION IS GRADED IN THE NUMBER OF EYE BRISTLES AND THE ONE-
       f'{_dose[-2][0]:+.0f}..{_dose[-2][1]:+.0f}% and\n    {NS[-1]} is {_dose[-1][0]:+.0f}..'
       f'{_dose[-1][1]:+.0f}%, which overlap almost completely, and {NS[-1]}\'s is not a spread over subsets '
       f'at all - there is\n    ONE way to take the whole population, so its width is block-to-block noise on '
-      f'a single draw. THE SEPARATION RESTS ON THREE READINGS\n    OUT OF FOUR, each with both sides '
-      f'averaged the same way: pooled over {len(DOSE)} seeds, '
+      f'a single draw. THE SEPARATION RESTS ON THREE READINGS OUT OF FOUR,\n    OF WHICH TWO ARE '
+      f'INDEPENDENT - the pooled {len(DOSE)} CONTAINS the {len(MORE)}-seed sub-block, so they are the same '
+      f'family and not two votes. Each has both\n    sides averaged the same way: '
       + ' / '.join(f'{NS[-2]} {100 * (1 - a[NS[-2]].max()):+.0f}..{100 * (1 - a[NS[-2]].min()):+.0f}% vs '
                    f'{NS[-1]} {100 * (1 - a[NS[-1]].mean()):+.0f}% ({k})' for k, a in _sep)
       + f'.\n    THE FOURTH, the {len(SEEDS)}-seed sub-block, does NOT separate them ({NS[-2]} '
       f'{100 * (1 - sub_blk[NS[-2]][BLK[0][0]].max()):+.0f}..'
       f'{100 * (1 - sub_blk[NS[-2]][BLK[0][0]].min()):+.0f}% against {NS[-1]}\'s '
       f'{100 * (1 - sub_blk[NS[-1]][BLK[0][0]][0]):+.0f}%), and a draw-mean\n    over {len(SEEDS)} seeds '
-      f'carries about twice the sampling error of one over {len(MORE)}. Three agree, one does not, and the '
-      f'one that does not is the\n    smallest block: the claim is kept on that and not on the bound. SO '
-      f'THE '
+      f'carries about twice the sampling error of one over {len(MORE)}. So: the {SEEDS[0]}-{MORE[-1]} family '
+      f'agrees with itself except in its\n    smallest sub-block, and the held-out {THIRD[0]}-{THIRD[-1]} '
+      f'block agrees independently. TWO INDEPENDENT AGREEMENTS AND ONE DISSENT FROM THE\n    SMALLEST BLOCK '
+      f'is what the claim is kept on, and not the bound. SO THE '
       f'{100 * c_sup.mean():.0f}% CUT IS POPULATION SIZE. "Seeds\' hierarchy is in this wiring" is NOT what '
       f'was\n    measured. "The eye bristles outnumber the LARGEST other head-bristle class '
       f'{nside("BM_InOm", "left") / _m:.0f} to 1 and the smallest '

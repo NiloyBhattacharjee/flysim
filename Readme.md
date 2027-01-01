@@ -1091,11 +1091,12 @@ What is added on top, and labelled as such in the game:
   separate them and that is said first**: at this resolution 400 is +86..+95% and 555 is +89..+95%, which
   overlap almost completely, and 555's width is not subset variation at all - there is one way to take the
   whole population, so it is block-to-block noise on a single draw. The separation rests on **three readings
-  out of four**, each with both sides averaged the same way: pooled over 13 seeds 400 +87..+91% against 555
+  out of four, of which two are independent** - the pooled 13 *contains* the 10-seed sub-block, so those are
+  one family and not two votes - each with both sides averaged the same way: pooled over 13 seeds 400 +87..+91% against 555
   +94%, on the 10-seed sub-block +86..+90% against +95%, and on fresh subsets × seeds 50-62 +86..+91% against
   +94%. The fourth, the 3-seed sub-block, does **not** separate them (400 +89..+95% against 555's +89%), and a
-  draw-mean over 3 seeds carries about twice the sampling error of one over 10 - so the claim is kept on the
-  three that agree and not on the bound. Also worth reading off the table: the **width** of these bounds is
+  draw-mean over 3 seeds carries about twice the sampling error of one over 10 - so what the claim is kept on
+  is **two independent agreements and one dissent from the smallest block**, and not on the bound. Also worth reading off the table: the **width** of these bounds is
   mostly seed block and not subset choice (at 35 cells the 3-seed draw-means give +6..+20% where the 10-seed
   ones give +4.4..+10.9%, so the top of the published +4..+20% comes from the smallest block). At each cell
   count one of the five other classes actually has, a matched eye subset **overlaps** that class's own range
