@@ -369,6 +369,8 @@ func arm(from: Vector3, to: Vector3) -> Vector3:
         var hit = b.intersects_ray(from, dir)
         if hit != null:
             t = minf(t, from.distance_to(hit))
+    if t >= dist:
+        return to
     return from + dir * maxf(t - 0.02 * room_s, minf(dist, 2.0))
 
 
