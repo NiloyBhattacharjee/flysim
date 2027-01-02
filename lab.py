@@ -1524,13 +1524,22 @@ def laced_line(tastes, hunger, eat, biting):
     exactly the wrong reading. So it says nothing there. WHAT IS NOT MEASURED: the quoted curve is sugar and
     poison, and salt, yeast or brine beside poison were never driven, which is why the string names sugar
     wherever it quotes a number.
+    WATER IS EXCLUDED FROM THAT HALF OF THE GATE FOR A DIFFERENT REASON, AND `biting` OVERRIDES IT. On water
+    beside poison her mouth is near silent whether or not the poison is there - experiments/thirst.py puts MN9
+    at 9 Hz with bitter added, and water alone only reaches it above about 190 Hz of input - so the QUIET form
+    would be blaming the brake for a silence satiety already explains. But she CAN still take the poison in
+    that state: `'bitter' in tastes` and food_here use the same `here(p)` predicate over the same nine cells, so
+    whenever bitter is in contact there IS a bitter pile in food_here, and the poison-first rule makes it
+    food_here[0] - therefore `biting` with poison in reach means she is biting THE POISON, always. Without the
+    `biting or` that would have been a poison bite with no line at all, which is the one outcome this whole
+    item exists to prevent. check() pins the invariant rather than leaving it to be re-derived.
 
     WHICH PILE SHE BITES IS A RULE AND THE STRING SAYS SO. Nothing in v783 aims a proboscis, so react() takes
     the poison first among what is in reach; preferring the safe pile would have been the same veto wearing a
     different hat. Nothing in this game models being poisoned either: a bite of laced food fills her crop like
     any other bite, and the line says that rather than letting a player infer a consequence that is not there.
     """
-    if 'bitter' not in tastes or not set(tastes) - {'bitter', 'water'}:
+    if 'bitter' not in tastes or not (biting or set(tastes) - {'bitter', 'water'}):
         return ''
     curve = ('about 9% / 28% / 61% of 50 ms steps carry a bite at hunger 0.70 / 0.85 / 1.00 against 99% on '
              'clean sugar, and the worst starving seed still bit in 48% of steps where the best 0.70 seed '
@@ -2325,7 +2334,16 @@ def check():
         'POISON ALONE SAYS NOTHING: 0 bites in 64 seeded runs of the loop with MN9 over the bar in 0.00% of '\
         'chunks, so there is no brake there to report and a line would invite the wrong reading (laced_loop.py)'
     w.place(fx + 1, fy, 'water')
-    assert laced_line(w.contact(), w.hunger, 0.0, False) == '', 'nor with only water beside it: a sip is not a bite'
+    assert laced_line(w.contact(), w.hunger, 0.0, False) == '', \
+        'nor with only water beside it: on water her mouth is near silent whether the poison is there or not '\
+        '(thirst.py, MN9 9 Hz), so the quiet form would blame the brake for a silence satiety explains'
+    w.react(eat_hz=FEED_HZ, run_hz=0)             # BUT SHE CAN STILL TAKE THE POISON THERE, and then it speaks
+    assert w.eating and w.items[(fx, fy)][1] == FOOD_UNITS - 1 \
+        and w.items[(fx + 1, fy)][1] == FOOD_UNITS, \
+        'poison beside water: the bite lands on the poison, not the water - she does not even get a sip'
+    assert 'IT IS EATING THE POISON' in laced_line(w.contact(), w.hunger, FEED_HZ, w.eating), \
+        'so `biting` overrides the water half of the gate: a poison bite with no line is the one outcome this '\
+        'whole item exists to prevent'
     w.place(fx + 1, fy, 'sugar')
     quiet = laced_line(w.contact(), w.hunger, 0.0, False)
     loud = laced_line(w.contact(), w.hunger, 3 * FEED_HZ, True)
