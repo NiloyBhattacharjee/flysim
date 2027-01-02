@@ -1483,11 +1483,12 @@ def gut_line(crop, gut_hz, eat):
             f'mouth is shut for some other reason - the busier of its two MN9 cells managed '
             f'{eat * CHUNK_MS / 1000:.0f} spikes in this {CHUNK_MS} ms step, and one alone would already read '
             f'{FEED_HZ:.0f} Hz, so "under {FEED_HZ:.0f}" means none at all - and satiety, a shadow and plain '
-            f'noise all do that (not a bitter taste: this line is not shown on poison - laced_line has that '
-            f'case, and the two gates are disjoint by construction).{caveat}')
+            f'noise all do that (not a bitter taste: this line is never shown with poison in reach, and '
+            f'with SUGAR beside the poison the poison line has that case instead - the two never speak '
+            f'together).{caveat}')
 
 
-def laced_line(tastes, hunger, eat, biting):
+def laced_line(tastes, hunger, eat, biting, forced=False):
     """What the screen says when poison is in reach AND something she bites is too: laced food. '' = nothing.
 
     WHAT THE GAME CHANGE ACTUALLY WAS, STATED ACCURATELY, BECAUSE THE FIRST VERSION OF THIS DOCSTRING DID NOT.
@@ -1587,6 +1588,38 @@ def laced_line(tastes, hunger, eat, biting):
     """
     if not (biting or ('bitter' in tastes and 'sugar' in tastes)):
         return ''
+    if forced:
+        # THE PLAYER DROVE MN9 AND THE LINE MUST NOT TAKE THE WIRING'S CREDIT FOR IT. Every figure below is a
+        # reading of what MN9 did on its own; with a feeding cell switched on from the Brain panel the bite is
+        # the switch. sim.py's `veto` and `sated` missions already refuse to count a chunk on this same
+        # predicate, and this is the same refusal said out loud. (lab.py's own screen has no stimulation, so
+        # `forced` is False there by default and this branch is sim.py's and the Godot client's.)
+        return (('IT IS EATING THE POISON, AND THE SWITCH IS WHY. ' if biting else '')
+                + 'A feeding neuron is being driven directly from the Brain panel, so what its mouth does '
+                  'this instant is the switch and not the arbitration. Everything this game publishes about '
+                  'laced food was read off MN9 LEFT ALONE and none of it describes a stimulated brain. Turn '
+                  'the stimulation off to see it decide.')
+    if 'sugar' not in tastes:
+        # REACHED ONLY BY `biting`, because the gate above already required sugar in every other case: so she
+        # HAS just bitten poison with nothing sweet in reach, and NOT ONE FIGURE IN THE LONG FORM WAS MEASURED
+        # THERE. laced.py drove bitter beside sugar and nothing else; laced_loop.py's own taste panel reads
+        # 0.0% for salt and brine and 1.3% for yeast beside poison against sugar's 51.7%, so the curve below
+        # is not merely unsupported there, it is wrong by an order of magnitude. The long form also tells the
+        # player the old filter "never stopped it", which IS TRUE with a second pile in reach and FALSE with
+        # poison alone: food_here went EMPTY, `bool(food_here)` was in the eating condition, and that bite was
+        # impossible. So this short form quotes no curve and says that instead. A poison bite with no line at
+        # all stays the one outcome this item exists to prevent - hence a form, not silence.
+        others = ' and '.join(t for t in tastes if t != 'bitter')
+        return ('IT IS EATING THE POISON, AND NOTHING THIS GAME MEASURED APPLIES TO THIS ONE. ' + (
+            f'There is no sugar in reach of its feet, only {others}, and every figure in the line you would '
+            f'otherwise read here - the graded brake, the hunger curve, the unmeasured sign that removes it - '
+            f'came from poison beside SUGAR. Beside {others} the measurement that exists says its mouth is '
+            f'near silent, poison or not. It bit; that is the whole of what this game can honestly tell you.'
+            if others else
+            'Its feet are on poison and nothing else, and in THAT state its feeding neuron did not fire once '
+            'in 64 seeded runs of this loop - without sugar there is no excitatory drive on it to brake. The '
+            'old rule DID stop this bite, and not by choosing a pile: with no other pile in reach the list it '
+            'chose from was empty. So this one is the game driving its mouth, not the fly.'))
     curve = ('in this game\'s own loop its mouth clears the bar in about 5% / 15% / 39% of the steps with '
              'poison in reach at hunger 0.70 / 0.85 / 1.00, on one seed block, and 9% / 16% / 48% on another '
              '(experiments/laced_loop.py); held at one drive on the bench it is 9% / 28% / 61% against 99% on '
@@ -1610,8 +1643,9 @@ def laced_line(tastes, hunger, eat, biting):
                 'bite back')
         return (f'{head}: its feeding neuron cleared the {FEED_HZ:.0f} Hz it takes to bite ({eat:.0f} Hz) with '
                 f'bitter in reach of its feet, at {100 * hunger:.0f}% hunger. The game used to aim that bite '
-                f'at the safe pile instead - it never stopped it - and now it does not, so what goes in its '
-                f'mouth follows its own feeding neuron. The poison BRAKES that mouth GRADEDLY rather than '
+                f'at the safe pile instead - with sugar in reach it never stopped the bite - and now it '
+                f'does not, so WHETHER IT EATS follows its own feeding neuron. Which pile it eats is still a '
+                f'rule, said again below. The poison BRAKES that mouth GRADEDLY rather than '
                 f'closing it: {curve}. Bitter makes no synapse onto MN9 and none onto its go-cell, so the '
                 f'brake is at least two hops, and it works by switching MN9\'s excitatory drivers off rather '
                 f'than by inhibiting it. {floor} {caveat}')
@@ -1880,7 +1914,8 @@ class LabScreen(Screen):
         elif w.frustration >= 0.3:
             lines.append(f'[{YELLOW}]It is frustrated ({100 * w.frustration:.0f}%): restless, and tastes matter less to it.[/]')
         # This was 'The bitter taste cancels the urge to eat.' - unmeasured, and the measurement contradicts
-        # the word "cancels" twice: the brake is graded, and it has no floor. laced_line REPLACES it rather
+        # the word "cancels" twice: the brake is graded, and it is not gated off down to at least hunger 0.30 -
+        # laced_line REPLACES the sentence rather
         # than speaking beside it, because two lines claiming a cause for the same silent mouth is the one
         # collision the ARBITRATION note below says nothing here can resolve - and this pair is not two
         # claims, it is a claim and its own measured correction.
@@ -1895,9 +1930,13 @@ class LabScreen(Screen):
         # claiming a cause, and the gut one is the more useful of the two because a full crop is the cause a
         # player assumes. The collision is routine in the 'threat' scene, not a corner case. So: both speak.
         # gut_line also returns '' while the rate it would print rounds to 0 Hz, instead of reporting the tail.
-        # LACED_LINE JOINED THIS AND EVERY PAIR IT MAKES WAS TRACED BEFORE IT SHIPPED. Against gut_line there
-        # is no pair at all: the gates are disjoint by construction, gut_line on `'bitter' not in tastes` and
-        # laced_line on `'bitter' in tastes`. Against threat_line there IS one - a shadow over sugar with
+        # LACED_LINE JOINED THIS AND EVERY PAIR IT MAKES WAS TRACED BEFORE IT SHIPPED. Against gut_line the
+        # two never speak together, BUT NOT BY THE BITTER PREDICATE ANY MORE and the next gate change will
+        # break it silently if you think they do: laced_line's quiet form now needs `'sugar' in tastes` too,
+        # so with poison beside salt, brine, yeast or water - or poison alone - NEITHER line speaks, and the
+        # deleted-pile case has laced_line LOUD with no bitter in contact() at all. What actually holds them
+        # apart is `eat < FEED_HZ` at gut_line's call site against `w.ate` being set only when the mouth was
+        # over the bar, plus `'bitter' not in tastes` there for the quiet half. Against threat_line there IS one - a shadow over sugar with
         # poison beside it - and BOTH SPEAK, by the same reasoning as above: in the quiet branch both are
         # ELIMINATIONS about the same silent mouth ("the shadow is not yet why" and "this is the brake, not a
         # refusal"), in the loud branch both report a mouth past the bar and neither contradicts the other.
@@ -2401,6 +2440,27 @@ def check():
     assert 'IT IS EATING THE POISON' in laced_line(w.contact(), w.hunger, FEED_HZ, w.ate == 'bitter'), \
         '`biting` opens the gate on its own: a poison bite with no line is the one outcome this item exists '\
         'to prevent'
+    # THE GATE, EXHAUSTIVELY, because two checkers found the same hole from two directions: `biting` opened
+    # the LONG form on its own and nothing narrowed it afterwards, so the sugar curve was quoted at a bite
+    # beside salt, brine, yeast or water, at a bite on poison ALONE - where the old filter did stop it, by
+    # emptying food_here - and at a bite driven straight out of the Brain panel. Two rules, pinned over every
+    # combination rather than the three states that were noticed: every poison bite still gets a LINE, and
+    # only sugar in reach with the feeding switches off gets the long form that quotes figures.
+    CURVE = '9% / 28% / 61%'                    # the long form's fingerprint: laced.py's bench bite fractions
+    for others in ([], ['water'], ['salt'], ['brine'], ['yeast'], ['sugar'], ['sugar', 'water']):
+        ts = sorted(['bitter'] + others)
+        for bit in (False, True):
+            for forced in (False, True):
+                ln = laced_line(ts, 1.0, FEED_HZ if bit else 0.0, bit, forced)
+                assert bool(ln) == (bit or 'sugar' in ts), (ts, bit, forced, 'a poison bite always says so')
+                assert (CURVE in ln) == (bool(ln) and 'sugar' in ts and not forced), \
+                    (ts, bit, forced, 'the figures need sugar in reach and MN9 left alone - beside poison, '
+                                      'salt bites 0.0% of steps and brine 0.0% where this curve claims 9-61%')
+                if ln and forced:
+                    assert 'the switch and not the arbitration' in ln, (ts, bit, 'a driven bite is the switch')
+                if ln and not forced and 'sugar' not in ts:
+                    assert 'NOTHING THIS GAME MEASURED APPLIES' in ln and 'IT IS EATING' in ln, \
+                        (ts, 'the short form: it bit, and that is all this game can honestly say')
     # AND THE CASE THAT CANNOT BE INFERRED FROM contact() AT ALL: the LAST bite of a pile DELETES the pile, so
     # the poison is gone from under her before any screen reads her tastes. This is why the gate takes
     # `w.ate` and not `w.eating`, and it shipped broken once - line '' on the chunk it most needs to speak.
@@ -2451,7 +2511,7 @@ def check():
         assert 'a bound on eight runs, not a refusal' in s and 'TURNS LACED FOOD DOWN OUTRIGHT' not in s, s
         # and it quotes the LOOP, because the loop is the only place this line is ever shown
         assert "in this game's own loop" in s and 'held at one drive on the bench' in s, s
-        assert 'aim that bite at the safe pile instead - it never stopped it' in loud, \
+        assert 'aim that bite at the safe pile instead - with sugar in reach it never stopped the bite' in loud, \
             'the filter re-aimed her bite, it did not hold her mouth shut: she ate at the same rate with it in'
         assert 'cancels the urge to eat' not in s, 'the unmeasured sentence it replaced may not come back'
         assert 'under its feet' not in s, \

@@ -42,6 +42,10 @@ SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': [
           'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'moist': TEMP_TYPES['moist'],
           'dry': TEMP_TYPES['dry'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
           'sight': ['L1', 'L2', 'Mi1', 'Tm3', 'Tm1', 'Tm2', 'T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']}
+FEED_STIM = ('mn9', 'sugar_n', 'cb0216', 'cb4149', 'dng98', 'an_gng_109')   # switches that can make a
+# mouth bite with no taste behind it. The `veto` and `sated` missions have always refused to count a chunk
+# with any of these on; explain() now passes the same predicate to laced_line, which otherwise reported a
+# forced spike as the wiring's own decision about poison.
 MISSIONS = [  # id, title, how, points
     ('feed', 'Feed the fly', 'Give it food and let it eat 10 bites.', 100),
     ('scare', 'Make it run', 'Scare it with a shadow until it jumps away.', 100),
@@ -734,7 +738,7 @@ class Sim:
     def check_missions(self, events, eat):
         w, got = self.world, []
         tastes = set(w.contact())
-        mn9 = all(self.stim[k] == 'off' for k in ('mn9', 'sugar_n', 'cb0216', 'cb4149', 'dng98', 'an_gng_109'))  # its own choice: no feeding switch on
+        mn9 = all(self.stim[k] == 'off' for k in FEED_STIM)           # its own choice: no feeding switch on
         self.veto_run = self.veto_run + 1 if {'sugar', 'bitter'} <= tastes and eat < FEED_HZ and mn9 and w.hunger > 0.5 else 0
         full = 'sugar' in tastes and 'bitter' not in tastes and w.hunger < 0.25 and eat < FEED_HZ and not w.mouth_blocked and mn9
         self.sated_run = self.__dict__.get('sated_run', 0) + 1 if full else 0
@@ -851,8 +855,10 @@ class Sim:
             out.append(f'Its feet touch {" and ".join(tastes)}.')
         if eat >= FEED_HZ and w.mouth_blocked and not w.gave_up:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
-        if lc := laced_line(tastes, w.hunger, eat, w.ate == 'bitter'):   # replaced 'The bitter taste cancels
-            out.append(lc)                                      # to eat.' - see laced_line, which measured it
+        forced = any(self.stim[k] != 'off' for k in FEED_STIM)        # see FEED_STIM: a driven bite is not
+        if lc := laced_line(tastes, w.hunger, eat, w.ate == 'bitter', forced):   # the wiring's, and the
+            # line says so instead of quoting MN9's own curve at it. Replaced 'The bitter taste cancels
+            out.append(lc)                                      # the urge to eat.' - see laced_line
         # ARBITRATION - the standing open item - AND THE ANSWER IS ORDER, NOT SUPPRESSION. THE PRINCIPLE: a
         # RULE's line must never outrank a line the WIRING carries. touch_line's whole point is "this part is
         # not the brain", so it speaks BESIDE the brain's own lines and never instead of them: it goes last of
@@ -866,8 +872,12 @@ class Sim:
         # rule; the shadow here is the plain unconditional message near the top of this function.
         # ONE SOURCE OF TRUTH for both screens: they print the same strings (these used to be hand-copied here,
         # with different wording and a different Hz), and each returns '' to say nothing.
-        # laced_line and gut_line cannot both speak - their gates are `'bitter' in tastes` and `'bitter' not
-        # in tastes` - so the pair this screen had to trace is laced_line against touch_line, and the rule
+        # laced_line and gut_line cannot both speak, but NOT because one gate is `'bitter' in tastes` and
+        # the other `'bitter' not in tastes` - that stopped being the reason when laced_line's quiet form was
+        # narrowed to `'sugar' in tastes`. What holds now is the call site below: `eat < FEED_HZ` against
+        # `w.ate` only being set when the mouth was over the bar, plus `'bitter' not in tastes` for the quiet
+        # half. With poison beside salt, brine, yeast or water, NEITHER speaks. So the pair this screen had to
+        # trace is laced_line against touch_line, and the rule
         # above settles it unchanged: the legs are not the mouth, touch_line is the RULE's disclaimer, it goes
         # last and suppresses nothing. laced_line keeps the slot the sentence it replaced had.
         if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
