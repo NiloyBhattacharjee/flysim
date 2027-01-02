@@ -2354,9 +2354,10 @@ def check():
     assert 'enteric' not in scr.explain(FEED_HZ, 0.0), 'her mouth is open: no gut line at all'
     w.crop = 4 * CROP_EMPTY                                # the decay tail: it used to read "0% full, 0 Hz"
     assert gut_line(w.crop, w.gut_hz(), 0.0) == '' and 'enteric' not in scr.explain(FEED_HZ - 1, 0.0), w.crop
-    # THE POISON. food_here used to carry `and self.items[p][0] != 'bitter'` and THAT was the bitter veto a
-    # player saw - laced food taken out of reach before MN9 was consulted. experiments/laced.py measured what
-    # MN9 does instead and experiments/laced_loop.py counted this loop; what is pinned here is the LOGIC, with
+    # THE POISON. food_here used to carry `and self.items[p][0] != 'bitter'`, which aimed her bite at the
+    # SAFE pile rather than stopping it - laced_loop.py measured her eating at the same rate either way, and
+    # MN9 doing the same thing. experiments/laced.py measured the arbitration that was always there and
+    # laced_loop.py counted this loop acting on it; what is pinned here is the LOGIC, with
     # every rate injected as everywhere else in check(), so it fails the moment the filter or the gate comes
     # back. The rates below are not a brain reading: FEED_HZ is one MN9 spike in a chunk, by construction.
     w.reset()
@@ -2369,14 +2370,14 @@ def check():
     assert not w.eating and w.items[(fx, fy)][1] == FOOD_UNITS, 'under the bar she bites nothing, poison or not'
     w.react(eat_hz=FEED_HZ, run_hz=0)
     assert w.eating and w.items[(fx, fy)][1] == FOOD_UNITS - 1, \
-        'ONE MN9 SPIKE AND SHE TAKES THE POISON: the list comprehension is not the veto any more'
+        'ONE MN9 SPIKE AND SHE TAKES THE POISON: the comprehension no longer re-aims the bite at the sugar'
     w.reset()                                      # and the pile rule is POISON FIRST, not her own cell first
     w.hunger = 1.0
     w.place(fx, fy, 'sugar')
     w.place(fx + 1, fy, 'bitter')
     w.react(eat_hz=FEED_HZ, run_hz=0)
     assert w.eating and w.items[(fx + 1, fy)][1] == FOOD_UNITS - 1 and w.items[(fx, fy)][1] == FOOD_UNITS, \
-        'poison first among what is in reach: preferring the safe pile would be the old veto in a new place'
+        'poison first among what is in reach: the old rule picked the safe pile and neither is the brain\'s'
     # THE LINE. Its gate, both forms, and everything it has to carry - in the PLAYER'S string, not the
     # docstring. The quiet form may not call the brake a refusal and the loud form may not call it a rule.
     w.reset()
