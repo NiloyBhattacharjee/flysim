@@ -851,7 +851,7 @@ class Sim:
             out.append(f'Its feet touch {" and ".join(tastes)}.')
         if eat >= FEED_HZ and w.mouth_blocked and not w.gave_up:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
-        if lc := laced_line(tastes, w.hunger, eat, w.eating):   # replaced 'The bitter taste cancels the urge
+        if lc := laced_line(tastes, w.hunger, eat, w.ate == 'bitter'):   # replaced 'The bitter taste cancels
             out.append(lc)                                      # to eat.' - see laced_line, which measured it
         # ARBITRATION - the standing open item - AND THE ANSWER IS ORDER, NOT SUPPRESSION. THE PRINCIPLE: a
         # RULE's line must never outrank a line the WIRING carries. touch_line's whole point is "this part is

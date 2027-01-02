@@ -383,6 +383,7 @@ class World:
         self.next_scare = 0
         self.touch = 0             # chunks of touch input left after a bump
         self.eating = False
+        self.ate = ''              # the kind she bit this chunk, '' for nothing (react sets it; see laced_line)
         self.escaped = 0
         self.run_prev = self.run_100 = 0.0   # escape neuron: last chunk's rate, and its mean over ESCAPE_MS (the meters)
         self.eaten = 0
@@ -709,6 +710,10 @@ class World:
         cmd: walking command neurons, {'back': MDN Hz, 'fwd': DNp09 Hz, 'turn': DNa02 left - right Hz}."""
         events = []
         cmd = cmd or {}
+        self.ate = ''              # what went in her mouth THIS chunk, '' for nothing: set once, in the eating
+        # branch below. laced_line needs it because the last bite of a pile DELETES the pile, so by the time a
+        # screen reads contact() the poison she just swallowed is gone and "is she biting poison" cannot be
+        # inferred from the taste under her. Reset here rather than at each of the six early returns.
         gf, self.run_prev = (run_hz + self.run_prev) / 2, run_hz      # its 100 ms mean (ESCAPE_MS)
         self.run_100 = gf
         self.hunger = min(1.0, self.hunger + HUNGER_RISE)
@@ -747,6 +752,10 @@ class World:
         self.probing = eat_hz >= FEED_HZ                 # the feeding command reaches its mouth
         if gf >= ESCAPE_HZ:                              # the escape neuron fired for 100 ms: it jumps, threat or not
             self.jump()
+            self.eating = False      # the ONE early return that used to leave this standing from the chunk
+            # before (flight, asleep, walking, mouth-blocked and the main path all clear it), so both screens
+            # and the Godot client read 'eating' while she was mid-jump. 9 of 60 seeds reach it with poison
+            # under her, where the panel then printed that she was eating the poison as she fled it.
             self.doing = 'jumping away (escape)'
             self.free_to_walk = True
             if self.asleep:
@@ -825,6 +834,7 @@ class World:
         self.eating = eat_hz >= FEED_HZ and bool(food_here) and not self.mouth_blocked
         if self.eating:
             p = food_here[0]
+            self.ate = self.items[p][0]        # BEFORE the decrement: the last bite deletes the pile below
             if p != self.fly:
                 self.heading = DIRS.index((p[0] - self.fly[0], p[1] - self.fly[1]))
             self.items[p][1] -= 1
@@ -1516,30 +1526,37 @@ def laced_line(tastes, hunger, eat, biting):
     +584) while the INHIBITORY rows fall too (DNge051 -14280 -> -8843), which is the opposite of what a brake
     made of inhibition would do.
 
-    THE GATE IS POISON PLUS SOMETHING SHE BITES, AND THE `set(tastes) - {'bitter', 'water'}` HALF OF IT IS A
-    MEASURED NEGATIVE AND NOT TIDINESS. laced_loop.py stood her on poison with nothing else in reach, 16
-    seeded runs on each of two blocks at hunger 1.00 and at 0.50, and she bit it in 0 of 64 runs with MN9
-    clearing FEED_HZ in 0.00% of chunks. THAT IS NOT THE WIRING REFUSING - without sugar MN9 has no excitatory
-    drive at all, so there is nothing there for poison to brake - and a line shown in that state would invite
-    exactly the wrong reading. So it says nothing there. WHAT IS NOT MEASURED: the quoted curve is sugar and
-    poison, and salt, yeast or brine beside poison were never driven, which is why the string names sugar
-    wherever it quotes a number.
-    WATER IS EXCLUDED FROM THAT HALF OF THE GATE FOR A DIFFERENT REASON, AND `biting` OVERRIDES IT. On water
-    beside poison her mouth is near silent whether or not the poison is there - experiments/thirst.py puts MN9
-    at 9 Hz with bitter added, and water alone only reaches it above about 190 Hz of input - so the QUIET form
-    would be blaming the brake for a silence satiety already explains. But she CAN still take the poison in
-    that state: `'bitter' in tastes` and food_here use the same `here(p)` predicate over the same nine cells, so
-    whenever bitter is in contact there IS a bitter pile in food_here, and the poison-first rule makes it
-    food_here[0] - therefore `biting` with poison in reach means she is biting THE POISON, always. Without the
-    `biting or` that would have been a poison bite with no line at all, which is the one outcome this whole
-    item exists to prevent. check() pins the invariant rather than leaving it to be re-derived.
+    THE GATE IS `'sugar' in tastes` AND NOT "poison plus anything", BECAUSE SUGAR IS THE ONLY CONDITION
+    ANYTHING HERE WAS MEASURED IN. An earlier version gated on `set(tastes) - {'bitter', 'water'}` and so
+    printed this byte-identical string beside SALT, BRINE and YEAST, where the numbers in it are wrong and in
+    one case inverted. Measured over 6 held-out seeds (300-305), bite fraction at hunger 1.00, alone and with
+    poison: sugar 99.2% -> 51.7%, salt 92.0% -> 0.0%, yeast 92.5% -> 1.3%, brine 0.0% -> 0.0% - brine's LB1e
+    salt-alarm cells hold MN9 silent on their own, so there is nothing there for poison to brake at all, and a
+    player standing on brine and poison was reading "THAT IS THE BRAKE AND NOT A REFUSAL ... 9% / 28% / 61% of
+    steps carry a bite" where the measured value is 0.0% at every hunger. Water was already excluded for that
+    same reason, written down as a special case and then not applied to the other three; `'sugar' in tastes`
+    is the general form of it and deletes the special case.
+    POISON ALONE SAYS NOTHING EITHER, and that is a measured negative rather than tidiness. laced_loop.py
+    stood her on poison with nothing else in reach, 16 seeded runs on each of two blocks at hunger 1.00 and at
+    0.50, and she bit it in 0 of 64 runs with MN9 clearing FEED_HZ in 0.00% of chunks. THAT IS NOT THE WIRING
+    REFUSING - without sugar MN9 has no excitatory drive at all - so a line there would invite exactly the
+    wrong reading.
+    `biting` IS THE OTHER HALF OF THE GATE AND IT IS NOT REDUNDANT WITH IT. `self.ate` is what went in her
+    mouth THIS chunk, set in react()'s eating branch BEFORE the pile is decremented, and the gate takes it
+    because THE LAST BITE OF A PILE DELETES THE PILE: react() drops the entry at 0 units, so by the time a
+    screen calls contact() the poison she has just swallowed is no longer a taste under her, the first
+    conjunct fails, and the line would have said NOTHING on the one chunk it most needs to speak. That was a
+    real bug in the shipped version of this function - events ['finished'], eating True, contact ['sugar'],
+    line '' - and "a poison bite with no line" is the one outcome this whole item exists to prevent. Inferring
+    it from the taste under her could never have worked; `w.ate == 'bitter'` is the fact itself. check() pins
+    the deleted-pile case specifically.
 
     WHICH PILE SHE BITES IS A RULE AND THE STRING SAYS SO. Nothing in v783 aims a proboscis, so react() takes
     the poison first among what is in reach; preferring the safe pile would have been the same veto wearing a
     different hat. Nothing in this game models being poisoned either: a bite of laced food fills her crop like
     any other bite, and the line says that rather than letting a player infer a consequence that is not there.
     """
-    if 'bitter' not in tastes or not (biting or set(tastes) - {'bitter', 'water'}):
+    if not (biting or ('bitter' in tastes and 'sugar' in tastes)):
         return ''
     curve = ('about 9% / 28% / 61% of 50 ms steps carry a bite at hunger 0.70 / 0.85 / 1.00 against 99% on '
              'clean sugar, and the worst starving seed still bit in 48% of steps where the best 0.70 seed '
@@ -1831,7 +1848,7 @@ class LabScreen(Screen):
         # than speaking beside it, because two lines claiming a cause for the same silent mouth is the one
         # collision the ARBITRATION note below says nothing here can resolve - and this pair is not two
         # claims, it is a claim and its own measured correction.
-        if lc := laced_line(tastes, w.hunger, eat, w.eating):
+        if lc := laced_line(tastes, w.hunger, eat, w.ate == 'bitter'):
             lines.append(f'[{RED}]{lc}[/]')
         if threat:
             lines.append(threat_line(eat, STIM_HZ * w.loom()))   # the rule's drive, the scale MOUTH_STOPS_HZ is on
@@ -2333,17 +2350,51 @@ def check():
     assert w.contact() == ['bitter'] and laced_line(w.contact(), w.hunger, 0.0, False) == '', \
         'POISON ALONE SAYS NOTHING: 0 bites in 64 seeded runs of the loop with MN9 over the bar in 0.00% of '\
         'chunks, so there is no brake there to report and a line would invite the wrong reading (laced_loop.py)'
-    w.place(fx + 1, fy, 'water')
-    assert laced_line(w.contact(), w.hunger, 0.0, False) == '', \
-        'nor with only water beside it: on water her mouth is near silent whether the poison is there or not '\
-        '(thirst.py, MN9 9 Hz), so the quiet form would blame the brake for a silence satiety explains'
-    w.react(eat_hz=FEED_HZ, run_hz=0)             # BUT SHE CAN STILL TAKE THE POISON THERE, and then it speaks
-    assert w.eating and w.items[(fx, fy)][1] == FOOD_UNITS - 1 \
-        and w.items[(fx + 1, fy)][1] == FOOD_UNITS, \
+    for other in ('water', 'salt', 'brine', 'yeast'):
+        w.place(fx + 1, fy, other)
+        assert laced_line(w.contact(), w.hunger, 0.0, False) == '', \
+            (other, 'the gate is `sugar in tastes` because sugar is the only thing any of these numbers was '
+                    'measured in: beside poison, salt bites 0.0% of steps and brine 0.0% where this string '
+                    'would have claimed 9-61%, and brine is 0.0% WITHOUT the poison too (LB1e holds MN9 down '
+                    'on its own), so there is nothing there for the poison to brake')
+    w.place(fx + 1, fy, 'water')                  # BUT SHE CAN STILL TAKE THE POISON THERE, and then it speaks
+    w.react(eat_hz=FEED_HZ, run_hz=0)
+    assert w.eating and w.ate == 'bitter' and w.items[(fx + 1, fy)][1] == FOOD_UNITS, \
         'poison beside water: the bite lands on the poison, not the water - she does not even get a sip'
-    assert 'IT IS EATING THE POISON' in laced_line(w.contact(), w.hunger, FEED_HZ, w.eating), \
-        'so `biting` overrides the water half of the gate: a poison bite with no line is the one outcome this '\
-        'whole item exists to prevent'
+    assert 'IT IS EATING THE POISON' in laced_line(w.contact(), w.hunger, FEED_HZ, w.ate == 'bitter'), \
+        '`biting` opens the gate on its own: a poison bite with no line is the one outcome this item exists '\
+        'to prevent'
+    # AND THE CASE THAT CANNOT BE INFERRED FROM contact() AT ALL: the LAST bite of a pile DELETES the pile, so
+    # the poison is gone from under her before any screen reads her tastes. This is why the gate takes
+    # `w.ate` and not `w.eating`, and it shipped broken once - line '' on the chunk it most needs to speak.
+    w.reset()
+    w.hunger = 1.0
+    w.items[(fx, fy)] = ['bitter', 1, 0]          # one unit left: this bite finishes it
+    w.place(fx + 1, fy, 'sugar')
+    ev = w.react(eat_hz=FEED_HZ, run_hz=0)
+    assert 'finished' in ev and w.eating and w.ate == 'bitter' and 'bitter' not in w.contact(), \
+        ('the pile is gone and so is the taste', ev, w.contact())
+    assert 'IT IS EATING THE POISON' in laced_line(w.contact(), w.hunger, FEED_HZ, w.ate == 'bitter'), \
+        'the last bite of a poison pile must still say so: contact() can no longer tell anyone it happened'
+    # and `ate` is per-chunk, so the line does not keep claiming it on the chunks after
+    w.react(eat_hz=0, run_hz=0)
+    assert w.ate == '' and not w.eating, 'ate is cleared every chunk'
+    # THE JUMP USED TO LEAVE `eating` STANDING, and the panel read "IT IS EATING THE POISON" mid-flight.
+    w.reset()
+    w.hunger = 1.0
+    w.place(fx, fy, 'bitter')
+    w.place(fx + 1, fy, 'sugar')
+    w.react(eat_hz=FEED_HZ, run_hz=0)
+    assert w.eating and w.ate == 'bitter'
+    w.react(eat_hz=FEED_HZ, run_hz=2 * ESCAPE_HZ)
+    assert w.doing == 'jumping away (escape)' and not w.eating and w.ate == '', \
+        'the escape branch clears eating: she is not biting the poison while she jumps off it'
+    assert 'IT IS EATING THE POISON' not in \
+        laced_line(['bitter', 'sugar'], w.hunger, FEED_HZ, w.ate == 'bitter'), \
+        'so even with both tastes still named the line cannot announce a bite on a jump chunk'
+    w.reset()
+    w.hunger = 0.85
+    w.place(fx, fy, 'bitter')
     w.place(fx + 1, fy, 'sugar')
     quiet = laced_line(w.contact(), w.hunger, 0.0, False)
     loud = laced_line(w.contact(), w.hunger, 3 * FEED_HZ, True)
