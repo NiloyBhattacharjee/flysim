@@ -1591,7 +1591,8 @@ def laced_line(tastes, hunger, eat, biting):
              'poison in reach at hunger 0.70 / 0.85 / 1.00, on one seed block, and 9% / 16% / 48% on another '
              '(experiments/laced_loop.py); held at one drive on the bench it is 9% / 28% / 61% against 99% on '
              'clean sugar, 13 held-out seeds, experiments/laced.py')
-    floor = ('IT IS GRADED ALL THE WAY DOWN AND NEVER GATED OFF: at hunger 0.50 it still bit in 7 of 8 bench '
+    floor = ('IT IS GRADED DOWN TO AT LEAST HUNGER 0.30 AND NEVER GATED OFF ANYWHERE IN THAT RANGE: at '
+             'hunger 0.50 it still bit in 7 of 8 bench '
              'runs and 5 of 8 on a second block, and at 0.30 in 1 of 8. At 0.20 and below no run bit at all - '
              'but that is a bound on eight runs, not a refusal, and nothing here tells "never" from "rarer '
              'than eight runs can see".')
@@ -2446,7 +2447,7 @@ def check():
             'used to say it made her "no less hungry", which is measurably false'
         # the floor claim is SCOPED. A universal here would be contradicted by laced.py's own sweep one
         # sentence later, and sim.py's self-check renders this string at hunger 4%.
-        assert 'GRADED ALL THE WAY DOWN AND NEVER GATED OFF' in s and 'at 0.30 in 1 of 8' in s, s
+        assert 'GRADED DOWN TO AT LEAST HUNGER 0.30 AND NEVER GATED OFF' in s and 'at 0.30 in 1 of 8' in s, s
         assert 'a bound on eight runs, not a refusal' in s and 'TURNS LACED FOOD DOWN OUTRIGHT' not in s, s
         # and it quotes the LOOP, because the loop is the only place this line is ever shown
         assert "in this game's own loop" in s and 'held at one drive on the bench' in s, s

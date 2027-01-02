@@ -913,7 +913,7 @@ What is added on top, and labelled as such in the game:
   **(c) FAILED on its low arm and the bar did not move.** It required no bite in 8 of 8 runs at hunger <= 0.5 and
   she bit in **7 of 8, and 5 of 8 on a second block**, never above 3% of chunks on either (a one-sided bound:
   block 1 reads 0-3% and block 2 0-2%, so the range moves and only the ceiling is the claim). **THE
-  ARBITRATION IS GRADED ALL THE WAY DOWN AND NEVER GATED OFF**, down to at least hunger **0.30**, where she
+  ARBITRATION IS GRADED DOWN TO AT LEAST HUNGER 0.30 AND NEVER GATED OFF ANYWHERE IN THAT RANGE**, where she
   still bit in 1 of 8 runs. At 0.20, 0.10 and 0.00 no run bit at all, and the loop reads 0 of 16 on both blocks
   at 0.20. **That is a bound on a handful of runs, not a refusal** - nothing here separates "never" from
   "rarer than eight runs can see", and an earlier version of this README, of the Mind line and of the `veto`
