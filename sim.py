@@ -20,7 +20,7 @@ from brain import super_classes, annotation, WATER, OCELLI
 from lab import (World, SENSOR_TYPES, BITTER, TOUCH, FRUITY, MUSTY, VINEGAR, CVA, ODOR_ORNS, CHUNK_MS, FEED_HZ, ESCAPE_HZ,
                  SPEEDS, LEARNED_TURN, SCENE_NOTE, CMD_HZ, MALE_SMELLS, TEMP_TYPES, WIND_TYPES, ROOM_MIN, ROOM_MAX,
                  DN1A_TONIC_HZ, STIM_HZ, PEGS, SAG, PC1D, GOAL_TYPE, GOAL_DEAD, TURN_HZ, DIRS, GAIN_TYPE,
-                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line, touch_line)
+                 GAIN_HZ, OVERSHADOW_MIN_HZ, ODOR_NAME, gut_line, laced_line, touch_line)
 import math
 from fastbrain import W_SYN, tonic_mv
 
@@ -42,11 +42,19 @@ SENSES = {'sugar': ['LB3c'], 'bitter': BITTER, 'salt': ['LB3b'], 'salt alarm': [
           'heat': TEMP_TYPES['heat'], 'cold': TEMP_TYPES['cold'], 'moist': TEMP_TYPES['moist'],
           'dry': TEMP_TYPES['dry'], 'wind': WIND_TYPES['C'] + WIND_TYPES['E'],
           'sight': ['L1', 'L2', 'Mi1', 'Tm3', 'Tm1', 'Tm2', 'T4a', 'T4b', 'T4c', 'T4d', 'T5a', 'T5b', 'T5c', 'T5d']}
+FEED_STIM = ('mn9', 'sugar_n', 'cb0216', 'cb4149', 'dng98', 'an_gng_109')   # switches that can make a
+# mouth bite with no taste behind it. The `veto` and `sated` missions have always refused to count a chunk
+# with any of these on; explain() now passes the same predicate to laced_line, which otherwise reported a
+# forced spike as the wiring's own decision about poison.
 MISSIONS = [  # id, title, how, points
     ('feed', 'Feed the fly', 'Give it food and let it eat 10 bites.', 100),
     ('scare', 'Make it run', 'Scare it with a shadow until it jumps away.', 100),
     ('bliss', 'Pure pleasure', 'Get its pleasure circuits to 90%.', 150),
-    ('veto', 'Bitter wins', 'Give it sugar and poison together: bitter cancels the urge to eat.', 150),
+    # 'bitter cancels the urge to eat' until experiments/laced.py measured it: the brake is graded and has no
+    # floor, so "cancels" was two claims too strong. The mission's own condition never changed - six chunks
+    # running with MN9 under FEED_HZ - only the sentence describing it.
+    ('veto', 'Bitter wins', 'Give it sugar and poison together: the poison holds its mouth shut. Starve it '
+                            'enough and it bites anyway - the brake is graded, not a gate.', 150),
     ('give_up', 'Too frustrated', 'Cover its mouth next to sugar until it gives up.', 200),
     ('learn_bad', 'Teach it fear', 'Teach it that the musty smell means pain.', 200),
     ('avoid', 'It remembers', 'Watch it turn away from a smell it learned is bad.', 250),
@@ -730,7 +738,7 @@ class Sim:
     def check_missions(self, events, eat):
         w, got = self.world, []
         tastes = set(w.contact())
-        mn9 = all(self.stim[k] == 'off' for k in ('mn9', 'sugar_n', 'cb0216', 'cb4149', 'dng98', 'an_gng_109'))  # its own choice: no feeding switch on
+        mn9 = all(self.stim[k] == 'off' for k in FEED_STIM)           # its own choice: no feeding switch on
         self.veto_run = self.veto_run + 1 if {'sugar', 'bitter'} <= tastes and eat < FEED_HZ and mn9 and w.hunger > 0.5 else 0
         full = 'sugar' in tastes and 'bitter' not in tastes and w.hunger < 0.25 and eat < FEED_HZ and not w.mouth_blocked and mn9
         self.sated_run = self.__dict__.get('sated_run', 0) + 1 if full else 0
@@ -847,8 +855,10 @@ class Sim:
             out.append(f'Its feet touch {" and ".join(tastes)}.')
         if eat >= FEED_HZ and w.mouth_blocked and not w.gave_up:
             out.append(f'Its brain says EAT ({eat:.0f} Hz) but its mouth is covered. Frustration {100 * w.frustration:.0f}%.')
-        if {'sugar', 'bitter'} <= set(tastes) and eat < FEED_HZ:
-            out.append('The bitter taste cancels the urge to eat.')
+        forced = any(self.stim[k] != 'off' for k in FEED_STIM)        # see FEED_STIM: a driven bite is not
+        if lc := laced_line(tastes, w.hunger, eat, w.ate == 'bitter', forced):   # the wiring's, and the
+            # line says so instead of quoting MN9's own curve at it. Replaced 'The bitter taste cancels
+            out.append(lc)                                      # the urge to eat.' - see laced_line
         # ARBITRATION - the standing open item - AND THE ANSWER IS ORDER, NOT SUPPRESSION. THE PRINCIPLE: a
         # RULE's line must never outrank a line the WIRING carries. touch_line's whole point is "this part is
         # not the brain", so it speaks BESIDE the brain's own lines and never instead of them: it goes last of
@@ -862,6 +872,14 @@ class Sim:
         # rule; the shadow here is the plain unconditional message near the top of this function.
         # ONE SOURCE OF TRUTH for both screens: they print the same strings (these used to be hand-copied here,
         # with different wording and a different Hz), and each returns '' to say nothing.
+        # laced_line and gut_line cannot both speak, but NOT because one gate is `'bitter' in tastes` and
+        # the other `'bitter' not in tastes` - that stopped being the reason when laced_line's quiet form was
+        # narrowed to `'sugar' in tastes`. What holds now is the call site below: `eat < FEED_HZ` against
+        # `w.ate` only being set when the mouth was over the bar, plus `'bitter' not in tastes` for the quiet
+        # half. With poison beside salt, brine, yeast or water, NEITHER speaks. So the pair this screen had to
+        # trace is laced_line against touch_line, and the rule
+        # above settles it unchanged: the legs are not the mouth, touch_line is the RULE's disclaimer, it goes
+        # last and suppresses nothing. laced_line keeps the slot the sentence it replaced had.
         if 'bitter' not in tastes and set(tastes) - {'water'} and eat < FEED_HZ and (g := gut_line(w.crop, w.gut_hz(), eat)):
             out.append(g)
         if t := touch_line(touch, self.cmds['back'], self.cmds['left'] - self.cmds['right']):
@@ -1427,7 +1445,7 @@ def self_check():
     assert spread[('virgin', 'taste_r', 'published')] > spread[('virgin', 'taste_r', 'il3LN6')], spread
     il3 = int(s.b.groups['il3LN6'][0])
     assert 'corrected now' in s.inspect(il3)['sign'], s.inspect(il3)
-    # every wiring keeps the core behaviours: sugar -> MN9, the bitter veto, looming -> escape
+    # every wiring keeps the core behaviours: sugar -> MN9, the bitter brake, looming -> escape
     for wiring in ('published', 'il3LN6', 'all'):
         s.b.set_wiring(wiring)
         r = lambda wake, t: np.mean([s.b.type_rate(s.b.probe(wake=wake), t) for _ in range(3)])
@@ -1876,6 +1894,27 @@ def self_check():
     print(f'a bump says BOTH halves are the rule, with MDN and DNa02 live beside the {CMD_HZ:.0f}/{TURN_HZ:.0f} '
           f'Hz gates; it speaks after the gut line and suppresses nothing, and with the bristles quiet it is '
           f'silent')
+    # THE POISON LINE ON THIS SCREEN (lab.laced_line, whose own content lab.py's check pins), and the one new
+    # pair it makes here. lab.py:799 no longer filters laced food out of reach, so this line is what a player
+    # reads instead of the unmeasured 'The bitter taste cancels the urge to eat.' Pure: place + explain, no
+    # brain step and no RNG, so it moves nothing above it. The crop is filled so gut_line WOULD have spoken.
+    s.world.place(fx + 1, fy, 'bitter')                  # poison beside the sugar already under her feet
+    s.world.crop, s.world.eating, s.world.ate = 1.0, False, ''
+    quiet = s.explain(0, 0, STIM_HZ)
+    s.world.ate = 'bitter'                               # the LOUD form, which no screen's check covered
+    loud = s.explain(3 * FEED_HZ, 0, STIM_HZ)
+    s.world.crop, s.world.ate = crop, ''                 # leave the world as the blocks above left it
+    s.world.place(fx + 1, fy, 'erase')
+    assert 'THAT IS THE BRAKE AND NOT A REFUSAL' in quiet and 'cancels the urge to eat' not in quiet, quiet
+    assert 'IT IS EATING THE POISON' in loud and 'THAT IS THE BRAKE' not in loud, loud
+    for s_ in (quiet, loud):
+        assert 'A PREDICTION NO EXPERIMENT HAS MEASURED' in s_ and 'a bound on eight runs' in s_, s_
+        assert 'enteric' not in s_, 'gut_line drops out on poison: the two gates are exact complements'
+        assert 'BACKING OFF IS A RULE TOO' in s_ and s_.index('poison') < s_.index('BACKING OFF'), \
+            'and the rule\'s disclaimer still comes last and suppresses nothing, poison in reach or not'
+    assert not s.world.ate and 'bitter' not in s.world.contact(), 'and this block leaves no poison behind'
+    print('the poison line speaks here too in BOTH forms, before the bump line and in place of the gut line, '
+          'and it carries the unmeasured sign and the scoped floor')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 

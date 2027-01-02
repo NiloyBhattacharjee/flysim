@@ -1246,7 +1246,7 @@ func sync_things(m: Dictionary) -> void:
         if not nodes.has(key):
             nodes[key] = make_thing(key, v)
             add_child(nodes[key])
-        if key.begins_with("item:") and v[2] != "bitter":
+        if key.begins_with("item:"):          # bitter too: she can eat it now, so the pile has to shrink
             var s := clampf(float(v[3]) / 80.0, 0.35, 1.0)
             nodes[key].get_child(0).scale = Vector3.ONE * s
 

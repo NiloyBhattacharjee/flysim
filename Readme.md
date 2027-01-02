@@ -286,7 +286,8 @@ on the fly and its live brain. On the right:
 | **Provoke her** | Sets her aggressive arousal to 1; it decays over 25 s. While it lasts her pC1d fire, and through the wiring they drive her aIPg aggression neurons and DNa11. The loop holds nothing on its own, so the lasting part is the decay rule, not the wiring (see *Aggression*). |
 | **Learning** | Pair a smell with reward or punishment. Its mushroom body learns, and later it steers toward or away from that smell. It can learn four smells: fruity (sugar), musty (poison), vinegar (drops you place) and the male's cVA (teach her to avoid him). CO2 and mould (geosmin) aren't tracked by memory: in this wiring they barely activate its Kenyon cells, and in real flies they are hard-wired alarms. |
 | **Hunger** | A starved fly's sugar neurons respond more and its bitter neurons less. A full fly stops eating. |
-| **Thirst** | Thirst rises slowly (a third as fast as hunger) and falls as it drinks. A thirsty fly on water drinks; a quenched one ignores it. Bitter in the water stops it. |
+| **Laced food** | Put poison next to sugar in reach of its feet and the game stops aiming its bite at the safe pile: what goes in its mouth follows its feeding neuron. The poison brakes that mouth **gradedly** rather than closing it, so a starving fly takes the bite and a fed one mostly does not, **graded down to at least hunger 0.30 and never gated off** (below that, no bite in the runs tried - a bound, not a refusal). Three things the game adds and says so on screen: which pile goes in its mouth is a rule (the poison, deliberately - the old rule picked the safe pile, and neither is the brain's), a poison bite feeds it exactly as a sugar bite does, and the brake rests on a sign no experiment has measured - make the bitter cells inhibitory instead and it vanishes (see *Hungry enough to eat the poison*). |
+| **Thirst** | Thirst rises slowly (a third as fast as hunger) and falls as it drinks. A thirsty fly on water drinks; a quenched one ignores it. Bitter in the water stops a barely-thirsty fly (its mouth is near silent on water either way at `THIRST_START`). A PARCHED one is different: it bites the poison in 15 of 16 seeded runs and loses most of its sips to it, because the poison-first rule puts the poison in its mouth. |
 | **Missions** | A checklist of experiments, from "Feed the fly" to "Implant a memory" and "Puppet steering". |
 
 ### Controls
@@ -423,7 +424,7 @@ for tuning `FLY_EYE_GAIN`: a still view shouldn't make it jump.
 ## The science, and its limits
 
 What comes straight from the wiring:
-sugar driving the feeding neuron, water driving it too once thirst (an added rule) pushes its input above ~190 Hz, bitter vetoing both, looming shadows driving escape, the spread of
+sugar driving the feeding neuron, water driving it too once thirst (an added rule) pushes its input above ~190 Hz, bitter braking both - graded for sugar down to at least hunger 0.30 (`experiments/laced.py`), and the water path braked too but never measured as a curve - looming shadows driving escape, the spread of
 activity after any stimulus, and every partner list in the inspector.
 
 What is added on top, and labelled as such in the game:
@@ -514,7 +515,7 @@ What is added on top, and labelled as such in the game:
   still spreads further than the right (514 vs 456) and only a mated female is lopsided (797 right vs 467 left).
   The game flips both il3LN6 cells by default. The full correction gives about
   2,900 neurons the sign of their known transmitter (`known_nt`, Schlegel et al. 2024; GABA and
-  glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter veto and escape behave the
+  glutamate inhibitory, acetylcholine excitatory). Sugar to MN9, the bitter brake and escape behave the
   same under all three settings (`python sim.py` checks them).
 - **The feeding latch** is straight from the wiring (philshiu/Drosophila_brain_model#12): CB0216's two
   cells excite each other through about 455 synapses each way, and nothing in the model tires them, so
@@ -860,6 +861,129 @@ What is added on top, and labelled as such in the game:
   unjustified word in that sentence's history; "the expected sampling peak" was the first.)
 - **Hunger.** Starved flies' sugar neurons respond more and their bitter neurons less
   (Inagaki et al. 2012, 2014). Modelled as input gain.
+- **Hungry enough to eat the poison: the wiring grades it, all the way down - and one unmeasured sign removes
+  the whole thing. The game change was about WHICH PILE she bites, not whether.** Inagaki, Panse & Anderson
+  2014 (Neuron 84:806-820, doi:10.1016/j.neuron.2014.09.032) report that starvation recruits two
+  neuromodulatory pathways at different hunger levels, "such that low-risk changes (higher sugar sensitivity)
+  precede high-risk changes (lower sensitivity to potentially toxic resources)". The INPUT half of that is the
+  rule in the bullet above, which this repo has shipped for a long time; what had never been measured is the
+  half DOWNSTREAM of it. `experiments/laced.py` registered four clauses and their falsifiers before measuring
+  anything (commit `dde86d4`), then measured (`56cdd29`); `experiments/laced_loop.py` then counted the shipped
+  loop.
+  **FIRST, WHAT THE GAME CHANGE WAS AND WAS NOT, because this README described it wrongly at first.**
+  `lab.py`'s `food_here` comprehension carried `and self.items[p][0] != 'bitter'`, and that was published here
+  as a veto that stopped her eating before her brain was consulted. **It was not.** That comprehension is
+  built AFTER the brain has run, and `senses()` depends on `contact()`, which the filter never entered, so it
+  could not move MN9 even in principle - and `laced_loop.py` measured it rather than arguing it. With the
+  filter restored, same seeds, same everything (all bites a run | fraction of laced chunks with MN9 over
+  `FEED_HZ`):
+
+  | hunger | 1.00 | 1.00 (block 2) | 0.85 | 0.85 (block 2) | 0.70 | 0.50 | 0.50 (block 2) | 0.20 |
+  |---|---|---|---|---|---|---|---|---|
+  | **old filter** | 39.5 \| 40.1% | 17.8 \| 47.5% | 13.6 \| 15.3% | 19.9 \| 16.9% | 8.4 \| 4.8% | 3.2 \| 0.0% | 0.1 \| 3.6% | 0.5 \| 0.0% |
+  | **shipped** | 40.9 \| 39.2% | 18.4 \| 47.5% | 13.7 \| 15.3% | 21.1 \| 16.4% | 8.4 \| 4.8% | 3.2 \| 0.0% | 0.1 \| 3.6% | 0.5 \| 0.0% |
+
+  **She ate at the same rate before the change, and her mouth did the same thing** - of the sugar beside the
+  poison. The filter decided WHICH PILE, and what replaced it decides which pile the other way. So the
+  "she bites the poison in N of 16 runs" counts below are a RE-TARGETING and the before/after contrast in them
+  is the game's rule, not the wiring's. **The one column that is the wiring's is the MN9 one**, and it is the
+  only thing here a player can read as the fly's own decision. What the change buys is that the decision is
+  now acted on instead of re-aimed at the safe pile.
+  **EVERY BAR IS A BITE FRACTION AND NONE IS IN Hz, and that was fixed in advance rather than found later.** A
+  bite is ONE MN9 SPIKE in a 50 ms chunk (2 cells over `CHUNK_MS`, so one spike reads `FEED_HZ` exactly), which
+  makes the chunk the game's own unit of eating. Read as a 1 s mean the headline condition is 7-30 Hz with 7 of
+  13 seeds over `FEED_HZ` - a coin flip at its own bar - and the SAME RUNS read in the game's own unit never go
+  under 48%. Averaging a one-spike threshold across a second destroys the signal.
+  **(a) PASS, and it is a positive result.** Driving `World.senses()`' own gain curve at hunger 0.70 / 0.85 /
+  1.00, the bite fraction over 5 s on 13 held-out seeds (200-212; the pilot used 7-9) is **8.8% / 28.1% /
+  60.8%** against **99.1% on clean sugar**: monotonic, and the ranges are disjoint - the worst hunger-1.00 seed
+  read 48% where the best hunger-0.70 seed read 12%. **(b) PASS on both blocks:** `BM_Vib`, `aPhM1`, `ORN_DM1`,
+  `JO-FV` and `LB2a-c` at the same 75 Hz beside the same 132 Hz sugar never took the bite fraction under 98%,
+  nor did `BM_Vib` spike-matched at 85 Hz, where bitter itself has not once reached 70% on either block
+  (a one-sided bound on purpose: the judged block reads 57-60% and the second 48-68%, so the range moves and
+  only the gap to the controls does not). 32 sugar cells against 42 bitter,
+  so population size cannot be the confound. Not registered and reported anyway: `BM_Vib` at 75 Hz **raises**
+  MN9, here by +2 Hz (73 -> 75) against the pilot's ~+10, so it ships as a sign and not a size.
+  **(d) IS HALF THE RESULT AND NOT A ROBUSTNESS CHECK.** NOT ONE of the 42 bitter GRNs has a measured
+  transmitter - FlyWire predicts serotonin for 26 at mean confidence 0.50 and acetylcholine for 16 - and none of
+  the 32 `LB3c` sugar cells has one either, so **both ends of this comparison rest on predicted signs**. Flip
+  the bitter GRNs to inhibitory and **the brake does not weaken, IT VANISHES**: 97.1% / 99.0% / 99.6% of chunks
+  carry a bite at the same three hungers, against 8.8 / 28.1 / 60.8 published. She eats the poison freely at
+  every hunger. The game's own Mind line ships that sentence at the same size as the headline.
+  **(c) FAILED on its low arm and the bar did not move.** It required no bite in 8 of 8 runs at hunger <= 0.5 and
+  she bit in **7 of 8, and 5 of 8 on a second block**, never above 3% of chunks on either (a one-sided bound:
+  block 1 reads 0-3% and block 2 0-2%, so the range moves and only the ceiling is the claim). **THE
+  ARBITRATION IS GRADED DOWN TO AT LEAST HUNGER 0.30 AND NEVER GATED OFF ANYWHERE IN THAT RANGE**, where she
+  still bit in 1 of 8 runs. At 0.20, 0.10 and 0.00 no run bit at all, and the loop reads 0 of 16 on both blocks
+  at 0.20. **That is a bound on a handful of runs, not a refusal** - nothing here separates "never" from
+  "rarer than eight runs can see", and an earlier version of this README, of the Mind line and of the `veto`
+  mission's text all stated the universal ("there is no hunger at which this wiring refuses outright") one
+  sentence away from its own counterexample. Every player-visible string now carries the scoped form.
+  **The mechanism is reported, not predicted, so it is not judged.** Bitter makes **0 synapses onto MN9 and 0
+  onto CB0553**, MN9's go-cell, so the brake is at least two hops - and it works by **switching MN9's excitatory
+  drivers off rather than by inhibiting MN9**: rate-weighted drive onto the busier MN9 cell goes CB0553
+  +28,579 -> +8,546, CB0493 +14,815 -> +584, DNge062 +11,787 -> +1,122, DNge080 +6,846 -> +404 while the
+  INHIBITORY rows FALL TOO (DNge051 -14,280 -> -8,843, CB0465 -13,680 -> -520), which is the opposite of what a
+  brake made of inhibition would do. MN9 itself reads 73 Hz on clean sugar and 14 Hz with poison beside it.
+  **In the game**, the filter is gone and `eat_hz >= FEED_HZ` is the gate. `experiments/laced_loop.py` runs the
+  REAL loop - `senses()` -> 50 ms of brain -> `World.react` -> `World.step`, with the walking budget, the
+  smoothed pain level, `taste_pause`, `hold`, frustration, `gave_up` and `flee_bitter` all live - 16 seeded runs
+  a row on two blocks held out from `laced.py`'s (600-615, 700-715). With poison under her and sugar beside it
+  she bites the poison in **at least 15 of 16 runs on both blocks at hunger 1.00** (15 and 16), 7 and 9 of 16
+  at 0.85, 4 and 5 of 16 at 0.70, **0 and 2 of 16 at 0.50** - the missing floor surviving into the game - and 0
+  of 16 on both at 0.20. With hunger left free from 1.00 and every bite feeding back into the gain curve, 15 of
+  16 runs and 3.9 poison bites a run. **The ladder is not orderable all the way down:** these two blocks give
+  no overlap between any two rungs, but a review block on different seeds read 1 and 1 at hunger 0.70 against 2
+  and 3 at 0.50, which swaps the two lowest, so the top against the bottom is established and that pair is not.
+  **She is still mostly eating sugar** - about 20 sugar bites to 3 poison ones a run at hunger 1.00 with hunger
+  free - and the poison counts are a minority of her meal, not a change of diet.
+  **The retreat does not pre-empt the bite:** `if self.eating:`
+  returns above the `pain >= PAIN_AVOID` test, `flee_bitter` fired in 16 of 16 runs at every hunger tried, and at
+  hunger 1.00 she bit the poison anyway in 15 of 16. They interleave.
+  **THE NEGATIVE, and it is half of what the game side learned: POISON ALONE IS NEVER BITTEN.** 0 of 64 seeded
+  runs across two hungers and two blocks, with MN9 clearing `FEED_HZ` in **0.00%** of chunks in all of them. That
+  is NOT the wiring refusing - without sugar MN9 has no excitatory drive at all, so there is nothing there for
+  poison to brake - and the Mind line stays silent in that state rather than inviting the wrong reading. The
+  laced state needs BOTH tastes in reach, and the Mind line's gate is `'sugar' in tastes` because **sugar is
+  the only thing any of these numbers was measured in.** An earlier gate admitted salt, brine and yeast and
+  printed the byte-identical string at them. Measured on 6 held-out seeds (300-305), bite fraction at hunger
+  1.00 alone then with poison: sugar 99.2% -> 51.7%, salt 92.0% -> 0.0%, yeast 92.5% -> 1.3%, **brine 0.0% ->
+  0.0%** - brine's `LB1e` salt-alarm cells hold MN9 down on their own, so a player on brine and poison was
+  reading "that is the brake" about a silence another cell had already produced.
+  **A parched fly loses her sips to the poison, and that is not a rare step.** Water beside poison at
+  `THIRST_START` does nothing at all (0 of 16 runs, MN9 over the bar in 0.0% of laced chunks), which is why
+  water was once excluded by hand - but at thirst 1.00 she bites the poison in **15 of 16 runs**, 4.1 bites a
+  run, 43.7% of laced chunks over the bar, and takes 9.2 sips. The line speaks there because she actually bit,
+  not because of the taste under her: the last bite of a pile DELETES the pile, so `contact()` cannot be asked
+  afterwards. `World.react` records `self.ate` instead, and `python lab.py` pins the deleted-pile case - a
+  poison bite with no line at all is the one outcome this whole item exists to prevent, and it shipped broken
+  once.
+  **Two rules the game cannot launder into wiring.** WHICH pile goes in her mouth is one: nothing in v783 aims a
+  proboscis, so `react()` takes the **poison first** among what is in reach, because preferring the safe pile
+  is what the deleted filter did. How much that rule is worth is measured, not argued - re-run with the sorted
+  key taken out, leaving plain `food_here[0]`: with the poison already under her it barely matters (13 and 15
+  of 16 against 15 and 16 at hunger 1.00, **identical** at 0.85 and 0.50, because the poison is the cell under
+  her mouth either way), and with SUGAR under her it is nearly all of it (4 and 5 of 16 against **at least 12
+  of 16 on every block tried** - 16 and 16 here, 12 and 13 on a review block). An earlier version of this
+  README said that arm would read "0 of 16 by construction", **and that was false**: she walks onto the poison
+  cell. At hunger 0.50 both blocks read 0 and 2 of 16 either way here, so these blocks cannot separate the
+  LOOP's no-floor finding from the ordering rule; a review block did see it move, so that one is unsettled and
+  is claimed neither way. `laced.py`'s floor finding in MN9 is untouched - no rule in `react()` can reach MN9.
+  The second rule: **nothing here models being poisoned.** A bite of laced food runs through the same branch
+  as sugar - same crop, same `HUNGER_PER_BITE`, and it counts toward the `feed` mission - so it **feeds her
+  exactly as a sugar bite does**. The Mind line says that in those words.
+  **No scene was added, and that is a decision.** Re-measured over **200 seeded layouts per scene** with
+  `contact()` itself rather than a distance rule - `feast` scatters its items with stdlib `random`, so a scene
+  is a distribution and not a layout - `feast` already puts both tastes on a standable cell in **22 of 200**
+  layouts (up to 6 cells) and every other shipped scene in **0 of 200**. The pilot's "0 standable cells in all 8
+  scenes, nearest gap 2 in feast" was ONE UNSEEDED DRAW, and a gap was the wrong statistic anyway: `contact()`
+  reaches 1, so a cell BETWEEN two items 2 apart tastes both. The poison brush reaches the state in one click in
+  any scene. The game side needed a reason to stop filtering, not a new scene.
+  Three further caveats carry over. The hunger gain curve and the 150 Hz full-strength drive are **labelled
+  rules**; what is wiring is everything after the two receptor rates. Seeds are **Poisson replicates of one
+  brain** - one weight set, one sign assignment - so 13 of 13 means robust to this brain's noise and never
+  across flies. And the ventral nerve cord is not in v783: MN9 is in the dataset, so "the mouth bites" reads a
+  motor neuron, but nothing here claims a swallow, a rejection or any proboscis movement.
 - **A full gut switches the mouth off in the sweep, and NEVER IN THE SHIPPED GAME.** Olds & Xu 2014
   (eLife 3:e04402, https://doi.org/10.7554/eLife.04402) changed the activity of adult flies' posterior enteric
   neurons and moved food intake about sixfold; knocking the mechanosensory channel PPK1 down in those cells raised
