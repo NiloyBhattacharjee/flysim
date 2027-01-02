@@ -50,7 +50,7 @@ MISSIONS = [  # id, title, how, points
     # floor, so "cancels" was two claims too strong. The mission's own condition never changed - six chunks
     # running with MN9 under FEED_HZ - only the sentence describing it.
     ('veto', 'Bitter wins', 'Give it sugar and poison together: the poison holds its mouth shut. Starve it '
-                            'enough and it bites anyway - there is no hunger at which this wiring refuses.', 150),
+                            'enough and it bites anyway - the brake is graded, not a gate.', 150),
     ('give_up', 'Too frustrated', 'Cover its mouth next to sugar until it gives up.', 200),
     ('learn_bad', 'Teach it fear', 'Teach it that the musty smell means pain.', 200),
     ('avoid', 'It remembers', 'Watch it turn away from a smell it learned is bad.', 250),
@@ -1435,7 +1435,7 @@ def self_check():
     assert spread[('virgin', 'taste_r', 'published')] > spread[('virgin', 'taste_r', 'il3LN6')], spread
     il3 = int(s.b.groups['il3LN6'][0])
     assert 'corrected now' in s.inspect(il3)['sign'], s.inspect(il3)
-    # every wiring keeps the core behaviours: sugar -> MN9, the bitter veto, looming -> escape
+    # every wiring keeps the core behaviours: sugar -> MN9, the bitter brake, looming -> escape
     for wiring in ('published', 'il3LN6', 'all'):
         s.b.set_wiring(wiring)
         r = lambda wake, t: np.mean([s.b.type_rate(s.b.probe(wake=wake), t) for _ in range(3)])
@@ -1889,16 +1889,22 @@ def self_check():
     # reads instead of the unmeasured 'The bitter taste cancels the urge to eat.' Pure: place + explain, no
     # brain step and no RNG, so it moves nothing above it. The crop is filled so gut_line WOULD have spoken.
     s.world.place(fx + 1, fy, 'bitter')                  # poison beside the sugar already under her feet
-    s.world.crop, s.world.eating = 1.0, False
-    laced = s.explain(0, 0, STIM_HZ)
-    s.world.crop = crop
-    assert 'THAT IS THE BRAKE AND NOT A REFUSAL' in laced and 'cancels the urge to eat' not in laced, laced
-    assert 'A PREDICTION NO EXPERIMENT HAS MEASURED' in laced and 'no bite in any run was 0.20' in laced, laced
-    assert 'enteric' not in laced, 'gut_line drops out on poison: the two gates are exact complements'
-    assert 'BACKING OFF IS A RULE TOO' in laced and laced.index('THAT IS THE BRAKE') < laced.index('BACKING OFF'), \
-        'and the rule\'s disclaimer still comes last and suppresses nothing, poison under her or not'
-    print('the poison line speaks here too, before the bump line and in place of the gut line, and it carries '
-          'the unmeasured sign and the missing floor')
+    s.world.crop, s.world.eating, s.world.ate = 1.0, False, ''
+    quiet = s.explain(0, 0, STIM_HZ)
+    s.world.ate = 'bitter'                               # the LOUD form, which no screen's check covered
+    loud = s.explain(3 * FEED_HZ, 0, STIM_HZ)
+    s.world.crop, s.world.ate = crop, ''                 # leave the world as the blocks above left it
+    s.world.place(fx + 1, fy, 'erase')
+    assert 'THAT IS THE BRAKE AND NOT A REFUSAL' in quiet and 'cancels the urge to eat' not in quiet, quiet
+    assert 'IT IS EATING THE POISON' in loud and 'THAT IS THE BRAKE' not in loud, loud
+    for s_ in (quiet, loud):
+        assert 'A PREDICTION NO EXPERIMENT HAS MEASURED' in s_ and 'a bound on eight runs' in s_, s_
+        assert 'enteric' not in s_, 'gut_line drops out on poison: the two gates are exact complements'
+        assert 'BACKING OFF IS A RULE TOO' in s_ and s_.index('poison') < s_.index('BACKING OFF'), \
+            'and the rule\'s disclaimer still comes last and suppresses nothing, poison in reach or not'
+    assert not s.world.ate and 'bitter' not in s.world.contact(), 'and this block leaves no poison behind'
+    print('the poison line speaks here too in BOTH forms, before the bump line and in place of the gut line, '
+          'and it carries the unmeasured sign and the scoped floor')
     print('sim OK: missions', sorted(s.done), 'score', s.score, 'state keys', len(st))
 
 
