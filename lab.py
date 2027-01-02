@@ -796,7 +796,16 @@ class World:
             self.doing = ('walking backward (moonwalker neurons, MDN)' if self.motor == 'back' else
                           'walking forward (DNp09 command)')
             return events + [self.motor]
-        food_here = [p for p in [self.fly] + self.around() if self.here(p) and self.items[p][0] != 'bitter']
+        # THE BRAIN DECIDES WHETHER, NOT WHICH. There used to be an `and self.items[p][0] != 'bitter'` in this
+        # comprehension and it WAS the bitter veto a player saw: laced food was taken out of the set she may
+        # bite before MN9 was consulted, so no brain rate could change it. experiments/laced.py measured what
+        # MN9 does with poison instead and it arbitrates, gradedly (see laced_line); experiments/laced_loop.py
+        # then counted this loop with the filter gone. So the filter is gone and `eat_hz >= FEED_HZ` below is
+        # the gate. WHICH pile goes in her mouth is still a rule - nothing in v783 aims a proboscis - and the
+        # rule is POISON FIRST among what is in reach, because preferring the safe pile would be the same veto
+        # wearing a different hat. sorted() is stable, so her own cell still beats a neighbour's within a kind.
+        food_here = sorted([p for p in [self.fly] + self.around() if self.here(p)],
+                           key=lambda p: self.items[p][0] != 'bitter')
         if self.gave_up:
             self.gave_up -= 1
             food_here = []                 # it has given up on food for now
